@@ -149,7 +149,7 @@ function makeProvider() {
       {
         runtimeName: "pod-2",
         uid: "rt-2",
-        ingress: "https://r1/jupyter/server/pod-2",
+        ingress: "https://run1/jupyter/server/pod-2",
         token: "runtime-token",
         givenName: "Analyst",
         environmentName: "ai-agents-env",

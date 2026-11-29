@@ -59,7 +59,7 @@ const running = {
   always_on: true,
   always_on_record: {
     state: "running",
-    url: "https://r1.datalayer.run/agent-runtimes/pool/pod-1/",
+    url: "https://run1.datalayer.run/agent-runtimes/pool/pod-1/",
     agent_id: "support-desk-d1",
   },
 };
@@ -88,7 +88,7 @@ describe("the picker's choices", () => {
         version: 3,
         target: "hosted",
         slug: "support-desk",
-        url: "https://r1.datalayer.run/agent-runtimes/pool/pod-1",
+        url: "https://run1.datalayer.run/agent-runtimes/pool/pod-1",
         agentId: "support-desk-d1",
       },
     });
@@ -133,23 +133,23 @@ describe("the picker's choices", () => {
 
 describe("the addresses", () => {
   it("asks ai-agents, Spacer and the runtime's session API", () => {
-    expect(deploymentsUrl("https://r1.datalayer.run/")).toBe(
-      "https://r1.datalayer.run/api/ai-agents/v1/apps/deployments",
+    expect(deploymentsUrl("https://run1.datalayer.run/")).toBe(
+      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments",
     );
-    expect(appItemUrl("https://prod1.datalayer.run", "app 1")).toBe(
-      "https://prod1.datalayer.run/api/spacer/v1/lexicals/app%201",
+    expect(appItemUrl("https://core1.datalayer.run", "app 1")).toBe(
+      "https://core1.datalayer.run/api/spacer/v1/lexicals/app%201",
     );
     expect(
-      agUiEndpoint({ url: "https://r1/agent-runtimes/p/", agentId: "a/b" }),
-    ).toBe("https://r1/agent-runtimes/p/api/v1/apps/agents/a%2Fb/ag-ui/");
-    expect(pendingApprovalsUrl("https://r1", "agent-1")).toBe(
-      "https://r1/api/ai-agents/v1/tool-approvals?agent_id=agent-1&status=pending",
+      agUiEndpoint({ url: "https://run1/agent-runtimes/p/", agentId: "a/b" }),
+    ).toBe("https://run1/agent-runtimes/p/api/v1/apps/agents/a%2Fb/ag-ui/");
+    expect(pendingApprovalsUrl("https://run1", "agent-1")).toBe(
+      "https://run1/api/ai-agents/v1/tool-approvals?agent_id=agent-1&status=pending",
     );
-    expect(decideApprovalUrl("https://r1", "x1", true)).toBe(
-      "https://r1/api/ai-agents/v1/tool-approvals/x1/approve",
+    expect(decideApprovalUrl("https://run1", "x1", true)).toBe(
+      "https://run1/api/ai-agents/v1/tool-approvals/x1/approve",
     );
-    expect(decideApprovalUrl("https://r1", "x1", false)).toBe(
-      "https://r1/api/ai-agents/v1/tool-approvals/x1/reject",
+    expect(decideApprovalUrl("https://run1", "x1", false)).toBe(
+      "https://run1/api/ai-agents/v1/tool-approvals/x1/reject",
     );
   });
 });
@@ -422,19 +422,19 @@ describe("approvals (R-05)", () => {
 
 describe("what the host signs with the person's token", () => {
   const prefixes = signedPrefixesOf(
-    [{ url: "https://r1.datalayer.run/agent-runtimes/pool/pod-1" }],
+    [{ url: "https://run1.datalayer.run/agent-runtimes/pool/pod-1" }],
     {
-      aiAgentsUrl: "https://r1.datalayer.run",
-      spacerUrl: "https://prod1.datalayer.run/",
+      aiAgentsUrl: "https://run1.datalayer.run",
+      spacerUrl: "https://core1.datalayer.run/",
     },
   );
 
   it("signs the always-on runtime, Tool Approvals and Spacer's items", () => {
     for (const url of [
-      "https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/apps/agents/a/ag-ui/",
-      "https://r1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a&status=pending",
-      "https://r1.datalayer.run/api/ai-agents/v1/tool-approvals/x/approve",
-      "https://prod1.datalayer.run/api/spacer/v1/lexicals/app-1",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/apps/agents/a/ag-ui/",
+      "https://run1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a&status=pending",
+      "https://run1.datalayer.run/api/ai-agents/v1/tool-approvals/x/approve",
+      "https://core1.datalayer.run/api/spacer/v1/lexicals/app-1",
     ]) {
       expect(signsRequest(url, prefixes)).toBe(true);
     }
@@ -442,12 +442,12 @@ describe("what the host signs with the person's token", () => {
 
   it("signs nothing else", () => {
     for (const url of [
-      "https://r1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/apps/agents/a/ag-ui/",
-      "https://r1.datalayer.run/agent-runtimes/pool/pod-1/../pod-2/api",
-      "https://r1.datalayer.run/api/ai-agents/v1/apps/deployments",
-      "https://r1.datalayer.run.evil.example/agent-runtimes/pool/pod-1/x",
-      "http://r1.datalayer.run/agent-runtimes/pool/pod-1/x",
-      "https://user:pw@r1.datalayer.run/agent-runtimes/pool/pod-1/x",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/apps/agents/a/ag-ui/",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/../pod-2/api",
+      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments",
+      "https://run1.datalayer.run.evil.example/agent-runtimes/pool/pod-1/x",
+      "http://run1.datalayer.run/agent-runtimes/pool/pod-1/x",
+      "https://user:pw@run1.datalayer.run/agent-runtimes/pool/pod-1/x",
       "not a url",
     ]) {
       expect(signsRequest(url, prefixes)).toBe(false);
@@ -507,7 +507,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
           version: 4,
           always_on_record: {
             ...running.always_on_record,
-            url: "https://r1.datalayer.run/agent-runtimes/pool/pod-9",
+            url: "https://run1.datalayer.run/agent-runtimes/pool/pod-9",
             agent_id: "a9",
           },
         },
@@ -516,7 +516,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
     expect(talkableKeyOf(moved)).not.toBe(talkableKeyOf(first));
     expect(pickedHandleOf(moved, "d1")).toMatchObject({
       version: 4,
-      url: "https://r1.datalayer.run/agent-runtimes/pool/pod-9",
+      url: "https://run1.datalayer.run/agent-runtimes/pool/pod-9",
       agentId: "a9",
     });
     expect(pickedHandleOf(moved, "other")).toBeNull();
@@ -525,41 +525,41 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
 
   it("signs a request under a prefix however its origin is spelled", () => {
     const prefixes = signedPrefixesOf(
-      [{ url: "https://R1.DATALAYER.RUN:443/agent-runtimes/pool/pod-1" }],
+      [{ url: "https://RUN1.DATALAYER.RUN:443/agent-runtimes/pool/pod-1" }],
       {
-        aiAgentsUrl: "https://r1.datalayer.run:443",
-        spacerUrl: "https://Prod1.Datalayer.Run",
+        aiAgentsUrl: "https://run1.datalayer.run:443",
+        spacerUrl: "https://Core1.Datalayer.Run",
       },
     );
     expect(
       signsRequest(
-        "https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
+        "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
         prefixes,
       ),
     ).toBe(true);
     expect(
       signsRequest(
-        "https://r1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a",
+        "https://run1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a",
         prefixes,
       ),
     ).toBe(true);
     expect(
       signsRequest(
-        "https://prod1.datalayer.run/api/spacer/v1/lexicals/app-1",
+        "https://core1.datalayer.run/api/spacer/v1/lexicals/app-1",
         prefixes,
       ),
     ).toBe(true);
     expect(
       signsRequest(
-        "https://r1.datalayer.run/agent-runtimes/pool/pod-2/x",
+        "https://run1.datalayer.run/agent-runtimes/pool/pod-2/x",
         prefixes,
       ),
     ).toBe(false);
   });
 
   it("asks ai-agents to sign the person, with their own token", async () => {
-    expect(userTokenUrl("https://r1.datalayer.run/", "d 1")).toBe(
-      "https://r1.datalayer.run/api/ai-agents/v1/apps/deployments/d%201/user-token",
+    expect(userTokenUrl("https://run1.datalayer.run/", "d 1")).toBe(
+      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d%201/user-token",
     );
     const asked: Array<[string, RequestInit]> = [];
     const answer =
@@ -569,14 +569,14 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
         return new Response(JSON.stringify(body), { status });
       };
     const signed = await fetchUserToken(
-      "https://r1.datalayer.run",
+      "https://run1.datalayer.run",
       "d1",
       "tok",
       answer(200, { user_token: "u.t.k", exp: 2000 }),
     );
     expect(signed).toEqual({ token: "u.t.k", exp: 2000 });
     expect(asked[0][0]).toBe(
-      "https://r1.datalayer.run/api/ai-agents/v1/apps/deployments/d1/user-token",
+      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d1/user-token",
     );
     expect(asked[0][1]).toMatchObject({
       method: "POST",
@@ -584,14 +584,19 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
     });
     await expect(
       fetchUserToken(
-        "https://r1.datalayer.run",
+        "https://run1.datalayer.run",
         "d1",
         "tok",
         answer(403, { detail: "Only a person is signed as themselves." }),
       ),
     ).rejects.toThrow("Only a person is signed as themselves.");
     await expect(
-      fetchUserToken("https://r1.datalayer.run", "d1", "tok", answer(500, {})),
+      fetchUserToken(
+        "https://run1.datalayer.run",
+        "d1",
+        "tok",
+        answer(500, {}),
+      ),
     ).rejects.toThrow("ai-agents refused to sign you (500).");
     expect(() => signedUserOf({})).toThrow("ai-agents answered no user token.");
     expect(signedUserFresh({ token: "t", exp: 1000 }, 900)).toBe(true);
@@ -601,7 +606,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
 
   it("sends the user token with the agent's runs only", async () => {
     const handle = {
-      url: "https://r1.datalayer.run/agent-runtimes/pool/pod-1",
+      url: "https://run1.datalayer.run/agent-runtimes/pool/pod-1",
       agentId: "a b",
     };
     const run = agUiEndpoint(handle);
@@ -609,7 +614,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
     expect(isRunOf(run, "GET", handle)).toBe(false);
     expect(
       isRunOf(
-        "https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
+        "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
         "POST",
         handle,
       ),
@@ -652,7 +657,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
       body: JSON.stringify({ threadId: "t" }),
     });
     await wrapped(
-      "https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure",
       { method: "POST", body: "{}" },
     );
     await wrapped("https://example.com/x");
@@ -667,8 +672,8 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
 
 describe("an approval read again before a decision from the editor", () => {
   it("is read by its id at ai-agents' Tool Approvals", () => {
-    expect(approvalUrl("https://prod1.datalayer.run/", "a/1")).toBe(
-      "https://prod1.datalayer.run/api/ai-agents/v1/tool-approvals/a%2F1",
+    expect(approvalUrl("https://core1.datalayer.run/", "a/1")).toBe(
+      "https://core1.datalayer.run/api/ai-agents/v1/tool-approvals/a%2F1",
     );
   });
 });

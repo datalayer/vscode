@@ -1973,27 +1973,27 @@
       "properties": {
         "datalayer.services.iamUrl": {
           "type": "string",
-          "default": "https://prod1.datalayer.run",
+          "default": "https://core1.datalayer.run",
           "description": "IAM (Identity and Access Management) service URL"
         },
         "datalayer.services.runtimesUrl": {
           "type": "string",
-          "default": "https://r1.datalayer.run",
+          "default": "https://run1.datalayer.run",
           "description": "Runtimes service URL for computational environments"
         },
         "datalayer.services.aiAgentsUrl": {
           "type": "string",
-          "default": "https://r1.datalayer.run",
+          "default": "https://run1.datalayer.run",
           "description": "ai-agents service URL for your deployed applications, their approvals and user tokens"
         },
         "datalayer.services.spacerUrl": {
           "type": "string",
-          "default": "https://prod1.datalayer.run",
+          "default": "https://core1.datalayer.run",
           "description": "Spacer service URL for workspaces and collaboration"
         },
         "datalayer.services.spacerWsUrl": {
           "type": "string",
-          "default": "wss://prod1.datalayer.run",
+          "default": "wss://core1.datalayer.run",
           "description": "WebSocket URL for Spacer real-time collaboration"
         },
         "datalayer.runtime.defaultMinutes": {

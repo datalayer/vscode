@@ -78,15 +78,15 @@ function wsUrlSchema(defaultValue: string): z.ZodType<string> {
 /** Schema for the `datalayer.services` settings group. */
 export const servicesSettingsSchema = z.object({
   /** IAM service URL. */
-  iamUrl: urlSchema("https://prod1.datalayer.run"),
+  iamUrl: urlSchema("https://core1.datalayer.run"),
   /** Runtimes service URL. */
-  runtimesUrl: urlSchema("https://r1.datalayer.run"),
+  runtimesUrl: urlSchema("https://run1.datalayer.run"),
   /** Spacer service URL. */
-  spacerUrl: urlSchema("https://prod1.datalayer.run"),
+  spacerUrl: urlSchema("https://core1.datalayer.run"),
   /** ai-agents service URL: deployments, Tool Approvals, user tokens (core's `aiAgentsUrl`). */
-  aiAgentsUrl: urlSchema("https://r1.datalayer.run"),
+  aiAgentsUrl: urlSchema("https://run1.datalayer.run"),
   /** WebSocket URL for Spacer real-time collaboration. */
-  spacerWsUrl: wsUrlSchema("wss://prod1.datalayer.run"),
+  spacerWsUrl: wsUrlSchema("wss://core1.datalayer.run"),
 });
 
 /** Schema for the `datalayer.runtime` settings group. */

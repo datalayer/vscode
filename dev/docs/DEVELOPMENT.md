@@ -2322,10 +2322,10 @@ The extension provides comprehensive configuration in VS Code settings (`Cmd+,` 
 
 ### Service URLs
 
-- `datalayer.services.iamUrl` - IAM service (default: https://prod1.datalayer.run)
-- `datalayer.services.runtimesUrl` - Runtimes service (default: https://prod1.datalayer.run)
-- `datalayer.services.spacerUrl` - Spacer service (default: https://prod1.datalayer.run)
-- `datalayer.services.spacerWsUrl` - WebSocket URL (default: wss://prod1.datalayer.run)
+- `datalayer.services.iamUrl` - IAM service (default: https://core1.datalayer.run)
+- `datalayer.services.runtimesUrl` - Runtimes service (default: https://run1.datalayer.run)
+- `datalayer.services.spacerUrl` - Spacer service (default: https://core1.datalayer.run)
+- `datalayer.services.spacerWsUrl` - WebSocket URL (default: wss://core1.datalayer.run)
 
 ### Runtime Settings
 

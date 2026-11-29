@@ -133,8 +133,10 @@ describe("the agent talked to on a runtime picked", () => {
 describe("reading a runtime's agents", () => {
   it("asks the agent-runtimes base of the ingress", () => {
     expect(
-      runtimeAgentsUrl("https://r1.datalayer.run/jupyter/server/pool/pod-1/"),
-    ).toBe("https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/agents");
+      runtimeAgentsUrl("https://run1.datalayer.run/jupyter/server/pool/pod-1/"),
+    ).toBe(
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/agents",
+    );
     expect(runtimeAgentsUrl("http://127.0.0.1:41231")).toBe(
       "http://127.0.0.1:41231/api/v1/agents",
     );
@@ -148,14 +150,16 @@ describe("reading a runtime's agents", () => {
       return new Response(JSON.stringify(answer), { status: 200 });
     };
     await expect(
-      fetchRuntimeAgents("https://r1/agent-runtimes/pod-1", "tok", fetcher),
+      fetchRuntimeAgents("https://run1/agent-runtimes/pod-1", "tok", fetcher),
     ).resolves.toEqual(answer);
-    expect(calls[0]!.url).toBe("https://r1/agent-runtimes/pod-1/api/v1/agents");
+    expect(calls[0]!.url).toBe(
+      "https://run1/agent-runtimes/pod-1/api/v1/agents",
+    );
     expect(calls[0]!.init.headers).toEqual({ Authorization: "Bearer tok" });
 
     await expect(
       fetchRuntimeAgents(
-        "https://r1/agent-runtimes/pod-1",
+        "https://run1/agent-runtimes/pod-1",
         "tok",
         async () => new Response("", { status: 404, statusText: "Not Found" }),
       ),

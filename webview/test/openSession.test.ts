@@ -49,7 +49,7 @@ const runtimes = [
   {
     runtimeName: "pod-1",
     uid: "rt-1",
-    ingress: "https://r1/agent-runtimes/pod-1",
+    ingress: "https://run1/agent-runtimes/pod-1",
   },
   {
     runtimeName: "local:/home/me/project",
@@ -68,7 +68,7 @@ const deployments: AppChatChoice[] = [
       slug: "",
       target: "",
       version: 3,
-      url: "https://r1/agent-runtimes/pod-1",
+      url: "https://run1/agent-runtimes/pod-1",
       agentId: "a-1",
     } as AppChatChoice extends { kind: "talk"; handle: infer H } ? H : never,
   },
@@ -201,22 +201,22 @@ describe("the chat's protocol on a local session (VS-24)", () => {
   it("speaks to a Datalayer runtime's session API with its token and the session's own agent", () => {
     expect(
       sessionProtocol(
-        "https://r1/agent-runtimes/pod-1/",
+        "https://run1/agent-runtimes/pod-1/",
         "exchange-desk",
         "tok",
       ),
     ).toEqual({
       type: "ag-ui",
       endpoint:
-        "https://r1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/ag-ui/",
+        "https://run1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/ag-ui/",
       agentId: "exchange-desk",
       authToken: "tok",
-      configEndpoint: "https://r1/agent-runtimes/pod-1/api/v1/configure",
+      configEndpoint: "https://run1/agent-runtimes/pod-1/api/v1/configure",
       enableConfigQuery: true,
-      uiSocket: "wss://r1/agent-runtimes/pod-1/api/v1/apps/ui",
+      uiSocket: "wss://run1/agent-runtimes/pod-1/api/v1/apps/ui",
       uiFiles:
-        "https://r1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/files",
-      appSessions: "https://r1/agent-runtimes/pod-1/api/v1/apps/sessions",
+        "https://run1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/files",
+      appSessions: "https://run1/agent-runtimes/pod-1/api/v1/apps/sessions",
     });
   });
 

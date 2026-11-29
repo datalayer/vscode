@@ -36,7 +36,7 @@ const RUNTIMES = [
   {
     uid: "01m5d3e8",
     runtimeName: "ai-agents-pool-abc",
-    ingress: "https://r1.datalayer.run/jupyter/server/ai-agents-pool-abc",
+    ingress: "https://run1.datalayer.run/jupyter/server/ai-agents-pool-abc",
   },
 ];
 
@@ -68,7 +68,7 @@ describe("which runtime answers", () => {
         RUNTIMES,
       ),
     ).toEqual({
-      baseUrl: "https://r1.datalayer.run/agent-runtimes/ai-agents-pool-abc",
+      baseUrl: "https://run1.datalayer.run/agent-runtimes/ai-agents-pool-abc",
       signed: true,
     });
   });

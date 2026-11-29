@@ -34,8 +34,8 @@ suite("DatalayerAdapter Tests", () => {
 
     test("returns fallback production URL when no config is set", () => {
       const url = getWebSocketUrl();
-      // Default fallback is wss://prod1.datalayer.run
-      assert.strictEqual(url, "wss://prod1.datalayer.run");
+      // Default fallback is wss://core1.datalayer.run
+      assert.strictEqual(url, "wss://core1.datalayer.run");
     });
   });
 

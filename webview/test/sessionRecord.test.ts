@@ -20,8 +20,8 @@ import {
 
 describe("a session's record read in the chat", () => {
   it("is read at ai-agents' record of the session", () => {
-    expect(sessionRecordUrl("https://prod1.datalayer.run/", "s 1")).toBe(
-      "https://prod1.datalayer.run/api/ai-agents/v1/apps/records/sessions/s%201",
+    expect(sessionRecordUrl("https://core1.datalayer.run/", "s 1")).toBe(
+      "https://core1.datalayer.run/api/ai-agents/v1/apps/records/sessions/s%201",
     );
   });
 

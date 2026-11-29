@@ -990,7 +990,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
             // hits the correct backend.
             //
             // Verified against the SAAS web app which POSTs to
-            // `https://r1.datalayer.run/agent-runtimes/ai-agents-pool/{pod}
+            // `https://run1.datalayer.run/agent-runtimes/ai-agents-pool/{pod}
             //  /api/v1/vercel-ai/default`.
             const normalizedIngress = ingress
               .replace("/jupyter/server/", "/agent-runtimes/")

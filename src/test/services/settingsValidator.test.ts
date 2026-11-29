@@ -44,11 +44,11 @@ suite("Settings Validator - Schemas", () => {
     test("missing settings get defaults", () => {
       const result = servicesSettingsSchema.safeParse({});
       assert.ok(result.success);
-      assert.strictEqual(result.data.iamUrl, "https://prod1.datalayer.run");
-      assert.strictEqual(result.data.runtimesUrl, "https://r1.datalayer.run");
-      assert.strictEqual(result.data.spacerUrl, "https://prod1.datalayer.run");
-      assert.strictEqual(result.data.spacerWsUrl, "wss://prod1.datalayer.run");
-      assert.strictEqual(result.data.aiAgentsUrl, "https://r1.datalayer.run");
+      assert.strictEqual(result.data.iamUrl, "https://core1.datalayer.run");
+      assert.strictEqual(result.data.runtimesUrl, "https://run1.datalayer.run");
+      assert.strictEqual(result.data.spacerUrl, "https://core1.datalayer.run");
+      assert.strictEqual(result.data.spacerWsUrl, "wss://core1.datalayer.run");
+      assert.strictEqual(result.data.aiAgentsUrl, "https://run1.datalayer.run");
     });
 
     test("invalid URLs fail validation", () => {

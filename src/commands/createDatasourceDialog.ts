@@ -126,7 +126,7 @@ async function showDatasourceDialog(
     type: "init",
     body: {
       token,
-      iamUrl: "https://prod1.datalayer.run",
+      iamUrl: "https://core1.datalayer.run",
     },
   });
 
@@ -277,7 +277,7 @@ export async function showDatasourceEditDialog(
       type: "init-edit",
       body: {
         token,
-        iamUrl: "https://prod1.datalayer.run",
+        iamUrl: "https://core1.datalayer.run",
         datasource: {
           uid: datasource.uid,
           type: datasource.type,

@@ -207,14 +207,14 @@ The `editor/title` toolbar icon (`datalayer.agentChat.focus` in [src/commands/ag
 
 ### Two-layer bridge architecture
 
-The webview cannot reach `r1.datalayer.run` directly (CORS from `vscode-webview://`) and does not hold the user's auth token. Two separate bridges route traffic through the extension host:
+The webview cannot reach `run1.datalayer.run` directly (CORS from `vscode-webview://`) and does not hold the user's auth token. Two separate bridges route traffic through the extension host:
 
 1. **Typed SDK bridge** ([src/bridges/agentChatBridge.ts](src/bridges/agentChatBridge.ts)) - `BridgeAgentRuntimesClient` in the webview implements the 22-method `IAgentRuntimesClient` interface by posting typed `request` envelopes. `AgentChatBridgeHandler` in the extension host dispatches them to `SdkAgentRuntimesClient` using the shared `DatalayerClient` + `AgentsMixin` (keyring auth). Used for control-plane operations: `listRunningAgents`, `createAgentRuntime`, `listNotifications`, `listEvents`, `getAgentOutputs`, `runEvals`, `getContextUsage`, `getCostUsage`, etc. Chat/runtime endpoints (config, sandbox status, context snapshot, skills, MCP status, history, tool approvals) are intentionally NOT on the typed bridge — they are tunneled through the raw network bridge instead.
 2. **Raw network bridge** ([src/bridges/agentChatNetworkBridge.ts](src/bridges/agentChatNetworkBridge.ts)) - [webview/agentChat/networkBridge.ts](webview/agentChat/networkBridge.ts) installs global `window.fetch` and `window.WebSocket` overrides BEFORE any other webview code loads. Every direct HTTP/WS call made by `agent-runtimes` internals (VercelAIAdapter chat streaming, protocol adapters, hooks) is transparently tunneled through `postMessage`. The extension host (Node 22 `fetch` + `ws`) opens the real connection and relays SSE chunks / WebSocket frames back to the webview. Supports streaming (Response body is a live `ReadableStream`).
 
 ### Runtime ingress rewriting
 
-The platform's `listRuntimes()` returns an ingress URL like `https://r1.datalayer.run/jupyter/server/ai-agents-pool/{pod}` that points at the Jupyter server on that pod. The agent-runtimes REST API and vercel-ai streaming endpoints actually live on a sibling path: `https://r1.datalayer.run/agent-runtimes/ai-agents-pool/{pod}`. `AgentChatViewProvider.refreshAgents()` rewrites `/jupyter/server/` → `/agent-runtimes/` before handing the handle to the webview. Without this rewrite every API call returns the Jupyter server's 404 HTML page and the SDK fails to parse it as JSON.
+The platform's `listRuntimes()` returns an ingress URL like `https://run1.datalayer.run/jupyter/server/ai-agents-pool/{pod}` that points at the Jupyter server on that pod. The agent-runtimes REST API and vercel-ai streaming endpoints actually live on a sibling path: `https://run1.datalayer.run/agent-runtimes/ai-agents-pool/{pod}`. `AgentChatViewProvider.refreshAgents()` rewrites `/jupyter/server/` → `/agent-runtimes/` before handing the handle to the webview. Without this rewrite every API call returns the Jupyter server's 404 HTML page and the SDK fails to parse it as JSON.
 
 ### Agent ID vs pod name
 

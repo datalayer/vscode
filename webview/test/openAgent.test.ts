@@ -25,12 +25,12 @@ const runtimes = [
   {
     runtimeName: "pod-1",
     uid: "rt-1",
-    ingress: "https://r1/agent-runtimes/pod-1",
+    ingress: "https://run1/agent-runtimes/pod-1",
   },
   {
     runtimeName: "pod-2",
     uid: "rt-2",
-    ingress: "https://r1/agent-runtimes/pod-2",
+    ingress: "https://run1/agent-runtimes/pod-2",
   },
   {
     runtimeName: "local:/home/me/project",
@@ -57,7 +57,7 @@ describe("openAgentChoice", () => {
   it("selects by name when the picker's runtime has no uid", () => {
     expect(
       openAgentChoice({ ...clicked, uid: "" }, [
-        { runtimeName: "pod-2", ingress: "https://r1/agent-runtimes/pod-2" },
+        { runtimeName: "pod-2", ingress: "https://run1/agent-runtimes/pod-2" },
       ]),
     ).toEqual({ value: `${RUNTIME_VALUE}pod-2`, said: "" });
   });
