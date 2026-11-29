@@ -24,7 +24,13 @@ import {
   Text,
   UnderlineNav,
 } from "@primer/react";
-import { Box } from "@datalayer/primer-addons";
+import {
+  Box,
+  CenteredSpinner,
+  BusyDots,
+  StatusLabel,
+  type StatusLabelTone,
+} from "@datalayer/primer-addons";
 import {
   AlertIcon,
   ArchiveIcon,
@@ -64,12 +70,6 @@ import {
   XCircleIcon,
   type Icon,
 } from "@primer/octicons-react";
-import { CenteredSpinner } from "@datalayer/core/lib/components/display/CenteredSpinner";
-import { BusyDots } from "@datalayer/core/lib/components/display/BusyDots";
-import {
-  StatusLabel,
-  type StatusLabelTone,
-} from "@datalayer/core/lib/components/labels/StatusLabels";
 import {
   SESSION_STATE_WORDS,
   type SessionState,

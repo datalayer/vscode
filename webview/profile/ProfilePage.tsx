@@ -16,9 +16,8 @@
 
 import React, { useEffect, useState } from "react";
 import { Button, Heading } from "@primer/react";
-import { Box } from "@datalayer/primer-addons";
+import { Box, CenteredSpinner } from "@datalayer/primer-addons";
 import { LinkExternalIcon } from "@primer/octicons-react";
-import { CenteredSpinner } from "@datalayer/core/lib/components/display/CenteredSpinner";
 import {
   UserIdentity,
   type UserIdentityProfile,

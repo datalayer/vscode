@@ -15,14 +15,13 @@
 
 import React, { useEffect, useState } from "react";
 import { Button, Heading, Label, Text } from "@primer/react";
-import { Box } from "@datalayer/primer-addons";
+import { Box, CenteredSpinner } from "@datalayer/primer-addons";
 import {
   ArchiveIcon,
   FileIcon,
   HistoryIcon,
   TrashIcon,
 } from "@primer/octicons-react";
-import { CenteredSpinner } from "@datalayer/core/lib/components/display/CenteredSpinner";
 import {
   formatBytes,
   SNAPSHOT_WORDS,
