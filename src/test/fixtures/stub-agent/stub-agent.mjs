@@ -1,17 +1,19 @@
-// A stand-in for `loop` in the extension-host suite (VSCODE VS-14): no
+// A stand-in for `agent` in the extension-host suite (VSCODE VS-14): no
 // Python, no model, no key. It answers `--version`, serves a local runtime
-// (`serve`) with the routes the extension calls — the harness catalogue, the
-// application configured, a session opened and listed — and serves an
-// application's page (`apps run --web`), printing the lines the real
-// command prints. Its approvals websocket (`/api/v1/tool-approvals/ws`)
-// raises one approval for each session opened and takes the decision as
-// the real one does (`agent.snapshot` / `tool_approval_decision`, VS-07);
-// a session is described and its messages read by uid (VS-24). Nothing
-// else; a request it does not know is a 404.
+// (`serve local:`, the only serve it knows: a bare `serve` is a runtime on
+// Datalayer since agent-runtimes 1.10.11, refused here) with the routes the
+// extension calls — the harness catalogue, the application configured, a
+// session opened and listed — and serves an application's page (`apps run
+// --web`), printing the lines the real command prints. Its approvals
+// websocket (`/api/v1/tool-approvals/ws`) raises one approval for each
+// session opened and takes the decision as the real one does
+// (`agent.snapshot` / `tool_approval_decision`, VS-07); a session is
+// described and its messages read by uid (VS-24). Nothing else; a request
+// it does not know is a 404.
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 
-const VERSION = "1.5.69";
+const VERSION = "1.10.11";
 const args = process.argv.slice(2);
 
 const CATALOGUE = {
@@ -95,6 +97,13 @@ function body(request) {
 if (args[0] === "--version") {
   console.log(`agent_runtimes: ${VERSION}`);
   process.exit(0);
+}
+
+if (args[0] === "serve" && args[1] !== "local:") {
+  console.error(
+    `✗ The stub agent serves on this machine with \`serve local:\` only, not: ${args.join(" ")}`,
+  );
+  process.exit(2);
 }
 
 if (args[0] === "serve") {
@@ -241,7 +250,7 @@ if (args[0] === "serve") {
     if (request.method === "GET" && url.pathname === "/stub/decisions")
       return json(200, { decisions });
     json(404, {
-      detail: `The stub loop does not serve ${request.method} ${url.pathname}.`,
+      detail: `The stub agent does not serve ${request.method} ${url.pathname}.`,
     });
   });
   const wss = new WebSocketServer({ noServer: true });
@@ -294,7 +303,7 @@ if (args[0] === "serve") {
   const file = args[2];
   const web = args.includes("--web");
   if (!web) {
-    console.log("✗ The stub loop serves an application with --web only.");
+    console.log("✗ The stub agent serves an application with --web only.");
     process.exit(1);
   }
   const portIndex = args.indexOf("--port");
@@ -304,7 +313,7 @@ if (args[0] === "serve") {
     if (request.url === "/app") {
       response.writeHead(200, { "Content-Type": "text/html" });
       response.end(
-        `<!DOCTYPE html><html><body><h1>${name}</h1><p>served by the stub loop</p></body></html>`,
+        `<!DOCTYPE html><html><body><h1>${name}</h1><p>served by the stub agent</p></body></html>`,
       );
       return;
     }
@@ -320,7 +329,7 @@ if (args[0] === "serve") {
   process.on("SIGTERM", () => process.exit(0));
 } else {
   console.error(
-    `The stub loop knows --version, serve and apps run --web; not: ${args.join(" ")}`,
+    `The stub agent knows --version, serve local: and apps run --web; not: ${args.join(" ")}`,
   );
   process.exit(2);
 }

@@ -6,13 +6,13 @@
 
 /**
  * The local runtime (VS-02) and the harness on this machine (VS-03): one
- * `loop serve` per workspace folder, started by the extension when a
+ * `agent serve local:` per workspace folder, started by the extension when a
  * session or a Try asks for it (never at activation), its port read from its
  * first line that names one, its output in the *Datalayer: Local runtime*
  * channel, stopped on deactivation, on *Datalayer: Stop the local runtime*
- * and when the folder closes. `loop` is found and judged by `detect.ts`;
+ * and when the folder closes. `agent` is found and judged by `detect.ts`;
  * the harness catalogue is read from the runtime's `GET /api/v1/harnesses`
- * or, until the installed release serves it, from `loop harnesses`; what
+ * or, until the installed release serves it, from `agent harnesses`; what
  * the machine has for a harness is read here and judged by `harnessCheck.ts`.
  *
  * @module services/localRuntime/localRuntimeService
@@ -28,16 +28,16 @@ import { getValidatedSettingsGroup } from "../config/settingsValidator";
 import { BaseService } from "../core/baseService";
 import type { ILogger } from "../interfaces/ILogger";
 import {
-  candidateLoopPaths,
+  AGENT_SERVE_ARGUMENTS,
+  type AgentDetection,
+  agentDetection,
+  type AgentRefusalReason,
+  candidateAgentPaths,
   type CredentialSource,
   DISABLED_SENTENCE,
   INSTALL_LINE,
   type LocalRuntimeHandle,
   localRuntimeHandle,
-  LOOP_SERVE_ARGUMENTS,
-  type LoopDetection,
-  loopDetection,
-  type LoopRefusalReason,
   portOf,
   runtimeEnvironment,
 } from "./detect";
@@ -46,7 +46,7 @@ import {
   harnessesOf,
   type HarnessFacts,
   type HarnessMachine,
-  parseLoopHarnesses,
+  parseAgentHarnesses,
   shieldPrefixOf,
 } from "./harnessCheck";
 
@@ -65,8 +65,8 @@ export interface LocalRuntime {
   url: string;
   port: number;
   pid: number;
-  loopPath: string;
-  /** agent-runtimes' version, as `loop --version` said it. */
+  agentPath: string;
+  /** agent-runtimes' version, as `agent --version` said it. */
   version: string;
   /** Where each declared credential came from. */
   credentials: Record<string, CredentialSource>;
@@ -79,7 +79,7 @@ export class LocalRuntimeRefused extends Error {
    * @param sentence - The sentence shown.
    */
   constructor(
-    public readonly reason: LoopRefusalReason | "failed",
+    public readonly reason: AgentRefusalReason | "failed",
     sentence: string,
   ) {
     super(sentence);
@@ -90,7 +90,7 @@ export class LocalRuntimeRefused extends Error {
 /** How long the runtime has to name its port and answer `/health`. */
 const START_TIMEOUT_MS = 90_000;
 
-/** How long a command (`loop --version`, `loop harnesses`, `node --version`) has. */
+/** How long a command (`agent --version`, `agent harnesses`, `node --version`) has. */
 const COMMAND_TIMEOUT_MS = 30_000;
 
 interface Running {
@@ -183,20 +183,20 @@ export class LocalRuntimeService extends BaseService {
   }
 
   /**
-   * Finds `loop` and judges it: the configured path, `PATH`, uv tool's and pipx's bins.
+   * Finds `agent` and judges it: the configured path, `PATH`, uv tool's and pipx's bins.
    *
    * @returns The detection, with the refusal's sentence when it is refused.
    */
-  async detect(): Promise<LoopDetection> {
+  async detect(): Promise<AgentDetection> {
     const settings = getValidatedSettingsGroup("local");
     if (!settings.enabled) {
       return { ok: false, reason: "disabled", sentence: DISABLED_SENTENCE };
     }
-    const candidates = candidateLoopPaths({
+    const candidates = candidateAgentPaths({
       platform: process.platform,
       home: os.homedir(),
       pathVariable: process.env.PATH,
-      configured: settings.loopPath,
+      configured: settings.agentPath,
     });
     let found: string | null = null;
     for (const candidate of candidates) {
@@ -206,10 +206,10 @@ export class LocalRuntimeService extends BaseService {
       }
     }
     if (!found) {
-      return loopDetection(null);
+      return agentDetection(null);
     }
     const answer = await run(found, ["--version"]);
-    return loopDetection({
+    return agentDetection({
       path: found,
       versionOutput: answer.ok ? answer.output : null,
       failure: answer.ok ? undefined : answer.output,
@@ -223,7 +223,7 @@ export class LocalRuntimeService extends BaseService {
    *
    * @returns The running local runtime of that folder.
    *
-   * @throws LocalRuntimeRefused when `loop` is absent, too old, unanswered, turned off, or the start fails.
+   * @throws LocalRuntimeRefused when `agent` is absent, too old, unanswered, turned off, or the start fails.
    */
   async ensureRunning(folder: vscode.WorkspaceFolder): Promise<LocalRuntime> {
     const key = folder.uri.fsPath;
@@ -265,11 +265,11 @@ export class LocalRuntimeService extends BaseService {
 
   /**
    * The harness catalogue: the runtime's `GET /api/v1/harnesses` when one
-   * runs and serves it; else, boxed to be replaced, `loop harnesses`'s table.
+   * runs and serves it; else, boxed to be replaced, `agent harnesses`'s table.
    *
    * @returns The harnesses, with their terms, register entries and capabilities.
    *
-   * @throws LocalRuntimeRefused when `loop` is refused and no runtime runs.
+   * @throws LocalRuntimeRefused when `agent` is refused and no runtime runs.
    */
   async harnesses(): Promise<HarnessFacts[]> {
     const runtime = this.list()[0];
@@ -303,10 +303,10 @@ export class LocalRuntimeService extends BaseService {
     if (!answer.ok) {
       throw new LocalRuntimeRefused(
         "failed",
-        `\`loop harnesses\` did not answer: ${firstLine(answer.output)} — reinstall it with \`${INSTALL_LINE}\`.`,
+        `\`agent harnesses\` did not answer: ${firstLine(answer.output)} — reinstall it with \`${INSTALL_LINE}\`.`,
       );
     }
-    this.harnessCache = parseLoopHarnesses(answer.output);
+    this.harnessCache = parseAgentHarnesses(answer.output);
     return this.harnessCache;
   }
 
@@ -370,7 +370,7 @@ export class LocalRuntimeService extends BaseService {
   }
 
   /**
-   * Starts `loop serve` for a folder and waits until it answers.
+   * Starts `agent serve local:` for a folder and waits until it answers.
    *
    * @param folder - The workspace folder it serves.
    *
@@ -408,11 +408,11 @@ export class LocalRuntimeService extends BaseService {
       sessionsPath: process.env.AGENT_RUNTIMES_SESSIONS_PATH,
     });
     this.log(
-      `Starting \`loop ${LOOP_SERVE_ARGUMENTS.join(" ")}\` (${detection.path}, agent-runtimes ${detection.version}) in ${folder.uri.fsPath}` +
+      `Starting \`agent ${AGENT_SERVE_ARGUMENTS.join(" ")}\` (${detection.path}, agent-runtimes ${detection.version}) in ${folder.uri.fsPath}` +
         (token ? ", signed in" : ", signed out") +
         `; credentials handed: ${Object.keys(credentials).join(", ") || "none"}.`,
     );
-    const child = spawn(detection.path, [...LOOP_SERVE_ARGUMENTS], {
+    const child = spawn(detection.path, [...AGENT_SERVE_ARGUMENTS], {
       cwd: folder.uri.fsPath,
       env: environment,
       stdio: ["ignore", "pipe", "pipe"],
@@ -426,7 +426,7 @@ export class LocalRuntimeService extends BaseService {
       url,
       port,
       pid: child.pid ?? 0,
-      loopPath: detection.path,
+      agentPath: detection.path,
       version: detection.version,
       credentials,
     };
@@ -449,9 +449,9 @@ export class LocalRuntimeService extends BaseService {
   }
 
   /**
-   * Reads the port `loop serve` prints, logging its lines meanwhile.
+   * Reads the port `agent serve local:` prints, logging its lines meanwhile.
    *
-   * @param child - The `loop serve` process.
+   * @param child - The `agent serve local:` process.
    * @param folder - The folder it serves, named in the refusal.
    *
    * @returns The port, once printed.
@@ -524,7 +524,7 @@ export class LocalRuntimeService extends BaseService {
    * Waits until the runtime answers `/health`, or refuses in a sentence.
    *
    * @param url - The runtime's address.
-   * @param child - The `loop serve` process, watched for an early exit.
+   * @param child - The `agent serve local:` process, watched for an early exit.
    * @param folder - The folder it serves, named in the refusal.
    */
   private async awaitHealth(

@@ -32,8 +32,8 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 
 **Local runtime**
 
-- `datalayer.local.enabled`: start a local runtime (`loop serve`) in a workspace folder when a session asks for it (default: on).
-- `datalayer.local.loopPath`: where `loop` is; empty looks on PATH, then under uv tool's and pipx's bins.
+- `datalayer.local.enabled`: start a local runtime (`agent serve local:`) in a workspace folder when a session asks for it (default: on).
+- `datalayer.local.agentPath`: where `agent` (agent-runtimes 1.10.11 or later) is; empty looks on PATH, then under uv tool's and pipx's bins.
 
 **Runtimes**
 

@@ -87,7 +87,7 @@
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
-    "@datalayer/agent-runtimes": "^1.5.85",
+    "@datalayer/agent-runtimes": "^1.10.11",
     "@datalayer/core": "^1.2.35",
     "@datalayer/jupyter-lexical": "^2.0.21",
     "@datalayer/jupyter-react": "^2.0.21",
@@ -2210,12 +2210,12 @@
         "datalayer.local.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Start a local runtime (`loop serve`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
+          "description": "Start a local runtime (`agent serve local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
         },
-        "datalayer.local.loopPath": {
+        "datalayer.local.agentPath": {
           "type": "string",
           "default": "",
-          "description": "Where `loop` is (the agent-runtimes command). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+          "description": "Where `agent` is (the agent-runtimes command, 1.10.11 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
         }
       }
     },

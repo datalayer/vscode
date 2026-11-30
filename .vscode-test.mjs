@@ -21,7 +21,7 @@ export default defineConfig({
     'out/src/test/providers/**/*.test.js',
     'out/src/test/tools/**/*.test.js',
     'out/src/test/kernel/**/*.test.js',
-    // Sessions in the editor and the Studio's journey, against the stub `loop` (VS-14).
+    // Sessions in the editor and the Studio's journey, against the stub `agent` (VS-14).
     'out/src/test/sessions/**/*.test.js',
     'out/src/test/apps/**/*.test.js',
   ],

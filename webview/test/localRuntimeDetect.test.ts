@@ -7,59 +7,59 @@
  */
 
 /**
- * The local runtime (VS-02): where `loop` is looked for, the version read,
+ * The local runtime (VS-02): where `agent` is looked for, the version read,
  * the refusals (absent, too old, unanswered) each naming the install line,
- * the port parsed from `loop serve`'s lines, the environment handed (the
+ * the port parsed from `agent serve local:`'s lines, the environment handed (the
  * trimmed set, the declared credentials by name and nothing undeclared, the
  * folder as the workspace, the file store, the token when signed in), and
  * the chat's handle for a local place.
  */
 
 import {
-  candidateLoopPaths,
+  AGENT_MIN_VERSION,
+  AGENT_SERVE_ARGUMENTS,
+  agentDetection,
+  candidateAgentPaths,
   compareVersions,
   INSTALL_LINE,
   localRuntimeHandle,
-  LOOP_MIN_VERSION,
-  LOOP_SERVE_ARGUMENTS,
-  loopDetection,
   portOf,
   runtimeEnvironment,
   versionOf,
 } from "../../src/services/localRuntime/detect";
 
-describe("where loop is looked for", () => {
+describe("where agent is looked for", () => {
   it("takes the configured path first, then PATH, then uv tool's and pipx's bins", () => {
-    const paths = candidateLoopPaths({
+    const paths = candidateAgentPaths({
       platform: "linux",
       home: "/home/ada",
       pathVariable: "/usr/bin:/home/ada/miniconda3/bin/",
-      configured: "/opt/loop",
+      configured: "/opt/agent",
     });
     expect(paths).toEqual([
-      "/opt/loop",
-      "/usr/bin/loop",
-      "/home/ada/miniconda3/bin/loop",
-      "/home/ada/.local/bin/loop",
-      "/home/ada/.local/share/uv/tools/agent-runtimes/bin/loop",
-      "/home/ada/.local/pipx/venvs/agent-runtimes/bin/loop",
+      "/opt/agent",
+      "/usr/bin/agent",
+      "/home/ada/miniconda3/bin/agent",
+      "/home/ada/.local/bin/agent",
+      "/home/ada/.local/share/uv/tools/agent-runtimes/bin/agent",
+      "/home/ada/.local/pipx/venvs/agent-runtimes/bin/agent",
     ]);
   });
 
-  it("looks for loop.exe on Windows", () => {
-    const paths = candidateLoopPaths({
+  it("looks for agent.exe on Windows", () => {
+    const paths = candidateAgentPaths({
       platform: "win32",
       home: "C:\\Users\\ada",
       pathVariable: "C:\\Python\\Scripts",
       configured: "",
     });
-    expect(paths[0]).toBe("C:\\Python\\Scripts\\loop.exe");
-    expect(paths).toContain("C:\\Users\\ada\\.local\\bin\\loop.exe");
+    expect(paths[0]).toBe("C:\\Python\\Scripts\\agent.exe");
+    expect(paths).toContain("C:\\Users\\ada\\.local\\bin\\agent.exe");
   });
 });
 
 describe("the version read", () => {
-  it("reads loop --version in both of its shapes, colours stripped", () => {
+  it("reads agent --version in both of its shapes, colours stripped", () => {
     expect(versionOf("\u001b[32mAgent Runtimes Chat\u001b[0m v1.5.66\n")).toBe(
       "1.5.66",
     );
@@ -75,33 +75,33 @@ describe("the version read", () => {
 });
 
 describe("the refusals", () => {
-  it("refuses an absent loop with the install line", () => {
-    const detection = loopDetection(null);
+  it("refuses an absent agent with the install line", () => {
+    const detection = agentDetection(null);
     expect(detection.ok).toBe(false);
     if (!detection.ok) {
       expect(detection.reason).toBe("absent");
       expect(detection.sentence).toContain(INSTALL_LINE);
-      expect(detection.sentence).toContain("datalayer.local.loopPath");
+      expect(detection.sentence).toContain("datalayer.local.agentPath");
     }
   });
 
-  it("refuses a loop older than the release the extension needs", () => {
-    const detection = loopDetection({
-      path: "/usr/bin/loop",
+  it("refuses an agent older than the release the extension needs", () => {
+    const detection = agentDetection({
+      path: "/usr/bin/agent",
       versionOutput: "agent_runtimes: 1.3.111",
     });
     expect(detection.ok).toBe(false);
     if (!detection.ok) {
       expect(detection.reason).toBe("too-old");
       expect(detection.sentence).toContain("1.3.111");
-      expect(detection.sentence).toContain(LOOP_MIN_VERSION);
+      expect(detection.sentence).toContain(AGENT_MIN_VERSION);
       expect(detection.sentence).toContain(INSTALL_LINE);
     }
   });
 
-  it("refuses a loop that does not answer, with the first line of why", () => {
-    const detection = loopDetection({
-      path: "/usr/bin/loop",
+  it("refuses an agent that does not answer, with the first line of why", () => {
+    const detection = agentDetection({
+      path: "/usr/bin/agent",
       versionOutput: null,
       failure: "\n/usr/bin/python3: No such file or directory\n",
     });
@@ -113,26 +113,45 @@ describe("the refusals", () => {
     }
   });
 
+  it("requires 1.10.11, the release whose serve takes local: for this machine", () => {
+    expect(AGENT_MIN_VERSION).toBe("1.10.11");
+  });
+
+  it("refuses 1.10.10, whose serve knows no local:, in the extension's words", () => {
+    const detection = agentDetection({
+      path: "/usr/bin/agent",
+      versionOutput: "agent_runtimes: 1.10.10",
+    });
+    expect(detection).toEqual({
+      ok: false,
+      reason: "too-old",
+      sentence:
+        "`agent` at /usr/bin/agent is agent-runtimes 1.10.10, and this extension needs 1.10.11 or later: " +
+        `update it with \`${INSTALL_LINE}\`.`,
+    });
+  });
+
   it("accepts the minimum and anything newer", () => {
     expect(
-      loopDetection({
-        path: "/usr/bin/loop",
-        versionOutput: "Agent Runtimes Chat v1.5.69",
+      agentDetection({
+        path: "/usr/bin/agent",
+        versionOutput: "Agent Runtimes Chat v1.10.11",
       }),
-    ).toEqual({ ok: true, path: "/usr/bin/loop", version: "1.5.69" });
+    ).toEqual({ ok: true, path: "/usr/bin/agent", version: "1.10.11" });
     expect(
-      loopDetection({
-        path: "/usr/bin/loop",
-        versionOutput: "agent_runtimes: 1.6.0",
+      agentDetection({
+        path: "/usr/bin/agent",
+        versionOutput: "agent_runtimes: 1.11.0",
       }).ok,
     ).toBe(true);
   });
 });
 
 describe("the port and the start", () => {
-  it("starts loop serve on loopback with a free port", () => {
-    expect(LOOP_SERVE_ARGUMENTS).toEqual([
+  it("starts agent serve local: (this machine, no agent) on loopback with a free port", () => {
+    expect(AGENT_SERVE_ARGUMENTS).toEqual([
       "serve",
+      "local:",
       "--host",
       "127.0.0.1",
       "--port",
@@ -140,7 +159,7 @@ describe("the port and the start", () => {
     ]);
   });
 
-  it("reads the port from the lines loop serve writes", () => {
+  it("reads the port from the lines agent serve local: writes", () => {
     expect(
       portOf(
         "INFO agent_runtimes.commands.serve Auto-selected free port 41231",

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The stub `agent` of the extension-host suite (VSCODE VS-14): see stub-agent.mjs.
+exec node "$(dirname "$0")/stub-agent.mjs" "$@"

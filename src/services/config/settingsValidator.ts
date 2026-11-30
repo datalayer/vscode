@@ -171,8 +171,8 @@ export const agentChatSettingsSchema = z.object({
 export const localSettingsSchema = z.object({
   /** Whether a local runtime is started when a session or a Try asks for it. */
   enabled: z.boolean().default(true),
-  /** Where `loop` is; empty looks on PATH, then under uv tool's and pipx's bins. */
-  loopPath: z.string().default(""),
+  /** Where `agent` is (agent-runtimes 1.10.11 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
+  agentPath: z.string().default(""),
 });
 
 /** Schema for the `datalayer.completion.inlinellm` settings group. */

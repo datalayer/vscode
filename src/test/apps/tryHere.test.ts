@@ -6,7 +6,7 @@
 
 /**
  * *Try this application* (VSCODE VS-11) in the extension host, against the
- * stub `loop` (VS-14): the refusal of a file that is not an application,
+ * stub `agent` (VS-14): the refusal of a file that is not an application,
  * the fixture Appspec served and its page answering, the preview reused.
  */
 
@@ -17,10 +17,10 @@ import * as vscode from "vscode";
 import { TRY_HERE_COMMAND } from "../../commands/apps";
 
 const FIXTURES = path.resolve(__dirname, "../../../../src/test/fixtures");
-const STUB_LOOP = path.join(
+const STUB_AGENT = path.join(
   FIXTURES,
-  "stub-loop",
-  process.platform === "win32" ? "loop.cmd" : "loop",
+  "stub-agent",
+  process.platform === "win32" ? "agent.cmd" : "agent",
 );
 
 suite("Try this application (VS-11)", function () {
@@ -32,13 +32,13 @@ suite("Try this application (VS-11)", function () {
       ?.activate();
     await vscode.workspace
       .getConfiguration("datalayer.local")
-      .update("loopPath", STUB_LOOP, vscode.ConfigurationTarget.Global);
+      .update("agentPath", STUB_AGENT, vscode.ConfigurationTarget.Global);
   });
 
   suiteTeardown(async () => {
     await vscode.workspace
       .getConfiguration("datalayer.local")
-      .update("loopPath", undefined, vscode.ConfigurationTarget.Global);
+      .update("agentPath", undefined, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   });
 

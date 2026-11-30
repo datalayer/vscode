@@ -2,6 +2,12 @@
 
 All notable changes to the Datalayer VS Code extension are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- **The local runtime is `agent serve local:` and needs agent-runtimes 1.10.11 or later**: the command is `agent` (agent-runtimes renamed `loop`), and since 1.10.11 a bare `agent serve` launches a runtime on Datalayer, so the extension starts `agent serve local: --host 127.0.0.1 --port 0`. An older `agent` is refused with the install line, never started with the old arguments. The setting is `datalayer.local.agentPath` (was `datalayer.local.loopPath`, not read any more)
+
 ## [0.1.5] - 2026-10-23
 
 ### Added

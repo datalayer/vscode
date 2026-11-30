@@ -32,7 +32,7 @@ The **Sessions** view lists your conversations, on Datalayer and on this machine
 
 ## A coding agent in your folder
 
-Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `loop` once:
+Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.10.11 or later) once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'

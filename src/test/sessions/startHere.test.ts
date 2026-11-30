@@ -6,7 +6,7 @@
 
 /**
  * *Start a coding agent here* (VSCODE VS-06) in the extension host, against
- * the stub `loop` (VS-14): the refusal when the folder's own instructions
+ * the stub `agent` (VS-14): the refusal when the folder's own instructions
  * file is the harness's, and a start on the fake harness — configured,
  * opened, listed, handed to the chat.
  */
@@ -21,10 +21,10 @@ import {
 } from "../../chat/startHere";
 import { START_HERE_COMMAND } from "../../commands/startHere";
 
-const STUB_LOOP = path.resolve(
+const STUB_AGENT = path.resolve(
   __dirname,
-  "../../../../src/test/fixtures/stub-loop",
-  process.platform === "win32" ? "loop.cmd" : "loop",
+  "../../../../src/test/fixtures/stub-agent",
+  process.platform === "win32" ? "agent.cmd" : "agent",
 );
 
 type Answer = (
@@ -78,13 +78,13 @@ suite("Start a coding agent here (VS-06)", function () {
       ?.activate();
     await vscode.workspace
       .getConfiguration("datalayer.local")
-      .update("loopPath", STUB_LOOP, vscode.ConfigurationTarget.Global);
+      .update("agentPath", STUB_AGENT, vscode.ConfigurationTarget.Global);
   });
 
   suiteTeardown(async () => {
     await vscode.workspace
       .getConfiguration("datalayer.local")
-      .update("loopPath", undefined, vscode.ConfigurationTarget.Global);
+      .update("agentPath", undefined, vscode.ConfigurationTarget.Global);
   });
 
   test("the commands are registered", async () => {

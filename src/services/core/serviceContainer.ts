@@ -128,7 +128,7 @@ export class ServiceContainer implements IServiceContainer {
   constructor(public readonly context: vscode.ExtensionContext) {}
 
   /**
-   * The local runtimes (VS-02): one `loop serve` per workspace folder,
+   * The local runtimes (VS-02): one `agent serve local:` per workspace folder,
    * started when a session or a Try asks for it, never at activation.
    */
   get localRuntimes(): LocalRuntimeService {

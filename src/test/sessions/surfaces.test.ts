@@ -6,7 +6,7 @@
 
 /**
  * A session's surfaces in the extension host (VSCODE VS-07, VS-08, VS-09),
- * against the stub `loop` (VS-14): one terminal written as a command
+ * against the stub `agent` (VS-14): one terminal written as a command
  * streams, one diff opened in the diff view with the after side from the
  * disk, one approval of a local session said as a notification and decided
  * over the runtime's websocket — allowed only once the chat has shown it.
@@ -29,9 +29,9 @@ import type { DiffDocuments } from "../../services/ui/diffDocuments";
 import type { SessionTerminals } from "../../services/ui/sessionTerminal";
 import { createMockExtensionContext } from "../utils/mockFactory";
 
-const STUB_LOOP = path.resolve(
+const STUB_AGENT = path.resolve(
   __dirname,
-  "../../../../src/test/fixtures/stub-loop/stub-loop.mjs",
+  "../../../../src/test/fixtures/stub-agent/stub-agent.mjs",
 );
 
 interface Surfaces {
@@ -42,7 +42,7 @@ interface Surfaces {
 
 /** The stub runtime, started for the suite: its address, stopped after. */
 async function startStub(): Promise<{ url: string; child: ChildProcess }> {
-  const child = spawn(process.execPath, [STUB_LOOP, "serve"], {
+  const child = spawn(process.execPath, [STUB_AGENT, "serve", "local:"], {
     cwd: path.resolve(__dirname, "../../../../src/test/fixtures"),
     stdio: ["ignore", "pipe", "pipe"],
   });

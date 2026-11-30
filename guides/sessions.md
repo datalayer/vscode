@@ -28,17 +28,17 @@ Right-click a session. These are the same verbs `loop sessions` and the web chat
 
 ## A coding agent in your folder
 
-A coding agent (Claude Code, Codex, or any coding agent of the catalogue) runs in a workspace folder **on your own machine**, behind the Shield, through a **local runtime** the extension starts for that folder (`loop serve`, one per folder, never at startup).
+A coding agent (Claude Code, Codex, or any coding agent of the catalogue) runs in a workspace folder **on your own machine**, behind the Shield, through a **local runtime** the extension starts for that folder (`agent serve local:`, one per folder, never at startup).
 
-`loop` is a prerequisite, not bundled. Install it once:
+`agent` (agent-runtimes 1.10.11 or later) is a prerequisite, not bundled. Install it once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
 ```
 
-The extension finds it on your PATH, under uv tool's and pipx's bins, or where `datalayer.local.loopPath` says. When it is missing or too old, the extension says so, with the install line to copy.
+The extension finds it on your PATH, under uv tool's and pipx's bins, or where `datalayer.local.agentPath` says. When it is missing or older than 1.10.11 (an older `agent serve` does not take `local:`), the extension says so, with the install line to copy, and starts nothing.
 
-- **Datalayer: Start the Local Runtime** and **Stop the Local Runtime** are in the command palette and the Sessions view's menu. The runtime's output is in the _Datalayer: Local runtime_ channel. Its sessions live in `~/.datalayer/sessions`, where `loop sessions list` lists them too.
+- **Datalayer: Start the Local Runtime** and **Stop the Local Runtime** are in the command palette and the Sessions view's menu. The runtime's output is in the _Datalayer: Local runtime_ channel. Its sessions live in `~/.datalayer/sessions`, where `agent sessions list` lists them too.
 - **Datalayer: Check a Coding Agent on This Machine** checks what a coding agent needs: `node` and `git` and their versions, its adapter, its credential (`ANTHROPIC_API_KEY` for Claude Code, `OPENAI_API_KEY` for Codex). It says each missing part, offers a terminal with `agent-shield setup --harness <id>` typed for you, and takes the credential with **Datalayer: Set a Harness Credential**, which keeps it in VS Code's secret storage, never in settings. The credential is taken from your environment first, the secret storage second, and the extension says which it used. A coding agent whose terms serve third parties with an API key only is not started on a subscription login.
 - **Datalayer: Start a coding agent here** starts one in the open folder (the harness from the catalogue; the application the blank one or one of the folder's Appspecs) and opens its session in the Datalayer Chat.
 

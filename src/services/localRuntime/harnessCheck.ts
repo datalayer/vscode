@@ -17,7 +17,7 @@
  *
  * The catalogue comes from the local runtime's `GET /api/v1/harnesses`
  * (`harnessesOf`); until the installed release serves it, from the table
- * `loop harnesses` prints (`parseLoopHarnesses`, boxed to be replaced).
+ * `agent harnesses` prints (`parseAgentHarnesses`, boxed to be replaced).
  *
  * Pure: no `vscode`, no child process, no file system.
  *
@@ -177,9 +177,9 @@ export function credentialNamesOf(credential: string): string[] {
 }
 
 /**
- * The table `loop harnesses` prints, read back (boxed: replaced by
+ * The table `agent harnesses` prints, read back (boxed: replaced by
  * `harnessesOf` once the installed release serves `GET /api/v1/harnesses`).
- * Each entry starts with the name and `loop --harness <id>`, then the
+ * Each entry starts with the name and `agent --harness <id>`, then the
  * *Adapter:*, *Credential:*, *Serving others:*, *Licence:* and
  * *Capabilities:* lines. The binaries are not printed: the check reads
  * `node` and `git` for a harness launched with `npx`.
@@ -188,12 +188,12 @@ export function credentialNamesOf(credential: string): string[] {
  *
  * @returns The harnesses it listed.
  */
-export function parseLoopHarnesses(output: string): HarnessFacts[] {
+export function parseAgentHarnesses(output: string): HarnessFacts[] {
   const harnesses: HarnessFacts[] = [];
   let current: HarnessFacts | null = null;
   for (const raw of output.replace(ANSI, "").split("\n")) {
     const line = raw.trim();
-    const head = line.match(/^•\s+(.+?)\s+loop --harness (\S+)$/);
+    const head = line.match(/^•\s+(.+?)\s+agent --harness (\S+)$/);
     if (head) {
       current = {
         id: head[2] ?? "",

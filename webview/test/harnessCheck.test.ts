@@ -8,7 +8,7 @@
 
 /**
  * The harness on this machine (VS-03): the catalogue read from
- * `GET /api/v1/harnesses` and from `loop harnesses`'s table, each check's
+ * `GET /api/v1/harnesses` and from `agent harnesses`'s table, each check's
  * sentence (a binary, Node's version, the adapter, the credential, the
  * terms), `setup` offered for the part it fixes, the credential read from
  * the secret storage second and never written anywhere else.
@@ -23,7 +23,7 @@ import {
   type HarnessFacts,
   type HarnessMachine,
   nodeMajorOf,
-  parseLoopHarnesses,
+  parseAgentHarnesses,
   requiredNodeMajor,
   setupCommandOf,
   shieldPrefixOf,
@@ -63,15 +63,15 @@ const CLAUDE_CODE_SPEC = {
   contributed_by: "agent-runtimes.sessions",
 };
 
-const LOOP_HARNESSES_TABLE = `
-  \u001b[32m•\u001b[0m \u001b[1mClaude Code\u001b[0m  \u001b[90m loop --harness claude-code\u001b[0m
+const AGENT_HARNESSES_TABLE = `
+  \u001b[32m•\u001b[0m \u001b[1mClaude Code\u001b[0m  \u001b[90m agent --harness claude-code\u001b[0m
     Adapter: @agentclientprotocol/claude-agent-acp 0.91.0
     Credential: An Anthropic API key (ANTHROPIC_API_KEY), the person's own
     Serving others: api key only
     Licence: Apache-2.0 (adapter); Anthropic Commercial Terms of Service (the agent)
     Capabilities: resume load, fork history replay, interrupt yes, steering no, images yes, compaction own, vendor session id none
 
-  • Codex  loop --harness codex
+  • Codex  agent --harness codex
     Adapter: @agentclientprotocol/codex-acp 2.2.2
     Credential: An OpenAI API key (OPENAI_API_KEY or CODEX_API_KEY), the person's own
     Serving others: api key only — Pro and Enterprise plans only
@@ -119,8 +119,8 @@ describe("the catalogue read", () => {
     expect(() => harnessesOf({})).toThrow(/names no harnesses/);
   });
 
-  it("reads loop harnesses's table the same way (boxed until the route is released)", () => {
-    const [claude, codex] = parseLoopHarnesses(LOOP_HARNESSES_TABLE);
+  it("reads agent harnesses's table the same way (boxed until the route is released)", () => {
+    const [claude, codex] = parseAgentHarnesses(AGENT_HARNESSES_TABLE);
     expect(claude?.id).toBe("claude-code");
     expect(claude?.name).toBe("Claude Code");
     expect(claude?.adapter).toBe("@agentclientprotocol/claude-agent-acp");
