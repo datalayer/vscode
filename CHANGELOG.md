@@ -6,6 +6,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Changed
 
+- **A session the chat cannot talk to is read from its conversation, and needs agent-runtimes 1.12.0 or later**: a team run's seat, or a session on Datalayer on no runtime of the picker, opens as a read-only transcript of its conversation (what you asked, what the agent answered, each tool call in one line). Where it is comes from its session at Runtimes; an open one is read from the runtime that holds it, with the question it waits on said under the transcript, and a paused or ended one from what Datalayer keeps of it
 - **The local runtime is `agent serve local:` and needs agent-runtimes 1.10.11 or later**: the command is `agent` (agent-runtimes renamed `loop`), and since 1.10.11 a bare `agent serve` launches a runtime on Datalayer, so the extension starts `agent serve local: --host 127.0.0.1 --port 0`. An older `agent` is refused with the install line, never started with the old arguments. The setting is `datalayer.local.agentPath` (was `datalayer.local.loopPath`, not read any more)
 
 ## [0.1.5] - 2026-10-23

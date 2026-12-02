@@ -29,7 +29,10 @@ import {
   type OpenAgentRequest,
   openAgentRequestOf,
 } from "../../src/chat/openSession";
-import type { TranscriptLine } from "../../src/chat/sessionRecord";
+import type {
+  TranscriptLine,
+  TranscriptRead,
+} from "../../src/chat/sessionRecord";
 import type { OpenSessionRequest } from "../../src/chat/sessionVerbs";
 import {
   type AgentChatAuthState,
@@ -192,30 +195,41 @@ function requestSignedUser(deploymentUid: string): Promise<void> {
   });
 }
 
-// The view's requests for a session's record, by id.
-const recordRequests = new Map<
+// The view's requests for a session's conversation, by id.
+const conversationRequests = new Map<
   string,
-  { resolve: (lines: TranscriptLine[]) => void; reject: (error: Error) => void }
+  { resolve: (read: TranscriptRead) => void; reject: (error: Error) => void }
 >();
 
 /**
- * Asks the extension host for a session's conversation from its record at
- * ai-agents (a team run's seat, a session on no runtime): the host reads it
- * with the person's token, which never reaches the view.
+ * Asks the extension host for a session's conversation, read-only (a team
+ * run's seat, a session on no runtime of the picker): the host reads it from
+ * the runtime that holds it, else from what ai-agents keeps, with the
+ * person's token, which never reaches the view.
  *
- * @param uid - The session.
+ * @param uid - The session's ULID.
+ * @param address - Its address, `""` when not known.
  *
- * @returns The transcript's lines; rejects with the sentence said.
+ * @returns The transcript's lines and the question waited on; rejects with
+ *   the sentence said.
  */
-function requestSessionRecord(uid: string): Promise<TranscriptLine[]> {
+function requestSessionConversation(
+  uid: string,
+  address: string,
+): Promise<TranscriptRead> {
   editorRequestCount += 1;
-  const requestId = `record-${editorRequestCount}`;
+  const requestId = `conversation-${editorRequestCount}`;
   return new Promise((resolve, reject) => {
-    recordRequests.set(requestId, { resolve, reject });
-    vscode.postMessage({ type: "read-session-record", requestId, uid });
+    conversationRequests.set(requestId, { resolve, reject });
+    vscode.postMessage({
+      type: "read-session-conversation",
+      requestId,
+      uid,
+      address,
+    });
     setTimeout(() => {
-      if (recordRequests.delete(requestId)) {
-        reject(new Error("ai-agents did not answer in time."));
+      if (conversationRequests.delete(requestId)) {
+        reject(new Error("The session's conversation was not read in time."));
       }
     }, 20_000);
   });
@@ -313,7 +327,7 @@ function render(): void {
       documentTools={currentDocumentTools}
       callDocumentTool={requestDocumentTool}
       signUser={requestSignedUser}
-      readSessionRecord={requestSessionRecord}
+      readSessionConversation={requestSessionConversation}
       onRefreshAgents={handleRefreshAgents}
       onCreateAgent={handleCreateAgent}
       onCreateRuntime={handleCreateRuntime}
@@ -426,21 +440,22 @@ window.addEventListener("message", (event) => {
       }
       break;
     }
-    case "session-record": {
+    case "session-conversation": {
       const msg = data as {
         requestId: string;
         lines: TranscriptLine[] | null;
+        question: string | null;
         error: string | null;
       };
-      const pending = recordRequests.get(msg.requestId);
+      const pending = conversationRequests.get(msg.requestId);
       if (pending) {
-        recordRequests.delete(msg.requestId);
+        conversationRequests.delete(msg.requestId);
         if (msg.error || !msg.lines) {
           pending.reject(
-            new Error(msg.error || "The session's record was not read."),
+            new Error(msg.error || "The session's conversation was not read."),
           );
         } else {
-          pending.resolve(msg.lines);
+          pending.resolve({ lines: msg.lines, question: msg.question ?? null });
         }
       }
       break;

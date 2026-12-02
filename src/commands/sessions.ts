@@ -152,6 +152,7 @@ export function registerSessionsCommands(
   const requestOf = (item: SessionItem): OpenSessionRequest => ({
     place: item.place,
     uid: item.row.uid,
+    ...(item.row.address ? { address: item.row.address } : {}),
     agent: item.row.agent,
     title: item.row.title,
     state: item.row.state,

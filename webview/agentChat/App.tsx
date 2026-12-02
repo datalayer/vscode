@@ -56,7 +56,7 @@ import {
   type RecordRead,
   sessionProtocol,
 } from "../../src/chat/openSession";
-import type { TranscriptLine } from "../../src/chat/sessionRecord";
+import type { ReadSessionConversation } from "../../src/chat/sessionRecord";
 import {
   RUNTIME_AGENT_WORDS,
   type RuntimeAgent,
@@ -242,8 +242,8 @@ export interface AppProps {
   callDocumentTool: CallDocumentTool;
   /** Asks the extension host to sign the person for a deployment (D-21). */
   signUser: (deploymentUid: string) => Promise<void>;
-  /** Asks the extension host for a session's conversation from its record. */
-  readSessionRecord: (uid: string) => Promise<TranscriptLine[]>;
+  /** Asks the extension host for a session's conversation, read-only. */
+  readSessionConversation: ReadSessionConversation;
   /** Callback to request agent list refresh. */
   onRefreshAgents: () => void;
   /** Callback to create a new agent runtime. */
@@ -307,7 +307,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     documentTools,
     callDocumentTool,
     signUser,
-    readSessionRecord,
+    readSessionConversation,
     onRefreshAgents,
     onCreateAgent,
     onCreateRuntime,
@@ -828,8 +828,9 @@ function AppInner(props: AppProps): React.JSX.Element {
               <SessionTranscript
                 key={opened.uid}
                 uid={opened.uid}
+                address={opened.address ?? ""}
                 read={recordRead}
-                readSessionRecord={readSessionRecord}
+                readSessionConversation={readSessionConversation}
               />
             ) : (
               <div style={containerStyle}>

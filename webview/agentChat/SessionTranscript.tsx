@@ -5,10 +5,11 @@
  */
 
 /**
- * A session's conversation read from its record, read-only (a team run's
- * seat, a session on Datalayer on no runtime): what the person asked, what
- * the agent answered, each tool call in one line, in the editor's colours —
- * and, under it, why it is read-only and where to act on it.
+ * A session's conversation, read-only (a team run's seat, a session on
+ * Datalayer on no runtime of the picker): what the person asked, what the
+ * agent answered, each tool call in one line, in the editor's colours; the
+ * question the agent waits on, when one does; and, under it, why it is
+ * read-only and where to act on it.
  *
  * @module agentChat/SessionTranscript
  */
@@ -16,21 +17,26 @@
 import React, { useEffect, useState } from "react";
 
 import type { RecordRead } from "../../src/chat/openSession";
-import type { TranscriptLine } from "../../src/chat/sessionRecord";
+import type {
+  ReadSessionConversation,
+  TranscriptRead,
+} from "../../src/chat/sessionRecord";
 
 /** Props of {@link SessionTranscript}. */
 export interface SessionTranscriptProps {
-  /** The session read. */
+  /** The session read: its ULID. */
   uid: string;
+  /** Its address, `<AGENT_ULID>:<SESSION_ULID>`; `""` when not known. */
+  address: string;
   /** Why it is read-only, and where to act on it. */
   read: RecordRead;
-  /** Asks the extension host for the session's record. */
-  readSessionRecord: (uid: string) => Promise<TranscriptLine[]>;
+  /** Asks the extension host for the session's conversation. */
+  readSessionConversation: ReadSessionConversation;
 }
 
 type Read =
   | { kind: "reading" }
-  | { kind: "read"; lines: TranscriptLine[] }
+  | ({ kind: "read" } & TranscriptRead)
   | { kind: "failed"; error: string };
 
 /**
@@ -43,16 +49,16 @@ type Read =
 export function SessionTranscript(
   props: SessionTranscriptProps,
 ): React.JSX.Element {
-  const { uid, read, readSessionRecord } = props;
+  const { uid, address, read, readSessionConversation } = props;
   const [state, setState] = useState<Read>({ kind: "reading" });
 
   useEffect(() => {
     let live = true;
     setState({ kind: "reading" });
-    readSessionRecord(uid).then(
-      (lines) => {
+    readSessionConversation(uid, address).then(
+      (answer) => {
         if (live) {
-          setState({ kind: "read", lines });
+          setState({ kind: "read", ...answer });
         }
       },
       (error: unknown) => {
@@ -67,7 +73,7 @@ export function SessionTranscript(
     return () => {
       live = false;
     };
-  }, [uid, readSessionRecord]);
+  }, [uid, address, readSessionConversation]);
 
   return (
     <div style={columnStyle}>
@@ -79,7 +85,7 @@ export function SessionTranscript(
             {state.error}
           </p>
         ) : state.lines.length === 0 ? (
-          <p style={quietStyle}>The session's record keeps no conversation.</p>
+          <p style={quietStyle}>Nothing was said in this session yet.</p>
         ) : (
           state.lines.map((line, index) =>
             line.who === "tool" ? (
@@ -99,6 +105,9 @@ export function SessionTranscript(
             ),
           )
         )}
+        {state.kind === "read" && state.question ? (
+          <p style={questionStyle}>Waits for your answer: {state.question}</p>
+        ) : null}
       </div>
       <p style={whyStyle}>
         {read.why}
@@ -114,6 +123,13 @@ export function SessionTranscript(
     </div>
   );
 }
+
+const questionStyle: React.CSSProperties = {
+  margin: 0,
+  padding: "6px 8px",
+  borderLeft: "2px solid var(--vscode-focusBorder)",
+  fontWeight: 600,
+};
 
 const columnStyle: React.CSSProperties = {
   display: "flex",

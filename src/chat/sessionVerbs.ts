@@ -291,6 +291,8 @@ export function localSessionFolder(
 export interface OpenSessionRequest {
   place: SessionPlace;
   uid: string;
+  /** Its address, `<AGENT_ULID>:<SESSION_ULID>`, when its row names its agent. */
+  address?: string;
   agent: string;
   title: string;
   state: SessionRow["state"];

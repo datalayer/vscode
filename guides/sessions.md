@@ -26,6 +26,10 @@ Right-click a session. These are the same verbs `loop sessions` and the web chat
 
 **Import a Session…** in the title bar imports a `.session.jsonl` file on a runtime of your choice, and asks you for an agent when the runtime does not have the file's. Every refusal is the runtime's own sentence.
 
+## A session the chat cannot talk to
+
+A team run's seat, or a session on Datalayer whose runtime the chat does not list (paused or ended), opens in the Datalayer Chat as a read-only transcript of its conversation: what you asked, what the agent answered, and each tool call in one line. An open session is read from the runtime that holds it, and when its agent asked you something and waits, the question is said under the transcript; a paused or ended one is read from what Datalayer keeps of it. Under the transcript, the chat says why it is read-only and, for a team run, links to the run.
+
 ## A coding agent in your folder
 
 A coding agent (Claude Code, Codex, or any coding agent of the catalogue) runs in a workspace folder **on your own machine**, behind the Shield, through a **local runtime** the extension starts for that folder (`agent serve local:`, one per folder, never at startup).

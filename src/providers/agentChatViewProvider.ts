@@ -90,7 +90,10 @@ import {
   type OpenEditor,
 } from "../chat/documentTools";
 import type { OpenAgentRequest } from "../chat/openSession";
-import { recordTranscriptOf, sessionRecordUrl } from "../chat/sessionRecord";
+import {
+  readSessionConversation,
+  type SessionConversation,
+} from "../chat/sessionRecord";
 import type { OpenSessionRequest } from "../chat/sessionVerbs";
 import {
   type AgentChatSettings,
@@ -165,6 +168,9 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
    * through the extension host, bypassing CORS restrictions.
    */
   private readonly networkBridge: AgentChatNetworkBridge;
+
+  /** The runtimes last posted to the picker: where a session's live conversation is read. */
+  private chatAgents: ChatAgentHandle[] = [];
 
   /** Active polling timer; `undefined` when not polling. */
   private pollTimer: NodeJS.Timeout | undefined;
@@ -497,10 +503,18 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
       if (typeof requestId === "string" && typeof deploymentUid === "string") {
         await this.signUser(requestId, deploymentUid);
       }
-    } else if (type === "read-session-record") {
-      const { requestId, uid } = raw as { requestId?: unknown; uid?: unknown };
+    } else if (type === "read-session-conversation") {
+      const { requestId, uid, address } = raw as {
+        requestId?: unknown;
+        uid?: unknown;
+        address?: unknown;
+      };
       if (typeof requestId === "string" && typeof uid === "string") {
-        await this.readSessionRecord(requestId, uid);
+        await this.readSessionConversation(
+          requestId,
+          uid,
+          typeof address === "string" ? address : "",
+        );
       }
     } else if (type === "session-changed") {
       this.sessionChangedEmitter.fire();
@@ -736,54 +750,53 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Answers the view's `read-session-record`: a session the chat cannot talk
-   * to (a team run's seat, a session on no runtime) read from its record at
-   * ai-agents with the person's token, and posted as its transcript's lines
-   * (`session-record`) — the token never reaches the view.
+   * Answers the view's `read-session-conversation`: a session the chat
+   * cannot talk to (a team run's seat, a session on no runtime of the
+   * picker) read with the person's token — from the runtime that holds it
+   * when the Operator says it is open on one the picker lists, else what
+   * ai-agents keeps of it, paused or ended — and posted as its transcript's
+   * lines and the question it waits on (`session-conversation`). No token
+   * reaches the view.
    *
    * @param requestId - The id the view's request is answered under.
-   * @param uid - Which session, as ai-agents names it.
+   * @param uid - The session's ULID.
+   * @param address - Its address, `<AGENT_ULID>:<SESSION_ULID>`, when the
+   *   Sessions view's row gave it; `""` otherwise.
    */
-  private async readSessionRecord(
+  private async readSessionConversation(
     requestId: string,
     uid: string,
+    address: string,
   ): Promise<void> {
-    let lines: ReturnType<typeof recordTranscriptOf> | null = null;
+    let conversation: SessionConversation | null = null;
     let error: string | null = null;
     try {
       const token = this.authProvider.getToken();
       if (!this.authProvider.isAuthenticated() || !token) {
         throw new Error("Sign in to Datalayer to read this session.");
       }
-      const aiAgentsUrl = getValidatedSettingsGroup("services").aiAgentsUrl;
-      const response = await fetch(sessionRecordUrl(aiAgentsUrl, uid), {
-        headers: { Authorization: `Bearer ${token}` },
+      const services = getValidatedSettingsGroup("services");
+      conversation = await readSessionConversation({
+        uid,
+        ...(address ? { address } : {}),
+        runtimesUrl: services.runtimesUrl,
+        aiAgentsUrl: services.aiAgentsUrl,
+        token,
+        runtimes: this.chatAgents,
+        fetch: (input, init) => fetch(input, init),
       });
-      if (!response.ok) {
-        let detail = "";
-        try {
-          const body = (await response.json()) as { detail?: unknown };
-          detail = typeof body.detail === "string" ? body.detail : "";
-        } catch {
-          // The status says it.
-        }
-        throw new Error(
-          detail ||
-            `ai-agents answered ${response.status} for the record of session ${uid}.`,
-        );
-      }
-      lines = recordTranscriptOf(await response.json());
     } catch (failure) {
       error = failure instanceof Error ? failure.message : String(failure);
-      ServiceLoggers.main.warn("[AgentChat] session record not read", {
+      ServiceLoggers.main.warn("[AgentChat] session conversation not read", {
         uid,
         error,
       });
     }
     void this.view?.webview.postMessage({
-      type: "session-record",
+      type: "session-conversation",
       requestId,
-      lines,
+      lines: conversation?.lines ?? null,
+      question: conversation?.question ?? null,
       error,
     });
   }
@@ -1035,6 +1048,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
    * @param error - Error message or null.
    */
   private postAgents(agents: ChatAgentHandle[], error: string | null): void {
+    this.chatAgents = agents;
     if (!this.view) {
       return;
     }
