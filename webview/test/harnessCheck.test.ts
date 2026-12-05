@@ -8,7 +8,7 @@
 
 /**
  * The harness on this machine (VS-03): the catalogue read from
- * `GET /api/v1/harnesses` and from `agent harnesses`'s table, each check's
+ * `GET /api/v1/harnesses` or `agent harness --json` (the same document), each check's
  * sentence (a binary, Node's version, the adapter, the credential, the
  * terms), `setup` offered for the part it fixes, the credential read from
  * the secret storage second and never written anywhere else.
@@ -22,11 +22,10 @@ import {
   harnessesOf,
   type HarnessFacts,
   type HarnessMachine,
+  harnessPrefixOf,
   nodeMajorOf,
-  parseAgentHarnesses,
   requiredNodeMajor,
   setupCommandOf,
-  shieldPrefixOf,
   termsRefusal,
 } from "../../src/services/localRuntime/harnessCheck";
 
@@ -62,22 +61,6 @@ const CLAUDE_CODE_SPEC = {
   },
   contributed_by: "agent-runtimes.sessions",
 };
-
-const AGENT_HARNESSES_TABLE = `
-  \u001b[32m•\u001b[0m \u001b[1mClaude Code\u001b[0m  \u001b[90m agent --harness claude-code\u001b[0m
-    Adapter: @agentclientprotocol/claude-agent-acp 0.91.0
-    Credential: An Anthropic API key (ANTHROPIC_API_KEY), the person's own
-    Serving others: api key only
-    Licence: Apache-2.0 (adapter); Anthropic Commercial Terms of Service (the agent)
-    Capabilities: resume load, fork history replay, interrupt yes, steering no, images yes, compaction own, vendor session id none
-
-  • Codex  agent --harness codex
-    Adapter: @agentclientprotocol/codex-acp 2.2.2
-    Credential: An OpenAI API key (OPENAI_API_KEY or CODEX_API_KEY), the person's own
-    Serving others: api key only — Pro and Enterprise plans only
-    Licence: Apache-2.0
-    Capabilities: resume load, fork history replay, interrupt yes, steering no, images yes, compaction own, vendor session id none
-`;
 
 function claudeCode(): HarnessFacts {
   return harnessesOf({ harnesses: [CLAUDE_CODE_SPEC] })[0]!;
@@ -119,22 +102,9 @@ describe("the catalogue read", () => {
     expect(() => harnessesOf({})).toThrow(/names no harnesses/);
   });
 
-  it("reads agent harnesses's table the same way (boxed until the route is released)", () => {
-    const [claude, codex] = parseAgentHarnesses(AGENT_HARNESSES_TABLE);
-    expect(claude?.id).toBe("claude-code");
-    expect(claude?.name).toBe("Claude Code");
-    expect(claude?.adapter).toBe("@agentclientprotocol/claude-agent-acp");
-    expect(claude?.adapterVersion).toBe("0.91.0");
-    expect(claude?.secrets).toEqual(["ANTHROPIC_API_KEY"]);
-    expect(claude?.binaries).toEqual(["node", "git"]);
-    expect(claude?.command).toBe("npx");
-    expect(claude?.servedToThirdParties).toBe("api_key_only");
-    expect(claude?.capabilities.resume).toBe("load");
-    expect(claude?.capabilities.interrupt).toBe(true);
-    expect(claude?.capabilities.steering).toBe(false);
-    expect(codex?.id).toBe("codex");
-    expect(codex?.secrets).toEqual(["OPENAI_API_KEY", "CODEX_API_KEY"]);
-    expect(codex?.tierRestrictions).toBe("Pro and Enterprise plans only");
+  it("reads what `agent harness --json` prints, the route's document", () => {
+    const printed = JSON.stringify({ harnesses: [CLAUDE_CODE_SPEC] });
+    expect(harnessesOf(JSON.parse(printed))).toEqual([claudeCode()]);
   });
 
   it("names the credentials of a register line", () => {
@@ -153,7 +123,7 @@ describe("each check's sentence", () => {
     expect(check.ok).toBe(true);
     expect(check.parts).toEqual([]);
     expect(check.credentialSource).toBe("environment");
-    expect(check.setupCommand).toBe("agent-shield setup --harness claude-code");
+    expect(check.setupCommand).toBe("agent harness setup claude-code");
   });
 
   it("says a missing binary and offers setup", () => {
@@ -170,7 +140,7 @@ describe("each check's sentence", () => {
     });
     expect(check.parts[0]?.sentence).toContain("`git`");
     expect(check.parts[0]?.sentence).toContain(
-      "agent-shield setup --harness claude-code",
+      "agent harness setup claude-code",
     );
   });
 
@@ -194,7 +164,7 @@ describe("each check's sentence", () => {
     expect(check.parts[0]?.sentence).toContain("v20.18.0");
   });
 
-  it("says an adapter not pinned, fetched by npx on the first start, and offers setup without blocking", () => {
+  it("says an adapter not in the harness home and offers setup without blocking (it may be on the PATH)", () => {
     const check = harnessCheck(
       claudeCode(),
       machine({ adapterInstalled: false }),
@@ -208,8 +178,11 @@ describe("each check's sentence", () => {
     expect(check.parts[0]?.sentence).toContain(
       "@agentclientprotocol/claude-agent-acp@0.91.0",
     );
-    expect(shieldPrefixOf("/home/ada/", claudeCode())).toBe(
-      "/home/ada/.agent-shield/harnesses/claude-code@0.91.0",
+    expect(check.parts[0]?.sentence).toContain(
+      "is not installed in the harness home: run `agent harness setup claude-code`",
+    );
+    expect(harnessPrefixOf("/home/ada/", claudeCode())).toBe(
+      "/home/ada/.datalayer/harnesses/claude-code@0.91.0",
     );
   });
 
@@ -275,6 +248,6 @@ describe("each check's sentence", () => {
   });
 
   it("shows setup whole", () => {
-    expect(setupCommandOf("codex")).toBe("agent-shield setup --harness codex");
+    expect(setupCommandOf("codex")).toBe("agent harness setup codex");
   });
 });

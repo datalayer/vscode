@@ -12,7 +12,7 @@
  * channel, stopped on deactivation, on *Datalayer: Stop the local runtime*
  * and when the folder closes. `agent` is found and judged by `detect.ts`;
  * the harness catalogue is read from the runtime's `GET /api/v1/harnesses`
- * or, until the installed release serves it, from `agent harnesses`; what
+ * or, before a runtime runs, from `agent harness --json` (the same document); what
  * the machine has for a harness is read here and judged by `harnessCheck.ts`.
  *
  * @module services/localRuntime/localRuntimeService
@@ -46,8 +46,7 @@ import {
   harnessesOf,
   type HarnessFacts,
   type HarnessMachine,
-  parseAgentHarnesses,
-  shieldPrefixOf,
+  harnessPrefixOf,
 } from "./harnessCheck";
 
 /** A sign-in the service reads from: the token, when there is one. */
@@ -90,7 +89,7 @@ export class LocalRuntimeRefused extends Error {
 /** How long the runtime has to name its port and answer `/health`. */
 const START_TIMEOUT_MS = 90_000;
 
-/** How long a command (`agent --version`, `agent harnesses`, `node --version`) has. */
+/** How long a command (`agent --version`, `agent harness --json`, `node --version`) has. */
 const COMMAND_TIMEOUT_MS = 30_000;
 
 interface Running {
@@ -265,7 +264,7 @@ export class LocalRuntimeService extends BaseService {
 
   /**
    * The harness catalogue: the runtime's `GET /api/v1/harnesses` when one
-   * runs and serves it; else, boxed to be replaced, `agent harnesses`'s table.
+   * runs and serves it; else what `agent harness --json` prints, the same document.
    *
    * @returns The harnesses, with their terms, register entries and capabilities.
    *
@@ -299,20 +298,30 @@ export class LocalRuntimeService extends BaseService {
     if (!detection.ok) {
       throw new LocalRuntimeRefused(detection.reason, detection.sentence);
     }
-    const answer = await run(detection.path, ["harnesses"], { NO_COLOR: "1" });
-    if (!answer.ok) {
+    const answer = await run(detection.path, ["harness", "--json"]);
+    let catalogue: HarnessFacts[] | undefined;
+    if (answer.ok) {
+      try {
+        catalogue = harnessesOf(JSON.parse(answer.stdout));
+      } catch (error) {
+        this.log(
+          `\`agent harness --json\` printed no catalogue: ${message(error)}`,
+        );
+      }
+    }
+    if (!catalogue) {
       throw new LocalRuntimeRefused(
         "failed",
-        `\`agent harnesses\` did not answer: ${firstLine(answer.output)} — reinstall it with \`${INSTALL_LINE}\`.`,
+        `\`agent harness --json\` did not answer: ${firstLine(answer.output)} — reinstall it with \`${INSTALL_LINE}\`.`,
       );
     }
-    this.harnessCache = parseAgentHarnesses(answer.output);
+    this.harnessCache = catalogue;
     return this.harnessCache;
   }
 
   /**
    * What the machine has for a harness: its binaries and their versions,
-   * the environment, the secret storage, the adapter in the Shield's prefix,
+   * the environment, the secret storage, the adapter in the harness home,
    * a subscription login of the vendor's.
    *
    * @param facts - The harness.
@@ -333,7 +342,7 @@ export class LocalRuntimeService extends BaseService {
       binaries,
       environment: process.env,
       secrets,
-      adapterInstalled: await exists(shieldPrefixOf(os.homedir(), facts)),
+      adapterInstalled: await exists(harnessPrefixOf(os.homedir(), facts)),
       subscriptionLogin:
         facts.id === "claude-code" &&
         !process.env.ANTHROPIC_API_KEY &&
@@ -622,13 +631,13 @@ function firstLine(output: string): string {
  * @param args - Its arguments.
  * @param extraEnv - Variables added to the host's.
  *
- * @returns Whether it exited 0, and what it wrote.
+ * @returns Whether it exited 0, what it wrote, and its stdout alone.
  */
 function run(
   command: string,
   args: string[],
   extraEnv: Record<string, string> = {},
-): Promise<{ ok: boolean; output: string }> {
+): Promise<{ ok: boolean; output: string; stdout: string }> {
   return new Promise((resolve) => {
     execFile(
       command,
@@ -644,6 +653,7 @@ function run(
         resolve({
           ok: !error,
           output: error && !output.trim() ? error.message : output,
+          stdout,
         });
       },
     );

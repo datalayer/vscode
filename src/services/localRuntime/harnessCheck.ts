@@ -6,18 +6,18 @@
 
 /**
  * The harness on this machine (VS-03): before a coding agent starts in a
- * folder, what `agent-shield setup --harness <id>` checks is checked here —
+ * folder, what `agent harness setup <id>` needs is checked here —
  * the binaries the register names (node and its version, git), the pinned
- * adapter in the Shield's prefix, the credential the harness declares
+ * adapter in the harness home, the credential the harness declares
  * (`ANTHROPIC_API_KEY` for Claude Code) in the person's environment or in the
  * extension's secret storage — each missing part a sentence, and `setup`
  * offered for the part it fixes. A harness whose terms refuse the person's
  * credential (a subscription login where the terms serve third parties with
  * an API key only) is refused in the register's words.
  *
- * The catalogue comes from the local runtime's `GET /api/v1/harnesses`
- * (`harnessesOf`); until the installed release serves it, from the table
- * `agent harnesses` prints (`parseAgentHarnesses`, boxed to be replaced).
+ * The catalogue is what the local runtime's `GET /api/v1/harnesses` answers,
+ * or, before a runtime runs, what `agent harness --json` prints: the same
+ * document, read by `harnessesOf`.
  *
  * Pure: no `vscode`, no child process, no file system.
  *
@@ -160,8 +160,6 @@ export function harnessesOf(body: unknown): HarnessFacts[] {
   });
 }
 
-const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
-
 /**
  * The credential names a register line names: *An Anthropic API key
  * (ANTHROPIC_API_KEY), the person's own* → `["ANTHROPIC_API_KEY"]`.
@@ -174,106 +172,6 @@ export function credentialNamesOf(credential: string): string[] {
   return [
     ...new Set(credential.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? []),
   ];
-}
-
-/**
- * The table `agent harnesses` prints, read back (boxed: replaced by
- * `harnessesOf` once the installed release serves `GET /api/v1/harnesses`).
- * Each entry starts with the name and `agent --harness <id>`, then the
- * *Adapter:*, *Credential:*, *Serving others:*, *Licence:* and
- * *Capabilities:* lines. The binaries are not printed: the check reads
- * `node` and `git` for a harness launched with `npx`.
- *
- * @param output - What the command printed.
- *
- * @returns The harnesses it listed.
- */
-export function parseAgentHarnesses(output: string): HarnessFacts[] {
-  const harnesses: HarnessFacts[] = [];
-  let current: HarnessFacts | null = null;
-  for (const raw of output.replace(ANSI, "").split("\n")) {
-    const line = raw.trim();
-    const head = line.match(/^•\s+(.+?)\s+agent --harness (\S+)$/);
-    if (head) {
-      current = {
-        id: head[2] ?? "",
-        name: head[1] ?? "",
-        adapter: "",
-        adapterVersion: "",
-        credential: "",
-        secrets: [],
-        binaries: [],
-        registeredBinaries: "",
-        servedToThirdParties: "",
-        licence: "",
-        tierRestrictions: "",
-        capabilities: {
-          resume: "",
-          forkHistory: "",
-          interrupt: false,
-          steering: false,
-          images: false,
-          compaction: "",
-        },
-        command: "",
-        args: [],
-        loadSession: false,
-        modes: [],
-      };
-      harnesses.push(current);
-      continue;
-    }
-    if (!current) {
-      continue;
-    }
-    const field = line.match(/^([A-Za-z ]+):\s*(.*)$/);
-    if (!field) {
-      continue;
-    }
-    const value = field[2] ?? "";
-    switch (field[1]) {
-      case "Adapter": {
-        const [adapter, version] = value.split(/\s+/);
-        current.adapter = adapter ?? "";
-        current.adapterVersion = version ?? "";
-        current.command = current.adapter.startsWith("@")
-          ? "npx"
-          : current.adapter;
-        current.binaries = current.command === "npx" ? ["node", "git"] : [];
-        break;
-      }
-      case "Credential":
-        current.credential = value;
-        current.secrets = credentialNamesOf(value);
-        break;
-      case "Serving others": {
-        const [served, tiers] = value.split(" — ");
-        current.servedToThirdParties = (served ?? "").trim().replace(/ /g, "_");
-        current.tierRestrictions = (tiers ?? "").trim();
-        break;
-      }
-      case "Licence":
-        current.licence = value;
-        break;
-      case "Capabilities": {
-        const said = (name: string): string =>
-          value.match(new RegExp(`${name} ([^,\\s]+)`))?.[1] ?? "";
-        current.capabilities = {
-          resume: said("resume"),
-          forkHistory: said("fork history"),
-          interrupt: said("interrupt") === "yes",
-          steering: said("steering") === "yes",
-          images: said("images") === "yes",
-          compaction: said("compaction"),
-        };
-        current.loadSession = current.capabilities.resume === "load";
-        break;
-      }
-      default:
-        break;
-    }
-  }
-  return harnesses;
 }
 
 /**
@@ -301,15 +199,15 @@ export function nodeMajorOf(output: string): number | null {
 }
 
 /**
- * Where `agent-shield setup` pins an adapter: `~/.agent-shield/harnesses/<id>@<version>`.
+ * Where `agent harness setup` installs an adapter: `~/.datalayer/harnesses/<id>@<version>`.
  *
  * @param home - The person's home folder.
- * @param facts - The harness.
+ * @param facts - The catalogue entry whose adapter it is.
  *
- * @returns The prefix path.
+ * @returns The folder npm installs the pinned adapter into.
  */
-export function shieldPrefixOf(home: string, facts: HarnessFacts): string {
-  return `${home.replace(/[\\/]+$/, "")}/.agent-shield/harnesses/${facts.id}@${facts.adapterVersion}`;
+export function harnessPrefixOf(home: string, facts: HarnessFacts): string {
+  return `${home.replace(/[\\/]+$/, "")}/.datalayer/harnesses/${facts.id}@${facts.adapterVersion}`;
 }
 
 /**
@@ -317,10 +215,10 @@ export function shieldPrefixOf(home: string, facts: HarnessFacts): string {
  *
  * @param id - The harness.
  *
- * @returns `agent-shield setup --harness <id>`.
+ * @returns `agent harness setup <id>`.
  */
 export function setupCommandOf(id: string): string {
-  return `agent-shield setup --harness ${id}`;
+  return `agent harness setup ${id}`;
 }
 
 /** What the machine has, read by the service, judged here. */
@@ -331,7 +229,7 @@ export interface HarnessMachine {
   environment: Record<string, string | undefined>;
   /** What the extension's secret storage holds. */
   secrets: Record<string, string | undefined>;
-  /** Whether the pinned adapter is in the Shield's prefix. */
+  /** Whether the pinned adapter is in the harness home. */
   adapterInstalled: boolean;
   /** Whether a subscription login of the vendor's is what the machine has (no API key). */
   subscriptionLogin: boolean;
@@ -341,7 +239,7 @@ export interface HarnessMachine {
 export interface HarnessCheckPart {
   part: "binary" | "node" | "adapter" | "credential" | "terms";
   sentence: string;
-  /** Whether `agent-shield setup` fixes it. */
+  /** Whether `agent harness setup` fixes it. */
   setup: boolean;
   /** Whether it stops the start. */
   blocking: boolean;
@@ -385,7 +283,7 @@ export function termsRefusal(
 
 /**
  * Checks a harness against the machine: binaries and Node's version, the
- * adapter in the Shield's prefix, the credential, the terms.
+ * adapter in the harness home, the credential, the terms.
  *
  * @param facts - The harness as the catalogue lists it.
  * @param machine - What the machine has.
@@ -436,7 +334,7 @@ export function harnessCheck(
     parts.push({
       part: "adapter",
       sentence: fetched
-        ? `${facts.name}'s adapter ${facts.adapter}@${facts.adapterVersion} is not pinned in the Shield's prefix: the first start fetches it with npx, or run \`${setupCommand}\` to pin it first.`
+        ? `${facts.name}'s adapter ${facts.adapter}@${facts.adapterVersion} is not installed in the harness home: run \`${setupCommand}\` in a terminal, unless it is on the PATH.`
         : `${facts.name}'s adapter ${facts.adapter} ${facts.adapterVersion} is not installed: run \`${setupCommand}\` in a terminal.`,
       setup: true,
       blocking: !fetched,
