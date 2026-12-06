@@ -219,6 +219,10 @@ if (args[0] === "serve") {
       response.write(
         `data: ${JSON.stringify({ type: "CUSTOM", name: "agent.session", value: session })}\n\n`,
       );
+      // A silent opening still ends its run, as the runtime's does.
+      response.write(
+        `data: ${JSON.stringify({ type: "RUN_FINISHED", threadId: uid, runId: uid })}\n\n`,
+      );
       response.end();
       return;
     }

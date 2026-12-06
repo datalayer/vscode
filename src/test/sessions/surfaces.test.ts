@@ -12,9 +12,9 @@
  * over the runtime's websocket — allowed only once the chat has shown it.
  */
 
-import { generateSessionUid } from "@datalayer/agent-runtimes/lib/types/messages";
 import * as assert from "assert";
 import { type ChildProcess, spawn } from "child_process";
+import { randomInt } from "crypto";
 import * as path from "path";
 import * as vscode from "vscode";
 
@@ -93,7 +93,7 @@ async function openStubSession(url: string): Promise<string> {
     (agent) => agent.id === LOCAL_AGENT_ID,
   )?.agent_uid;
   assert.ok(agentUid, `no agent ${LOCAL_AGENT_ID} listed`);
-  const uid = generateSessionUid();
+  const uid = sessionUidOf();
   const opened = await fetch(`${url}/api/v1/agents/${agentUid}/sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -102,6 +102,31 @@ async function openStubSession(url: string): Promise<string> {
   assert.ok(opened.ok, `opening the session answered ${opened.status}`);
   await opened.text();
   return uid;
+}
+
+/**
+ * A new session's uid, a ULID as the runtime asks for: the compiled tests
+ * load CommonJS, so the ES module that makes one in agent-runtimes is not
+ * required here.
+ *
+ * @returns Twenty-six characters: ten of time, sixteen random.
+ */
+function sessionUidOf(): string {
+  // The base32 of ULIDs: digits and capitals, without I, L, O and U.
+  const alphabet = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+    .filter((character) => !["I", "L", "O", "U"].includes(character))
+    .join("");
+  let time = Date.now();
+  let stamp = "";
+  for (let index = 0; index < 10; index += 1) {
+    stamp = alphabet[time % 32] + stamp;
+    time = Math.floor(time / 32);
+  }
+  let random = "";
+  for (let index = 0; index < 16; index += 1) {
+    random += alphabet[randomInt(32)];
+  }
+  return stamp + random;
 }
 
 suite("A session's surfaces in the editor (VS-07, VS-08, VS-09)", function () {
