@@ -6,7 +6,7 @@
 
 /**
  * The agent the Datalayer Chat talks to on a runtime picked in its picker
- * (not a session): read from the runtime's own list (`GET /api/v1/agents`),
+ * (not a session): read from the runtime's own list (`GET /api/v1/runtime-agents`),
  * never assumed. A runtime of the person's has a `default` agent; an
  * application's always-on runtime has only the application's (e.g.
  * `exchange-desk`), and asking it for `default` answers 404. The agent's own
@@ -112,10 +112,10 @@ export const RUNTIME_AGENT_WORDS = {
  *
  * @param ingress - The address the runtime is reached at.
  *
- * @returns `<agent-runtimes base>/api/v1/agents`.
+ * @returns `<agent-runtimes base>/api/v1/runtime-agents`.
  */
 export function runtimeAgentsUrl(ingress: string): string {
-  return `${agentRuntimesUrlOf(ingress)}/api/v1/agents`;
+  return `${agentRuntimesUrlOf(ingress)}/api/v1/runtime-agents`;
 }
 
 /**
@@ -124,7 +124,7 @@ export function runtimeAgentsUrl(ingress: string): string {
  * guessed), else a sentence. Each agent is spoken to on its own transport;
  * the setting's protocol only when the runtime names none.
  *
- * @param answer - The runtime's answer to `GET /api/v1/agents`.
+ * @param answer - The runtime's answer to `GET /api/v1/runtime-agents`.
  * @param runtime - The runtime's name, for the sentence.
  * @param settingsProtocol - The `datalayer.agentChat.protocol` setting.
  *

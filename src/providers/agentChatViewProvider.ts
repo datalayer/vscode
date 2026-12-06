@@ -36,7 +36,7 @@
  * ## A deployed application's agent (STUDIO A-18)
  *
  * Beside the runtimes, the provider lists the person's deployments at
- * ai-agents (`GET /api/ai-agents/v1/apps/deployments`, the runtimes plane)
+ * ai-agents (`GET /api/ai-agents/v1/agents/deployments`, the runtimes plane)
  * and posts them as `chat-deployments`, each talked to or said why not
  * (`deploymentChoicesOf`). The webview talks to one over its runtime's
  * session API; it never holds the person's token: the network bridge

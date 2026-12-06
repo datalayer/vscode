@@ -458,8 +458,8 @@ function AppInner(props: AppProps): React.JSX.Element {
     opened &&
     opened.place.kind !== "local" &&
     selectedApp &&
-    Boolean(opened.appUid) &&
-    selectedApp.appUid === opened.appUid
+    Boolean(opened.agentspecUid) &&
+    selectedApp.agentspecUid === opened.agentspecUid
       ? opened
       : null;
 
@@ -469,6 +469,7 @@ function AppInner(props: AppProps): React.JSX.Element {
   const openedLocal =
     opened &&
     opened.place.kind === "local" &&
+    Boolean(opened.agentUid) &&
     selectedAgent?.place === "local" &&
     opened.place.url.replace(/\/+$/, "") ===
       selectedAgent.ingress.replace(/\/+$/, "")
@@ -482,6 +483,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     opened &&
     opened.place.kind === "datalayer" &&
     Boolean(opened.runtimeUid) &&
+    Boolean(opened.agentUid) &&
     selectedAgent &&
     selectedAgent.place !== "local" &&
     (selectedAgent.runtimeName === opened.runtimeUid ||
@@ -576,7 +578,11 @@ function AppInner(props: AppProps): React.JSX.Element {
     : openedLocal
       ? {
           agentId: openedLocal.agent,
-          protocol: sessionProtocol(selectedAgent.ingress, openedLocal.agent),
+          protocol: sessionProtocol(
+            selectedAgent.ingress,
+            openedLocal.agent,
+            openedLocal.agentUid,
+          ),
           baseUrl: selectedAgent.ingress,
         }
       : openedDatalayer
@@ -585,6 +591,7 @@ function AppInner(props: AppProps): React.JSX.Element {
             protocol: sessionProtocol(
               agentRuntimesUrlOf(selectedAgent.ingress),
               openedDatalayer.agent,
+              openedDatalayer.agentUid,
               selectedAgent.token,
             ),
             baseUrl: agentRuntimesUrlOf(selectedAgent.ingress),

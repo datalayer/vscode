@@ -44,12 +44,13 @@
 
 import type { IAgentRuntimesClient } from "@datalayer/agent-runtimes/lib/client/IAgentRuntimesClient";
 import { SdkAgentRuntimesClient } from "@datalayer/agent-runtimes/lib/client/SdkAgentRuntimesClient";
+import { isUlid } from "@datalayer/agent-runtimes/lib/portable/sessions";
 import { homedir } from "os";
 import * as vscode from "vscode";
 
 import type { ApprovalRaised } from "../chat/attention";
 import { diffShownOf, terminalShownOf } from "../chat/sessionDisplays";
-import { localSessionFolder, studioActivityUrl } from "../chat/sessionVerbs";
+import { localSessionFolder, studioPlaysUrl } from "../chat/sessionVerbs";
 import type { ExtendedDatalayerClient } from "../services/core/datalayerAdapter";
 import type { LocalApprovalSource } from "../services/localRuntime/localApprovalSource";
 import { ServiceLoggers } from "../services/logging/loggers";
@@ -382,8 +383,8 @@ export type SessionSurfaceMessage =
     }
   | { type: "session-state"; sessions: unknown }
   | { type: "session-ended"; sessionKey: string }
-  | { type: "reveal-session"; uid: string }
-  | { type: "open-studio"; appUid: string }
+  | { type: "reveal-session"; agentUid: string }
+  | { type: "open-studio"; agentspecUid: string }
   | {
       type: "local-approval-decide";
       url: string;
@@ -563,9 +564,9 @@ export class SessionSurfacesHandler {
   }
 
   /**
-   * The thread's menu entries VS Code adds: *Reveal in Explorer* (a local
-   * session's folder in the file store) and *Open in the Studio* (the
-   * application's Activity page, in the browser).
+   * The thread's menu entries VS Code adds: *Reveal in Explorer* (the
+   * folder a local session's agent keeps its sessions in) and *Open in the
+   * Studio* (the agent's Plays, in the browser).
    *
    * @param raw - Which, and for what.
    */
@@ -576,12 +577,12 @@ export class SessionSurfacesHandler {
     >,
   ): Promise<void> {
     if (raw.type === "reveal-session") {
-      if (typeof raw.uid !== "string" || !/^[A-Za-z0-9_-]+$/.test(raw.uid)) {
+      if (typeof raw.agentUid !== "string" || !isUlid(raw.agentUid)) {
         return;
       }
       const folder = localSessionFolder(
         homedir(),
-        raw.uid,
+        raw.agentUid.toUpperCase(),
         process.env.AGENT_RUNTIMES_SESSIONS_PATH,
       );
       await vscode.commands.executeCommand(
@@ -590,9 +591,9 @@ export class SessionSurfacesHandler {
       );
       return;
     }
-    if (typeof raw.appUid === "string" && raw.appUid) {
+    if (typeof raw.agentspecUid === "string" && raw.agentspecUid) {
       await vscode.env.openExternal(
-        vscode.Uri.parse(studioActivityUrl(raw.appUid)),
+        vscode.Uri.parse(studioPlaysUrl(raw.agentspecUid)),
       );
     }
   }

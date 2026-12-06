@@ -10,7 +10,7 @@
  *
  * The conversation is `@datalayer/agent-runtimes`' `<Chat>` over the
  * runtime's session API — an AG-UI run on
- * `<always-on runtime>/api/v1/apps/agents/<agent>/ag-ui/`, each thread a session
+ * `<always-on runtime>/api/v1/agents/agents/<agent>/ag-ui/`, each thread a session
  * (R-02), as the application's hosted page speaks to it. Every request goes
  * through the network bridge, which signs the ones the extension host lets
  * it with the person's token: the view never holds it.
@@ -194,7 +194,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     void (async () => {
       try {
         const response = await fetch(
-          appItemUrl(services.spacerUrl, handle.appUid),
+          appItemUrl(services.spacerUrl, handle.agentspecUid),
         );
         if (!response.ok) {
           throw new Error(await refusalOf(response, "Reading the application"));
@@ -212,7 +212,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     return () => {
       live = false;
     };
-  }, [handle.appUid, services.spacerUrl]);
+  }, [handle.agentspecUid, services.spacerUrl]);
 
   // Only the version deployed decides who its user is and what is passed.
   const revisionRefused = host ? revisionRefusal(handle, host) : "";

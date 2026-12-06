@@ -87,7 +87,7 @@
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
-    "@datalayer/agent-runtimes": "^1.10.11",
+    "@datalayer/agent-runtimes": "^1.13.31",
     "@datalayer/core": "^1.2.35",
     "@datalayer/docs": "^1.0.0",
     "@datalayer/jupyter-react": "^2.0.21",
@@ -559,7 +559,7 @@
       },
       {
         "command": "datalayer.sessions.import",
-        "title": "Import a Session…",
+        "title": "Import a Conversation…",
         "category": "Datalayer",
         "icon": "$(cloud-upload)"
       },
@@ -579,8 +579,8 @@
         "category": "Datalayer"
       },
       {
-        "command": "datalayer.sessions.clone",
-        "title": "Clone from Here…",
+        "command": "datalayer.sessions.fork",
+        "title": "Fork…",
         "category": "Datalayer"
       },
       {
@@ -591,11 +591,6 @@
       {
         "command": "datalayer.sessions.rename",
         "title": "Rename…",
-        "category": "Datalayer"
-      },
-      {
-        "command": "datalayer.sessions.archive",
-        "title": "Archive",
         "category": "Datalayer"
       },
       {
@@ -870,7 +865,7 @@
           "when": "false"
         },
         {
-          "command": "datalayer.sessions.clone",
+          "command": "datalayer.sessions.fork",
           "when": "false"
         },
         {
@@ -879,10 +874,6 @@
         },
         {
           "command": "datalayer.sessions.rename",
-          "when": "false"
-        },
-        {
-          "command": "datalayer.sessions.archive",
           "when": "false"
         },
         {
@@ -1169,24 +1160,19 @@
           "group": "1_verbs@2"
         },
         {
-          "command": "datalayer.sessions.clone",
-          "when": "view == datalayerSessions && viewItem =~ /^session-/",
+          "command": "datalayer.sessions.fork",
+          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@3"
         },
         {
           "command": "datalayer.sessions.export",
-          "when": "view == datalayerSessions && viewItem =~ /^session-/",
+          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@4"
         },
         {
           "command": "datalayer.sessions.rename",
           "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
           "group": "2_edit@1"
-        },
-        {
-          "command": "datalayer.sessions.archive",
-          "when": "view == datalayerSessions && viewItem =~ /^session-/",
-          "group": "2_edit@2"
         },
         {
           "command": "datalayer.sessions.end",

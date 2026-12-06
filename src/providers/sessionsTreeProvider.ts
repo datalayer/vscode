@@ -5,10 +5,11 @@
  */
 
 /**
- * The Sessions view (VS-04, VS-12): the person's sessions on Datalayer (the
- * record, through ai-agents, with the token the extension host holds) and
- * on this machine (each local runtime's `GET /api/v1/apps/sessions`) in one
- * tree, grouped by place then application, each row as `loop sessions list`
+ * The Sessions view (VS-04, VS-12): the person's sessions on Datalayer
+ * (through ai-agents, with the token the extension host holds) and on this
+ * machine (each local runtime's agents, and each agent's sessions under its
+ * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one
+ * tree, grouped by place then agent, each row as `agent sessions ls`
  * prints it; a *Teams* group with the person's team runs and their seats;
  * a filter by application, state and title; the archived hidden; refreshed
  * on open, on a session's change and by the title's button — never polled.
@@ -19,19 +20,23 @@
  */
 
 import type { SessionRow } from "@datalayer/agent-runtimes/lib/portable/activity";
+import {
+  datalayerSessionsUrl,
+  type ListedSession,
+  listedSessionsOf,
+  localSessionsPath,
+  type SessionApplication,
+} from "@datalayer/agent-runtimes/lib/portable/sessionList";
 import * as vscode from "vscode";
 
 import {
   attentionRowsOf,
   contextValueOf,
-  datalayerSessionsUrl,
   executionsUrl,
   filterSaid,
   filterSessions,
   groupByApplication,
-  type ListedSession,
-  listedSessionsOf,
-  LOCAL_SESSIONS_PATH,
+  listedAgentsOf,
   NO_FILTER,
   NO_LOCAL_RUNTIME_SENTENCE,
   NO_TEAM_RUN,
@@ -41,7 +46,7 @@ import {
   placeProblemSentence,
   rowDescription,
   rowLabel,
-  type SessionApplication,
+  RUNTIME_AGENTS_PATH,
   type SessionFilter,
   type SessionPlace,
   SIGNED_OUT_SENTENCE,
@@ -158,7 +163,9 @@ export class SessionItem extends vscode.TreeItem {
           ? `On runtime ${row.runsOn.uid}`
           : row.runsOn?.kind === "team_run"
             ? `Seat ${row.runsOn.seat} of team run ${row.runsOn.executionId}`
-            : "On no runtime now",
+            : row.runsOn?.kind === "agentcore"
+              ? `On AWS AgentCore (${row.runsOn.arn})`
+              : "On no runtime now",
       ]
         .filter(Boolean)
         .join("\n\n"),
@@ -507,14 +514,9 @@ export function sessionSourcesOf(
   return {
     signedIn: () => auth.isAuthenticated(),
     datalayer: async () => {
-      const uid = auth.getAuthState().user?.uid ?? "";
-      if (!uid) {
-        throw new Error("the person signed in has no uid.");
-      }
+      // The caller's own sessions, whoever's the agents: ai-agents reads whose from the token.
       const aiAgentsUrl = getValidatedSettingsGroup("services").aiAgentsUrl;
-      return listedSessionsOf(
-        await signed(datalayerSessionsUrl(aiAgentsUrl, uid)),
-      );
+      return listedSessionsOf(await signed(datalayerSessionsUrl(aiAgentsUrl)));
     },
     local: () =>
       localRuntimes.list().map((runtime) => ({
@@ -525,13 +527,25 @@ export function sessionSourcesOf(
           url: runtime.url,
         },
         list: async () => {
-          const response = await fetch(
-            `${runtime.url}${LOCAL_SESSIONS_PATH}?limit=200`,
+          const read = async (path: string): Promise<unknown> => {
+            const response = await fetch(`${runtime.url}${path}`);
+            if (!response.ok) {
+              throw new Error(
+                `the runtime answered ${response.status} (GET ${path}).`,
+              );
+            }
+            return response.json();
+          };
+          // Each agent's sessions under its ULID, the agents in the runtime's order.
+          const agents = listedAgentsOf(await read(RUNTIME_AGENTS_PATH));
+          const pages = await Promise.all(
+            agents.map(async (agent) =>
+              listedSessionsOf(
+                await read(`${localSessionsPath(agent.agentUid)}?limit=200`),
+              ),
+            ),
           );
-          if (!response.ok) {
-            throw new Error(`the runtime answered ${response.status}.`);
-          }
-          return listedSessionsOf(await response.json());
+          return pages.flat();
         },
       })),
     teams: async () => {

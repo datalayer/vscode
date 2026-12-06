@@ -1,7 +1,39 @@
 // Hook to ignore CSS imports and browser-only packages in Node.js
 // Required for sync:tools script to work with Node 22
 const Module = require('module');
+const fs = require('fs');
+const path = require('path');
 const originalRequire = Module.prototype.require;
+
+// `@datalayer/reactor` exports its entries under the `import` condition alone,
+// and tsx reads the packages that import them (the tools of jupyter-react and
+// docs, which declare no `"type": "module"`) through `require`, where no such
+// entry is exported. Such a request is resolved to the entry's `import` file,
+// which Node 22 requires as the ES module it is.
+const IMPORT_ONLY_PACKAGES = ['@datalayer/reactor'];
+const originalResolveFilename = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, ...rest) {
+  const name = IMPORT_ONLY_PACKAGES.find(
+    (candidate) => request === candidate || request.startsWith(`${candidate}/`),
+  );
+  if (name && parent && parent.filename) {
+    const subpath = `.${request.slice(name.length)}`;
+    for (const dir of Module._nodeModulePaths(path.dirname(parent.filename))) {
+      const root = path.join(dir, name);
+      const manifest = path.join(root, 'package.json');
+      if (!fs.existsSync(manifest)) {
+        continue;
+      }
+      const entry = JSON.parse(fs.readFileSync(manifest, 'utf-8')).exports?.[subpath];
+      const target = typeof entry === 'string' ? entry : entry?.import;
+      if (!target) {
+        throw new Error(`${name} exports no ${subpath} to import.`);
+      }
+      return path.join(root, target);
+    }
+  }
+  return originalResolveFilename.call(this, request, parent, ...rest);
+};
 
 // Use jsdom to provide a complete DOM environment
 const { JSDOM } = require('jsdom');

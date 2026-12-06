@@ -6,38 +6,49 @@
 
 /**
  * The Sessions view's commands (VS-04, VS-05, VS-03): refresh, filter and
- * open; the seven verbs — *Resume*, *Switch agent…*, *Clone from here*,
- * *Export*, *Import…*, *Rename*, *Archive* and *End* — calling the session
- * API (`appSessionsClient`) from the extension host, every refusal the
- * runtime's own sentence in a notification, never retried or defaulted; the
- * extension's two entries, *Reveal in Explorer* and *Open in the Studio*;
- * and the harness check with its credential kept in the secret storage.
+ * open; the verbs — *Resume*, *Switch agent…*, *Fork…*, *Export…*,
+ * *Import…*, *Rename…* and *End* — calling the session's agent's session
+ * API (`agentSessionsClient`, under the agent's ULID) from the extension
+ * host, every refusal the runtime's own sentence in a notification, never
+ * retried or defaulted; the extension's two entries, *Reveal in Explorer*
+ * and *Open in the Studio*; and the harness check with its credential kept
+ * in the secret storage.
  *
  * @module commands/sessions
  */
 
 import type { SessionState } from "@datalayer/agent-runtimes/lib/portable/activity";
-import { appSessionsClient } from "@datalayer/agent-runtimes/lib/portable/sessions";
+import {
+  type AgentSessionsClient,
+  agentSessionsClient,
+  type ConversationExport,
+  conversationExportOf,
+} from "@datalayer/agent-runtimes/lib/portable/sessions";
+import { generateSessionUid } from "@datalayer/agent-runtimes/lib/types/messages";
 import { promises as fs } from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 
-import type { SessionFilter } from "../chat/sessions";
+import {
+  type ListedAgent,
+  listedAgentsOf,
+  RUNTIME_AGENTS_PATH,
+  type SessionFilter,
+} from "../chat/sessions";
 import {
   type AgentChoice,
   CHAT_CANNOT_OPEN_SENTENCE,
-  clonedSaid,
-  cloneTurnOf,
   exportFileName,
-  importAsksForAgent,
+  forkedSaid,
   importedSaid,
+  LIBRARY_PATH,
   localSessionFolder,
   OPEN_SESSION_COMMAND,
   type OpenSessionRequest,
   refusalShown,
   sessionTargetOf,
-  studioActivityUrl,
+  studioPlaysUrl,
   swapChoicesOf,
   swappedSaid,
   swapSentence,
@@ -69,8 +80,6 @@ export interface SessionsCommandServices {
   sessionsTreeProvider: SessionsTreeProvider;
   localRuntimes: LocalRuntimeService;
 }
-
-type Client = ReturnType<typeof appSessionsClient>;
 
 /**
  * Opens a session in the Datalayer Chat through the chat provider's command,
@@ -117,7 +126,15 @@ export function registerSessionsCommands(
 ): void {
   const { sessionsTreeProvider: tree, localRuntimes } = services;
 
-  const clientOf = async (item: SessionItem): Promise<Client | undefined> => {
+  const clientOf = async (
+    item: SessionItem,
+  ): Promise<AgentSessionsClient | undefined> => {
+    if (!item.row.agentUid) {
+      void vscode.window.showErrorMessage(
+        `Session ${item.row.uid} names no agent ULID, so no session API answers for it: its verbs are not offered here.`,
+      );
+      return undefined;
+    }
     const runtimes =
       item.place.kind === "datalayer"
         ? ((await services.datalayer.listRuntimes()) ?? [])
@@ -135,8 +152,9 @@ export function registerSessionsCommands(
       void vscode.window.showErrorMessage(target);
       return undefined;
     }
-    return appSessionsClient({
+    return agentSessionsClient({
       baseUrl: target.baseUrl,
+      agentUid: item.row.agentUid,
       getAccessToken: () =>
         target.signed
           ? services.authProvider.getToken() || undefined
@@ -153,10 +171,11 @@ export function registerSessionsCommands(
     place: item.place,
     uid: item.row.uid,
     ...(item.row.address ? { address: item.row.address } : {}),
+    agentUid: item.row.agentUid,
     agent: item.row.agent,
     title: item.row.title,
     state: item.row.state,
-    appUid: item.row.appUid,
+    agentspecUid: item.row.agentspecUid,
     ...(item.row.runsOn?.kind === "runtime"
       ? { runtimeUid: item.row.runsOn.uid }
       : {}),
@@ -185,7 +204,7 @@ export function registerSessionsCommands(
         return;
       }
       const app = await vscode.window.showInputBox({
-        prompt: "Narrow to an application (its name or uid); empty for all.",
+        prompt: "Narrow to an agent (its name or uid); empty for all.",
         value: current.app,
       });
       if (app === undefined) {
@@ -212,10 +231,11 @@ export function registerSessionsCommands(
           await openSessionInChat({
             place: { kind: "datalayer" },
             uid: item.seat.sessionUid,
+            agentUid: "",
             agent: "",
             title: `${item.run.team} · ${item.seat.seat}`,
             state: "open",
-            appUid: "",
+            agentspecUid: "",
             teamRun: item.run.executionId,
           });
           return;
@@ -240,10 +260,7 @@ export function registerSessionsCommands(
               location: vscode.ProgressLocation.Notification,
               title: `Resuming ${item.row.uid}…`,
             },
-            () =>
-              client.resume(item.row.uid, item.row.agent, {
-                onEvent: () => undefined,
-              }),
+            () => client.resume(item.row.uid, { onEvent: () => undefined }),
           );
           tree.refresh();
           await openSessionInChat(requestOf(item));
@@ -282,14 +299,14 @@ export function registerSessionsCommands(
             void vscode.window.showErrorMessage(target);
             return;
           }
-          const response = await fetch(`${target.baseUrl}/api/v1/library`, {
+          const response = await fetch(`${target.baseUrl}${LIBRARY_PATH}`, {
             headers: target.signed
               ? { Authorization: `Bearer ${services.authProvider.getToken()}` }
               : {},
           });
           if (!response.ok) {
             throw new Error(
-              `The runtime answered ${response.status} for its agents (GET /api/v1/library).`,
+              `The runtime answered ${response.status} for its agents (GET ${LIBRARY_PATH}).`,
             );
           }
           choices = swapChoicesOf(await response.json(), item.row.agent);
@@ -328,7 +345,7 @@ export function registerSessionsCommands(
     ),
 
     vscode.commands.registerCommand(
-      "datalayer.sessions.clone",
+      "datalayer.sessions.fork",
       async (item?: SessionItem) => {
         if (!item) {
           return;
@@ -337,34 +354,18 @@ export function registerSessionsCommands(
         if (!client) {
           return;
         }
-        const turnInput = await vscode.window.showInputBox({
-          prompt: `Clone ${item.row.uid} up to which turn? (1 to ${item.row.turns}; empty for the last)`,
-          validateInput: (value) => {
-            const turn = cloneTurnOf(value, item.row.turns);
-            return typeof turn === "string" ? turn : undefined;
-          },
-        });
-        if (turnInput === undefined) {
-          return;
-        }
-        const turn = cloneTurnOf(turnInput, item.row.turns);
-        if (typeof turn === "string") {
-          void vscode.window.showErrorMessage(turn);
-          return;
-        }
         const title = await vscode.window.showInputBox({
-          prompt: "The clone's title; empty keeps the source's.",
+          prompt: `Fork ${item.row.title || item.row.uid}: a new session of the same agent sharing its whole history. Its title; empty takes the source's.`,
         });
         if (title === undefined) {
           return;
         }
         try {
-          const answer = await client.clone(item.row.uid, {
-            upToTurn: turn,
-            title: title.trim() || undefined,
+          const forked = await client.fork(item.row.uid, {
+            title: title.trim(),
           });
           tree.refresh();
-          void vscode.window.showInformationMessage(clonedSaid(answer, turn));
+          void vscode.window.showInformationMessage(forkedSaid(forked));
         } catch (error) {
           refused(error);
         }
@@ -383,17 +384,21 @@ export function registerSessionsCommands(
         }
         const target = await vscode.window.showSaveDialog({
           defaultUri: vscode.Uri.file(
-            path.join(os.homedir(), exportFileName(item.row.uid)),
+            path.join(os.homedir(), exportFileName(item.row)),
           ),
-          filters: { "Session file": ["jsonl"] },
-          title: "Export the session",
+          filters: { "Conversation export": ["json"] },
+          title: "Export the session's conversation",
         });
         if (!target) {
           return;
         }
         try {
-          const text = await client.exportFile(item.row.uid);
-          await fs.writeFile(target.fsPath, text, "utf8");
+          const exported = await client.exportConversation(item.row.uid);
+          await fs.writeFile(
+            target.fsPath,
+            `${JSON.stringify(exported, null, 2)}\n`,
+            "utf8",
+          );
           void vscode.window.showInformationMessage(
             `Exported ${item.row.uid} to ${target.fsPath}.`,
           );
@@ -406,14 +411,24 @@ export function registerSessionsCommands(
     vscode.commands.registerCommand("datalayer.sessions.import", async () => {
       const files = await vscode.window.showOpenDialog({
         canSelectMany: false,
-        filters: { "Session file": ["jsonl"] },
-        title: "Import a session file",
+        filters: { "Conversation export": ["json"] },
+        title: "Import a conversation export",
       });
       const file = files?.[0];
       if (!file) {
         return;
       }
-      const text = await fs.readFile(file.fsPath, "utf8");
+      let exported: ConversationExport;
+      try {
+        exported = conversationExportOf(
+          JSON.parse(await fs.readFile(file.fsPath, "utf8")),
+        );
+      } catch (error) {
+        void vscode.window.showErrorMessage(
+          `${file.fsPath} is not a conversation export: ${refusalShown(error)}`,
+        );
+        return;
+      }
       const places: Array<{
         label: string;
         description: string;
@@ -459,43 +474,72 @@ export function registerSessionsCommands(
         return;
       }
       const place = await vscode.window.showQuickPick(places, {
-        placeHolder: "Which runtime imports the session?",
+        placeHolder: "Which runtime imports the conversation?",
       });
       if (!place) {
         return;
       }
-      const client = appSessionsClient({
+      const token = (): string | undefined =>
+        place.signed
+          ? services.authProvider.getToken() || undefined
+          : undefined;
+      // The agent it lands on: one of the runtime's that keeps sessions.
+      let agents: ListedAgent[];
+      try {
+        const signedToken = token();
+        const response = await fetch(`${place.baseUrl}${RUNTIME_AGENTS_PATH}`, {
+          headers: signedToken
+            ? { Authorization: `Bearer ${signedToken}` }
+            : {},
+        });
+        if (!response.ok) {
+          throw new Error(
+            `The runtime answered ${response.status} for its agents (GET ${RUNTIME_AGENTS_PATH}).`,
+          );
+        }
+        agents = listedAgentsOf(await response.json());
+      } catch (error) {
+        refused(error);
+        return;
+      }
+      if (agents.length === 0) {
+        void vscode.window.showErrorMessage(
+          `${place.label} runs no agent that keeps sessions: start one there, then import again.`,
+        );
+        return;
+      }
+      const agent =
+        agents.length === 1
+          ? agents[0]
+          : (
+              await vscode.window.showQuickPick(
+                agents.map((candidate) => ({
+                  label: candidate.id,
+                  description: candidate.agentUid,
+                  agent: candidate,
+                })),
+                { placeHolder: "Which agent takes the conversation?" },
+              )
+            )?.agent;
+      if (!agent) {
+        return;
+      }
+      const client = agentSessionsClient({
         baseUrl: place.baseUrl,
-        getAccessToken: () =>
-          place.signed
-            ? services.authProvider.getToken() || undefined
-            : undefined,
+        agentUid: agent.agentUid,
+        getAccessToken: token,
         fetch: (input, init) => fetch(input, init),
       });
       try {
-        const answer = await client.importFile(text);
+        // A new session of the agent, under a new uid: the file's history, the importer's.
+        const imported = await client.importConversation(
+          generateSessionUid(),
+          exported,
+        );
         tree.refresh();
-        void vscode.window.showInformationMessage(importedSaid(answer));
+        void vscode.window.showInformationMessage(importedSaid(imported));
       } catch (error) {
-        if (!importAsksForAgent(error)) {
-          refused(error);
-          return;
-        }
-        // The file's agent is not on the runtime: the runtime says so, and asks for one.
-        const agent = await vscode.window.showInputBox({
-          prompt: refusalShown(error),
-          placeHolder: "An agentspec of that runtime",
-        });
-        if (!agent) {
-          return;
-        }
-        try {
-          const answer = await client.importFile(text, { agent });
-          tree.refresh();
-          void vscode.window.showInformationMessage(importedSaid(answer));
-        } catch (again) {
-          refused(again);
-        }
+        refused(error);
       }
     }),
 
@@ -526,35 +570,13 @@ export function registerSessionsCommands(
     ),
 
     vscode.commands.registerCommand(
-      "datalayer.sessions.archive",
-      async (item?: SessionItem) => {
-        if (!item) {
-          return;
-        }
-        const client = await clientOf(item);
-        if (!client) {
-          return;
-        }
-        try {
-          await client.archive(item.row.uid, true);
-          tree.refresh();
-          void vscode.window.showInformationMessage(
-            `Archived ${item.row.uid}: it is hidden from the list.`,
-          );
-        } catch (error) {
-          refused(error);
-        }
-      },
-    ),
-
-    vscode.commands.registerCommand(
       "datalayer.sessions.end",
       async (item?: SessionItem) => {
         if (!item) {
           return;
         }
         const confirmed = await vscode.window.showWarningMessage(
-          `End ${item.row.title || item.row.uid}? What runs is cancelled; its record stays, and an ended session is cloned, never resumed.`,
+          `End ${item.row.title || item.row.uid}? What runs is cancelled and the session is deleted on its runtime, for good: export it first to keep its conversation.`,
           { modal: true },
           "End",
         );
@@ -566,7 +588,7 @@ export function registerSessionsCommands(
           return;
         }
         try {
-          await client.end(item.row.uid);
+          await client.remove(item.row.uid);
           tree.refresh();
         } catch (error) {
           refused(error);
@@ -580,9 +602,15 @@ export function registerSessionsCommands(
         if (!item || item.place.kind !== "local") {
           return;
         }
+        if (!item.row.agentUid) {
+          void vscode.window.showErrorMessage(
+            `Session ${item.row.uid} names no agent ULID, so the folder it is kept in is not known.`,
+          );
+          return;
+        }
         const folder = localSessionFolder(
           os.homedir(),
-          item.row.uid,
+          item.row.agentUid,
           process.env.AGENT_RUNTIMES_SESSIONS_PATH,
         );
         await vscode.commands.executeCommand(
@@ -598,15 +626,15 @@ export function registerSessionsCommands(
         if (!item) {
           return;
         }
-        const appUid = item.row.appUid;
-        if (!appUid) {
+        const agentspecUid = item.row.agentspecUid;
+        if (!agentspecUid) {
           void vscode.window.showErrorMessage(
-            `Session ${item.row.uid} belongs to no application on Datalayer (a Preview of ${item.listed.application.name}): nothing to open in the Studio.`,
+            `Session ${item.row.uid} is of no agent of yours on Datalayer (${item.listed.application.name}): nothing to open in the Studio.`,
           );
           return;
         }
         await vscode.env.openExternal(
-          vscode.Uri.parse(studioActivityUrl(appUid)),
+          vscode.Uri.parse(studioPlaysUrl(agentspecUid)),
         );
       },
     ),

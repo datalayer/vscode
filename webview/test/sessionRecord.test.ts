@@ -22,8 +22,8 @@ import {
   transcriptOfExport,
 } from "../../src/chat/sessionRecord";
 
-const AGENT = "01JAGENT0000000000000000AA";
-const SESSION = "01JSESS00000000000000000BB";
+const AGENT = "01J0AGENT000000000000000AA";
+const SESSION = "01J0CHAT0000000000000000BB";
 const ADDRESS = `${AGENT}:${SESSION}`;
 
 const MESSAGES = [

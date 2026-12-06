@@ -25,13 +25,13 @@ import React from "react";
 import {
   DiffCard,
   TerminalCard,
-} from "@datalayer/agent-runtimes/lib/apps/plugins/shield-displays";
+} from "@datalayer/agent-runtimes/lib/agents/plugins/shield-displays";
 import {
   protocolDisplayOf,
   SHIELD_DIFF_TYPE,
   SHIELD_TERMINAL_TYPE,
 } from "@datalayer/agent-runtimes/lib/portable/displays";
-import { LoopSessionAction } from "@datalayer/agent-runtimes/lib/apps/core";
+import { AgentSessionAction } from "@datalayer/agent-runtimes/lib/agents/core";
 import type { ProtocolDisplay } from "@datalayer/agent-runtimes/lib/portable/displays";
 import type { ToolCallRenderContext } from "@datalayer/agent-runtimes/lib/types/chat";
 import {
@@ -416,10 +416,10 @@ export function ensureDisplayRenderers(): void {
         defineRenderer({ type: SHIELD_TERMINAL_TYPE, component: Terminal }),
         { id: "vscode-shield-terminal" },
       ),
-      // The thread's menu entries VS Code adds (`loop.session.action`).
+      // The thread's menu entries VS Code adds (`agent.session.action`).
       ...vscodeSessionActions(post, () => context?.local ?? false).map(
         (entry) =>
-          contribution(LoopSessionAction, entry, {
+          contribution(AgentSessionAction, entry, {
             id: entry.id,
             order: entry.order,
           }),

@@ -231,7 +231,13 @@ export function transcriptOfExport(messages: unknown): TranscriptLine[] {
         continue;
       }
       for (const drawn of messagesOfExport([{ ...rest, parts: [part] }])) {
-        const text = drawn.content.trim();
+        const text = (
+          typeof drawn.content === "string"
+            ? drawn.content
+            : drawn.content
+                .map((piece) => (piece.type === "text" ? piece.text : ""))
+                .join("")
+        ).trim();
         if (text) {
           lines.push({ who: drawn.role === "user" ? "person" : "agent", text });
         }
@@ -283,6 +289,7 @@ export interface ReadSessionConversationOptions {
   token: string;
   /** The runtimes the chat's picker lists. */
   runtimes: readonly ConversationRuntime[];
+  /** The `fetch` the conversation is read with. */
   fetch: typeof fetch;
 }
 

@@ -135,10 +135,10 @@ describe("reading a runtime's agents", () => {
     expect(
       runtimeAgentsUrl("https://run1.datalayer.run/jupyter/server/pool/pod-1/"),
     ).toBe(
-      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/agents",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/runtime-agents",
     );
     expect(runtimeAgentsUrl("http://127.0.0.1:41231")).toBe(
-      "http://127.0.0.1:41231/api/v1/agents",
+      "http://127.0.0.1:41231/api/v1/runtime-agents",
     );
   });
 
@@ -153,7 +153,7 @@ describe("reading a runtime's agents", () => {
       fetchRuntimeAgents("https://run1/agent-runtimes/pod-1", "tok", fetcher),
     ).resolves.toEqual(answer);
     expect(calls[0]!.url).toBe(
-      "https://run1/agent-runtimes/pod-1/api/v1/agents",
+      "https://run1/agent-runtimes/pod-1/api/v1/runtime-agents",
     );
     expect(calls[0]!.init.headers).toEqual({ Authorization: "Bearer tok" });
 

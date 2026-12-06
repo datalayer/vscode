@@ -8,29 +8,33 @@
 
 /**
  * The verbs' pure parts (VS-05): which runtime answers for a session, the
- * swap's choices and what is said before and after, the clone's turn, the
- * export's file name, the refusal shown as the runtime said it, the import's
- * second try, the extension's own two entries.
+ * swap's choices and what is said before and after, the export's file name,
+ * the refusal shown as the runtime said it, what a fork and an import
+ * answered, the extension's own two entries.
  */
 
-import { RuntimeRefusal } from "@datalayer/agent-runtimes/lib/portable/sessions";
+import {
+  agentSessionInfoOf,
+  RuntimeRefusal,
+} from "@datalayer/agent-runtimes/lib/portable/sessions";
 
 import {
   CHAT_CANNOT_OPEN_SENTENCE,
-  clonedSaid,
-  cloneTurnOf,
   exportFileName,
-  importAsksForAgent,
+  forkedSaid,
   importedSaid,
   localSessionFolder,
   OPEN_SESSION_COMMAND,
   refusalShown,
   sessionTargetOf,
-  studioActivityUrl,
+  studioPlaysUrl,
   swapChoicesOf,
   swappedSaid,
   swapSentence,
 } from "../../src/chat/sessionVerbs";
+
+const AGENT = "01J0AGENT000000000000000AA";
+const FORKED = "01J0FRK0000000000000000000";
 
 const RUNTIMES = [
   {
@@ -99,6 +103,17 @@ describe("which runtime answers", () => {
         RUNTIMES,
       ),
     ).toContain("seat of team run run-1");
+    expect(
+      sessionTargetOf(
+        { kind: "datalayer" },
+        {
+          uid: "s",
+          runsOn: { kind: "agentcore", arn: "arn:aws:bedrock:agent/1" },
+          state: "open",
+        },
+        RUNTIMES,
+      ),
+    ).toContain("runs on AWS AgentCore (arn:aws:bedrock:agent/1)");
   });
 });
 
@@ -149,24 +164,31 @@ describe("the swap", () => {
   });
 });
 
-describe("the clone, the export, the import", () => {
-  it("cuts a clone at the last turn unsaid, and refuses a turn the session lacks", () => {
-    expect(cloneTurnOf("", 4)).toBe(4);
-    expect(cloneTurnOf("2", 4)).toBe(2);
-    expect(cloneTurnOf("7", 4)).toBe(
-      "Session has 4 turns; there is no turn 7 to clone it at.",
-    );
-    expect(cloneTurnOf("two", 4)).toContain('"two" is not one');
-    expect(clonedSaid({ uid: "c1a9f0e3", state: "paused" }, 2)).toBe(
-      "Cloned from turn 2 as c1a9f0e3, paused: resume it to go on from there.",
+describe("the fork, the export, the import", () => {
+  const info = (raw: Record<string, unknown>) =>
+    agentSessionInfoOf({
+      agent_uid: AGENT,
+      session_uid: FORKED,
+      state: "open",
+      ...raw,
+    });
+
+  it("says what a fork answered", () => {
+    expect(forkedSaid(info({}))).toBe(
+      `Forked as ${AGENT}:${FORKED}, open: the source goes on as it was.`,
     );
   });
 
-  it("names the export file after the session", () => {
-    expect(exportFileName("e67a52b2")).toBe("e67a52b2.session.jsonl");
+  it("names the export file after the session's address, else its uid", () => {
+    expect(exportFileName({ uid: FORKED, address: `${AGENT}:${FORKED}` })).toBe(
+      `${AGENT}-${FORKED}.conversation.json`,
+    );
+    expect(exportFileName({ uid: "e67a52b2", address: "" })).toBe(
+      "e67a52b2.conversation.json",
+    );
   });
 
-  it("shows a refusal as the runtime said it, and knows when an import asks for an agent", () => {
+  it("shows a refusal as the runtime said it, and says what an import answered", () => {
     const refused = new RuntimeRefusal(
       409,
       "Session e67a52b2 is answering turn 5: swap it when the turn is over, or interrupt it first.",
@@ -175,39 +197,22 @@ describe("the clone, the export, the import", () => {
       "Session e67a52b2 is answering turn 5: swap it when the turn is over, or interrupt it first.",
     );
     expect(refusalShown(new Error("fetch failed"))).toBe("fetch failed");
-    expect(
-      importAsksForAgent(
-        new RuntimeRefusal(
-          422,
-          "The file's agent shield-mvp-claude-code is not on this runtime: name one with ?agent=.",
-        ),
-      ),
-    ).toBe(true);
-    expect(
-      importAsksForAgent(
-        new RuntimeRefusal(
-          422,
-          "The file is datalayer-session/2; this runtime reads datalayer-session/1.",
-        ),
-      ),
-    ).toBe(false);
-    expect(importAsksForAgent(refused)).toBe(false);
-    expect(importedSaid({ uid: "7d2c4b10", turns: 4, redactions: 2 })).toBe(
-      "Imported as 7d2c4b10 (paused, 4 turns, 2 redactions): resume it to go on from there.",
+    expect(importedSaid(info({ turns: 4 }))).toBe(
+      `Imported as ${AGENT}:${FORKED} (open, 4 turns).`,
     );
   });
 });
 
 describe("the extension's own entries", () => {
-  it("opens the application's Activity page and reveals a local session's folder", () => {
-    expect(studioActivityUrl("app-1")).toBe(
-      "https://datalayer.ai/studio/apps/app-1?tab=activity",
+  it("opens the agent's Plays and reveals the folder a local session's agent keeps", () => {
+    expect(studioPlaysUrl("spec-1")).toBe(
+      "https://datalayer.ai/agents/plays?app=spec-1",
     );
-    expect(localSessionFolder("/home/ada/", "e67a52b2")).toBe(
-      "/home/ada/.datalayer/sessions/e67a52b2",
+    expect(localSessionFolder("/home/ada/", AGENT)).toBe(
+      `/home/ada/.datalayer/agent-runtimes/sessions/${AGENT}`,
     );
-    expect(localSessionFolder("/home/ada", "e67a52b2", "/tmp/sessions/")).toBe(
-      "/tmp/sessions/e67a52b2",
+    expect(localSessionFolder("/home/ada", AGENT, "/tmp/sessions/")).toBe(
+      `/tmp/sessions/${AGENT}`,
     );
   });
 

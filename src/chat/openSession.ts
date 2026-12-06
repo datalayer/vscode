@@ -7,7 +7,7 @@
 /**
  * A session opened in the Datalayer Chat from the Sessions view (its row,
  * *Resume*): which of the picker's choices the chat selects for it — the
- * local runtime of its folder, the deployment of its application, or the
+ * local runtime of its folder, the deployment of its agent, or the
  * runtime it runs on at Datalayer — and what the chat says of it. Pure: no
  * `vscode`, no React.
  *
@@ -15,6 +15,7 @@
  */
 
 import type { SessionRow } from "@datalayer/agent-runtimes/lib/portable/activity";
+import { sessionsPathOf } from "@datalayer/agent-runtimes/lib/portable/sessions";
 import type { ProtocolConfig } from "@datalayer/agent-runtimes/lib/types/protocol";
 
 import type { AppChatChoice } from "./appChat";
@@ -76,6 +77,15 @@ export const OPEN_SESSION_WORDS = {
    *
    * @returns The sentence.
    */
+  /**
+   * A session on Datalayer whose row names no agent ULID, read from its record.
+   *
+   * @param uid - The session's uid.
+   *
+   * @returns The sentence.
+   */
+  noAgentUid: (uid: string): string =>
+    `Session ${uid} names no agent ULID, so its runtime's session API is not reached: its conversation is read here.`,
   onNoRuntime: (state: string): string =>
     `${state ? state[0]!.toUpperCase() + state.slice(1) : "Paused"} on no runtime: resume it on Datalayer to go on here.`,
 } as const;
@@ -103,7 +113,7 @@ export interface RecordRead {
  * The picker's choice for a session, and the sentence said. A local
  * session: the local runtime whose address is its place. A session on
  * Datalayer: a team run's seat is read from its record; else the talkable
- * deployment of its application when the picker lists it, else the
+ * deployment of its agent when the picker lists it, else the
  * person's runtime it runs on, else — on no runtime — read from its record.
  * Nothing, said why, when a runtime that is not the person's holds it — a
  * session is never pointed at another runtime.
@@ -152,14 +162,18 @@ export function openSessionChoice(
   const deployment = deployments.find(
     (choice) =>
       choice.kind === "talk" &&
-      Boolean(request.appUid) &&
-      choice.handle.appUid === request.appUid,
+      Boolean(request.agentspecUid) &&
+      choice.handle.agentspecUid === request.agentspecUid,
   );
   if (deployment && deployment.kind === "talk") {
     return { value: APP_VALUE + deployment.handle.uid, said };
   }
   if (!request.runtimeUid) {
     const why = OPEN_SESSION_WORDS.onNoRuntime(request.state);
+    return { value: null, said: why, record: { why } };
+  }
+  if (!request.agentUid) {
+    const why = OPEN_SESSION_WORDS.noAgentUid(request.uid);
     return { value: null, said: why, record: { why } };
   }
   const datalayerRuntimes = runtimes.filter(
@@ -195,41 +209,45 @@ export function openSessionChoice(
 }
 
 /**
- * The chat's protocol on a session's runtime (VS-24): the session API's
- * AG-UI route of the agent, each thread a session — as the Studio's chat
- * view speaks to a runtime — with its ui channel and its sessions route, so
- * a session opened by uid is the conversation, and its menu's entries act
- * on it. A local runtime is this machine's own: nothing is signed. A
- * Datalayer runtime is reached at its agent-runtimes address
- * (`agentRuntimesUrlOf`), the runtime's token carried for the run and the
- * ui channel, as the runtime pick signs.
+ * The chat's protocol on a session's runtime (VS-24): the AG-UI route of the
+ * session's agent, each thread one of its sessions — as the Studio's chat
+ * view speaks to a runtime — with its ui channel, its files and its sessions
+ * under its ULID (`/api/v1/agents/<AGENT_ULID>/sessions`), so a session
+ * opened by uid is the conversation, and its menu's entries act on it. A
+ * local runtime is this machine's own: nothing is signed. A Datalayer
+ * runtime is reached at its agent-runtimes address (`agentRuntimesUrlOf`),
+ * the runtime's token carried for the run and the ui channel, as the
+ * runtime pick signs.
  *
  * @param runtimeUrl - The runtime's address: a local runtime's
  *   (`http://127.0.0.1:<port>`), or a Datalayer runtime's agent-runtimes base.
- * @param agentId - The agent the session runs on.
+ * @param agentId - The agent the session runs on, its name on the runtime.
+ * @param agentUid - The agent's ULID, under which its sessions are addressed.
  * @param authToken - The runtime's token, for a Datalayer runtime.
  *
  * @returns The protocol configuration `<Chat protocol>` takes as given.
+ *
+ * @throws When `agentUid` is not a ULID.
  */
 export function sessionProtocol(
   runtimeUrl: string,
   agentId: string,
+  agentUid: string,
   authToken?: string,
 ): ProtocolConfig {
   const base = runtimeUrl.replace(/\/+$/, "");
   const agent = encodeURIComponent(agentId);
-  const protocol: ProtocolConfig = {
+  return {
     type: "ag-ui",
-    endpoint: `${base}/api/v1/apps/agents/${agent}/ag-ui/`,
+    endpoint: `${base}/api/v1/agents/agents/${agent}/ag-ui/`,
     agentId,
     ...(authToken ? { authToken } : {}),
     configEndpoint: `${base}/api/v1/configure`,
     enableConfigQuery: true,
-    uiSocket: `${base.replace(/^http/, "ws")}/api/v1/apps/ui`,
-    uiFiles: `${base}/api/v1/apps/agents/${agent}/files`,
-    appSessions: `${base}/api/v1/apps/sessions`,
+    uiSocket: `${base.replace(/^http/, "ws")}/api/v1/agents/ui`,
+    uiFiles: `${base}/api/v1/agents/agents/${agent}/files`,
+    agentSessions: `${base}${sessionsPathOf(agentUid)}`,
   };
-  return protocol;
 }
 
 /**
@@ -253,7 +271,7 @@ export const OPEN_AGENT_COMMAND = "datalayer.internal.agentChat.openAgent";
 export const OPEN_AGENT_WORDS = {
   /**
    * The agent is not in the chat's picker (still starting, or a deployed
-   * application's runtime, talked to as its application).
+   * agent's runtime, talked to as its deployment).
    *
    * @param name - The agent's name.
    *

@@ -12,6 +12,7 @@
  * over the runtime's websocket — allowed only once the chat has shown it.
  */
 
+import { generateSessionUid } from "@datalayer/agent-runtimes/lib/types/messages";
 import * as assert from "assert";
 import { type ChildProcess, spawn } from "child_process";
 import * as path from "path";
@@ -72,28 +73,34 @@ async function startStub(): Promise<{ url: string; child: ChildProcess }> {
 
 /** A session opened on the stub: it raises one approval for it. */
 async function openStubSession(url: string): Promise<string> {
-  const configured = await fetch(`${url}/api/v1/apps/configure`, {
+  const configured = await fetch(`${url}/api/v1/agents/configure`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      app: {
-        schema: "loop.app/v1",
+      agentspec: {
+        schema: "agent/v1",
         id: "surfaces",
         version: 1,
         name: "Surfaces",
-        kind: "app",
       },
     }),
   });
   assert.ok(configured.ok, `configure answered ${configured.status}`);
-  const opened = await fetch(`${url}/api/v1/apps/sessions`, {
+  const listed = (await (
+    await fetch(`${url}/api/v1/runtime-agents`)
+  ).json()) as { agents: { id: string; agent_uid: string }[] };
+  const agentUid = listed.agents.find(
+    (agent) => agent.id === LOCAL_AGENT_ID,
+  )?.agent_uid;
+  assert.ok(agentUid, `no agent ${LOCAL_AGENT_ID} listed`);
+  const uid = generateSessionUid();
+  const opened = await fetch(`${url}/api/v1/agents/${agentUid}/sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ agent: LOCAL_AGENT_ID, opener: "" }),
+    body: JSON.stringify({ opener: "", session_uid: uid }),
   });
-  const text = await opened.text();
-  const uid = /"uid":\s*"([^"]+)"/.exec(text)?.[1];
-  assert.ok(uid, `no session uid in ${text}`);
+  assert.ok(opened.ok, `opening the session answered ${opened.status}`);
+  await opened.text();
   return uid;
 }
 
