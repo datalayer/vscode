@@ -10,7 +10,7 @@
  *
  * The conversation is `@datalayer/agent-runtimes`' `<Chat>` over the
  * runtime's session API — an AG-UI run on
- * `<always-on runtime>/api/v1/apps/agents/<agent>/ag-ui/`, each thread a session
+ * `<always-on runtime>/api/v1/agents/agents/<agent>/ag-ui/`, each thread a session
  * (R-02), as the application's hosted page speaks to it. Every request goes
  * through the network bridge, which signs the ones the extension host lets
  * it with the person's token: the view never holds it.
@@ -41,11 +41,11 @@ import React, {
   useState,
 } from "react";
 
+import { useAgentUid } from "@datalayer/agent-runtimes/lib/agents/runtimeAgent";
 import Chat from "@datalayer/agent-runtimes/lib/chat/Chat";
 import { actionOf } from "@datalayer/agent-runtimes/lib/portable/approvalCard";
 
 import {
-  agUiEndpoint,
   APP_CHAT_WORDS,
   appHostOf,
   appItemUrl,
@@ -54,6 +54,7 @@ import {
   type AppHost,
   approvalUrl,
   decideApprovalUrl,
+  deploymentProtocol,
   editorContextRefusal,
   type EditorContext,
   hostContextTool,
@@ -158,6 +159,18 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     openUid,
   } = props;
   const [host, setHost] = useState<AppHost | null>(null);
+  // Its agent's ULID, under which its sessions are addressed: asked of the runtime.
+  const agentUidFound = useAgentUid({
+    url: handle.url,
+    agentId: handle.agentId,
+  });
+  const protocol = useMemo(
+    () =>
+      agentUidFound && "agentUid" in agentUidFound
+        ? deploymentProtocol(handle, agentUidFound.agentUid)
+        : null,
+    [agentUidFound, handle],
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const [approvals, setApprovals] = useState<AppChatApproval[]>([]);
   const [lines, setLines] = useState<string[]>([]);
@@ -194,7 +207,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     void (async () => {
       try {
         const response = await fetch(
-          appItemUrl(services.spacerUrl, handle.appUid),
+          appItemUrl(services.spacerUrl, handle.agentspecUid),
         );
         if (!response.ok) {
           throw new Error(await refusalOf(response, "Reading the application"));
@@ -212,7 +225,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     return () => {
       live = false;
     };
-  }, [handle.appUid, services.spacerUrl]);
+  }, [handle.agentspecUid, services.spacerUrl]);
 
   // Only the version deployed decides who its user is and what is passed.
   const revisionRefused = host ? revisionRefusal(handle, host) : "";
@@ -442,16 +455,19 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     return [...(tool ? [tool] : []), ...editorTools.frontendTools];
   }, [host, handle, readEditor, user, editorTools.frontendTools]);
 
-  if (problem) {
+  const failed =
+    problem ??
+    (agentUidFound && "error" in agentUidFound ? agentUidFound.error : null);
+  if (failed) {
     return (
       <div style={containerStyle}>
         <p style={{ ...messageStyle, color: "var(--vscode-errorForeground)" }}>
-          {problem}
+          {failed}
         </p>
       </div>
     );
   }
-  if (!host || (signed && !signedReady && !signedRefused)) {
+  if (!host || !protocol || (signed && !signedReady && !signedRefused)) {
     return (
       <div style={containerStyle}>
         <p style={messageStyle}>{APP_CHAT_WORDS.reading}</p>
@@ -473,7 +489,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
       </p>
       <div style={{ flex: 1, overflow: "hidden" }}>
         <Chat
-          protocol="ag-ui"
+          protocol={protocol}
           // The session opened from the Sessions view (VS-24), read from
           // the always-on runtime by uid; the thread's menu beside the header.
           thread={
@@ -483,8 +499,6 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
           }
           sessionActions={{}}
           baseUrl={handle.url}
-          endpoint={agUiEndpoint(handle)}
-          configEndpoint={`${handle.url}/api/v1/configure`}
           agentId={handle.agentId}
           // The editor's theme (the view wraps the chat in it), never the
           // chat's own (Matrix).

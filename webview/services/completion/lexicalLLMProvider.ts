@@ -24,7 +24,7 @@ import { vsCodeAPI } from "../messageHandler";
 
 /**
  * Provider interface for LLM completion services.
- * Matches @datalayer/jupyter-lexical interface.
+ * Matches @datalayer/docs interface.
  */
 export interface IInlineCompletionProvider {
   /** Human-readable name of the provider. */

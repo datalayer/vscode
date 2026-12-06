@@ -26,7 +26,7 @@ Pick an application you deployed in the Datalayer Agent Studio in the **Datalaye
 
 ## Pick up any session
 
-The **Sessions** view lists your conversations, on Datalayer and on this machine, with their state, agent and turns. Right-click one to **Resume**, **Switch Agent…**, **Clone from Here…**, **Export…**, **Rename…**, **Archive** or **End**; import a session from a file.
+The **Sessions** view lists your conversations, on Datalayer and on this machine, with their state, agent and turns. Right-click one to **Resume**, **Switch Agent…**, **Fork…**, **Export…**, **Rename…** or **End**; import a conversation export as a new session.
 
 [More about sessions →](guides/sessions.md)
 

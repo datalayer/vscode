@@ -2,8 +2,9 @@
 // Python, no model, no key. It answers `--version`, serves a local runtime
 // (`serve local:`, the only serve it knows: a bare `serve` is a runtime on
 // Datalayer since agent-runtimes 1.10.11, refused here) with the routes the
-// extension calls — the harness catalogue, the application configured, a
-// session opened and listed — and serves an application's page (`apps run
+// extension calls — the harness catalogue, the agent configured and listed
+// with its ULID, a session of it opened and listed under that ULID
+// (`/api/v1/agents/<AGENT_ULID>/sessions`) — and serves an application's page (`apps run
 // --web`), printing the lines the real command prints. Its approvals
 // websocket (`/api/v1/tool-approvals/ws`) raises one approval for each
 // session opened and takes the decision as the real one does
@@ -13,7 +14,9 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 
-const VERSION = "1.10.11";
+const VERSION = "1.13.31";
+// The ULID of the stub's one agent, `default`, under which its sessions are addressed.
+const AGENT_UID = "01J0STVB0000000000000000AA";
 const args = process.argv.slice(2);
 
 const CATALOGUE = {
@@ -147,53 +150,57 @@ if (args[0] === "serve") {
       });
     if (request.method === "GET" && url.pathname === "/api/v1/harnesses")
       return json(200, CATALOGUE);
-    if (request.method === "GET" && url.pathname === "/api/v1/apps")
+    if (request.method === "GET" && url.pathname === "/api/v1/runtime-agents")
       return json(200, {
-        apps: configured
+        agents: configured
           ? [
               {
-                id: configured.id,
-                version: configured.version,
-                name: configured.name,
-                kind: configured.kind,
+                id: "default",
+                agent_uid: AGENT_UID,
+                agent_spec_id: configured.id,
               },
             ]
           : [],
       });
     if (
       request.method === "POST" &&
-      url.pathname === "/api/v1/apps/configure"
+      url.pathname === "/api/v1/agents/configure"
     ) {
       const asked = JSON.parse(await body(request));
-      if (!asked.app || asked.app.schema !== "loop.app/v1")
+      if (!asked.agentspec || !asked.agentspec.id)
         return json(422, {
-          detail: {
-            problems: [
-              "The application is not an Appspec (schema loop.app/v1).",
-            ],
-          },
+          detail: { problems: ["The agent spec names no id."] },
         });
-      configured = asked.app;
-      return json(200, { agent_id: "default", app: { id: configured.id } });
+      configured = asked.agentspec;
+      return json(200, {
+        agentspec: { id: configured.id, name: configured.name },
+      });
     }
-    if (request.method === "POST" && url.pathname === "/api/v1/apps/sessions") {
+    const sessionsOf = url.pathname.match(
+      /^\/api\/v1\/agents\/([0-9A-Z]{26})\/sessions(?:\/([0-9A-Z]{26})(\/messages)?)?$/,
+    );
+    if (sessionsOf && (!configured || sessionsOf[1] !== AGENT_UID))
+      return json(404, {
+        detail: `There is no agent ${sessionsOf[1]} on this runtime.`,
+      });
+    if (request.method === "POST" && sessionsOf && !sessionsOf[2]) {
       const asked = JSON.parse(await body(request));
-      if (!configured)
-        return json(404, {
-          detail: `There is no agent ${asked.agent} on this runtime.`,
+      if (!/^[0-9A-Z]{26}$/.test(asked.session_uid ?? ""))
+        return json(422, {
+          detail: "The stub opens a session under the ULID its caller names.",
         });
-      const uid = `stub${String(sessions.length + 1).padStart(8, "0")}`;
+      const uid = asked.session_uid;
       const session = {
+        address: `${AGENT_UID}:${uid}`,
+        agent_uid: AGENT_UID,
+        session_uid: uid,
         uid,
+        locality: "local",
         state: "open",
         turn: "idle",
-        agent: asked.agent,
-        app: {
-          id: configured.id,
-          version: configured.version,
-          name: configured.name,
-        },
-        title: configured.name,
+        agent: "default",
+        agent_spec_id: configured.id,
+        title: asked.title || configured.name || "",
         turns: 0,
         held: true,
       };
@@ -210,21 +217,26 @@ if (args[0] === "serve") {
       pushSnapshot();
       response.writeHead(200, { "Content-Type": "text/event-stream" });
       response.write(
-        `data: ${JSON.stringify({ type: "CUSTOM", name: "loop.session", value: session })}\n\n`,
+        `data: ${JSON.stringify({ type: "CUSTOM", name: "agent.session", value: session })}\n\n`,
+      );
+      // A silent opening still ends its run, as the runtime's does.
+      response.write(
+        `data: ${JSON.stringify({ type: "RUN_FINISHED", threadId: uid, runId: uid })}\n\n`,
       );
       response.end();
       return;
     }
-    if (request.method === "GET" && url.pathname === "/api/v1/apps/sessions")
-      return json(200, { sessions, has_more: false });
-    const byUid = url.pathname.match(
-      /^\/api\/v1\/apps\/sessions\/([^/]+)(\/messages)?$/,
-    );
-    if (request.method === "GET" && byUid) {
-      const session = sessions.find((candidate) => candidate.uid === byUid[1]);
+    if (request.method === "GET" && sessionsOf && !sessionsOf[2])
+      return json(200, { sessions });
+    if (request.method === "GET" && sessionsOf) {
+      const session = sessions.find(
+        (candidate) => candidate.uid === sessionsOf[2],
+      );
       if (!session)
-        return json(404, { detail: `There is no session ${byUid[1]} here.` });
-      if (byUid[2])
+        return json(404, {
+          detail: `There is no session ${sessionsOf[2]} here.`,
+        });
+      if (sessionsOf[3])
         return json(200, {
           messages: [
             {
@@ -239,13 +251,7 @@ if (args[0] === "serve") {
             },
           ],
         });
-      return json(200, {
-        ...session,
-        archived: false,
-        lineage: { forked_from: null, imported_from: null },
-        runs_on: null,
-        harness: "fake",
-      });
+      return json(200, session);
     }
     if (request.method === "GET" && url.pathname === "/stub/decisions")
       return json(200, { decisions });

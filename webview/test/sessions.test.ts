@@ -14,14 +14,19 @@
 
 import {
   applicationOf,
+  datalayerSessionsUrl,
+  listedSessionsOf,
+  localSessionsPath,
+} from "@datalayer/agent-runtimes/lib/portable/sessionList";
+
+import {
   attentionRowsOf,
   contextValueOf,
-  datalayerSessionsUrl,
   executionsUrl,
   filterSaid,
   filterSessions,
   groupByApplication,
-  listedSessionsOf,
+  listedAgentsOf,
   placeKey,
   placeLabel,
   placeProblemSentence,
@@ -50,7 +55,7 @@ const RECORDED = {
   sessions: [
     {
       uid: "e67a52b2",
-      app_uid: "app-1",
+      agentspec_uid: "app-1",
       title: "The refactor",
       agent: "shield-mvp-codex",
       harness: "codex",
@@ -65,7 +70,7 @@ const RECORDED = {
     },
     {
       uid: "c1a9f0e3",
-      app_uid: "app-1",
+      agentspec_uid: "app-1",
       title: "Before the refactor",
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
@@ -83,7 +88,7 @@ const RECORDED = {
     },
     {
       uid: "0ld0ne00",
-      app_uid: "app-2",
+      agentspec_uid: "app-2",
       title: "Archived",
       agent: "notes",
       state: "ended",
@@ -99,12 +104,12 @@ const HELD = {
   sessions: [
     {
       uid: "7d2c4b10",
-      app: {
+      agentspec: {
         id: "shield-mvp-claude-code",
         name: "Shield MVP (Claude Code)",
         version: 3,
       },
-      instance: { app_uid: "", version: 3 },
+      instance: { agentspec_uid: "", version: 3 },
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
       state: "open",
@@ -136,10 +141,22 @@ describe("the places", () => {
     expect(placeLabel(LOCAL)).toBe("On this machine — project");
   });
 
-  it("lists on Datalayer by opener, and on the control plane by account", () => {
-    expect(datalayerSessionsUrl("https://run1.datalayer.run/", "01jq")).toBe(
-      "https://run1.datalayer.run/api/ai-agents/v1/apps/sessions?opened_by=01jq",
+  it("lists on Datalayer the caller's own, on a runtime each agent's, and on the control plane by account", () => {
+    expect(datalayerSessionsUrl("https://run1.datalayer.run/")).toBe(
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/sessions",
     );
+    expect(localSessionsPath("01J0AGENT000000000000000AA")).toBe(
+      "/api/v1/agents/01J0AGENT000000000000000AA/sessions",
+    );
+    expect(
+      listedAgentsOf({
+        agents: [
+          { id: "default", agent_uid: "01j0agent000000000000000aa" },
+          { id: "older" },
+        ],
+      }),
+    ).toEqual([{ id: "default", agentUid: "01J0AGENT000000000000000AA" }]);
+    expect(() => listedAgentsOf({})).toThrow(/names no agents/);
     expect(executionsUrl("https://run1.datalayer.run")).toBe(
       "https://run1.datalayer.run/api/ai-agents/v1/orchestration/executions",
     );
@@ -178,7 +195,7 @@ describe("the rows of two places", () => {
     });
     expect(held?.row.held).toBe(true);
     expect(held?.row.turn).toBe("running");
-    expect(applicationOf({ app_uid: "app-9" })).toEqual({
+    expect(applicationOf({ agentspec_uid: "app-9" })).toEqual({
       key: "app-9",
       name: "app-9",
     });

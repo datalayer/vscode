@@ -17,10 +17,7 @@
  */
 
 import type { RuntimeDTO } from "@datalayer/agent-runtimes/lib/models/RuntimeDTO";
-import type {
-  InlineCompletionConfig,
-  TriggerMode,
-} from "@datalayer/jupyter-lexical";
+import type { InlineCompletionConfig, TriggerMode } from "@datalayer/docs";
 import * as vscode from "vscode";
 
 import {

@@ -5,7 +5,7 @@
  * Sources (3 packages):
  *   - Inline VS Code-specific tools (6 tools, including unified executeCode)
  *   - @datalayer/jupyter-react (7 notebook tools, excluding executeCode and insertCells)
- *   - @datalayer/jupyter-lexical (9 lexical tools, excluding executeCode)
+ *   - @datalayer/docs (9 lexical tools, excluding executeCode)
  *
  * Total: 22 tools (6 + 7 + 9)
  *
@@ -19,7 +19,7 @@
  */
 
 import { notebookToolDefinitions, type ToolDefinition } from '@datalayer/jupyter-react/tools';
-import { lexicalToolDefinitions } from '@datalayer/jupyter-lexical/lib/tools';
+import { lexicalToolDefinitions } from '@datalayer/docs/lib/tools';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';

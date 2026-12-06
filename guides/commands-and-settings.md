@@ -4,15 +4,15 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) under *
 
 ## Commands
 
-| Area         | Commands                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home         | Home                                                                                                                                                                          |
-| Account      | Login to Datalayer, Logout, Show Authentication Status                                                                                                                        |
-| Sessions     | Refresh and filter sessions, Import a Session…; on a session: Resume, Switch Agent…, Clone from Here…, Export…, Rename…, Archive, End, Reveal in Explorer, Open in the Studio |
-| Local agents | Start the Local Runtime, Stop the Local Runtime, Check a Coding Agent on This Machine, Set a Harness Credential, Start a coding agent here                                    |
-| Applications | Try this application; open its Validate or Ship tab in the browser                                                                                                            |
-| Documents    | New Jupyter Notebook, New Datalayer Document (local or in a space); on a space's file: Open, Rename, Delete                                                                   |
-| Runtimes     | Select or switch runtime, Terminate runtimes, View runtime controllers status                                                                                                 |
+| Area         | Commands                                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home         | Home                                                                                                                                                           |
+| Account      | Login to Datalayer, Logout, Show Authentication Status                                                                                                         |
+| Sessions     | Refresh and filter sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in the Studio |
+| Local agents | Start the Local Runtime, Stop the Local Runtime, Check a Coding Agent on This Machine, Set a Harness Credential, Start a coding agent here                     |
+| Applications | Try this application; open its Validate or Ship tab in the browser                                                                                             |
+| Documents    | New Jupyter Notebook, New Datalayer Document (local or in a space); on a space's file: Open, Rename, Delete                                                    |
+| Runtimes     | Select or switch runtime, Terminate runtimes, View runtime controllers status                                                                                  |
 
 ## Signing in
 

@@ -6,12 +6,17 @@
 
 /**
  * The Sessions view's rows (VS-04, VS-12): the person's sessions on
- * Datalayer (the record, through ai-agents) and on this machine (each local
- * runtime's `GET /api/v1/apps/sessions`) in one tree grouped by place then
- * application, each row as `loop sessions list` prints it — title, state
- * with the turn phase, agent and harness, turns, lineage, *not held* for a
- * runtime that is gone — filtered by application, state and title, the
+ * Datalayer (through ai-agents) and on this machine (each local runtime's
+ * agents, `GET /api/v1/runtime-agents`, and each agent's sessions under its
+ * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one tree grouped by
+ * place then agent, each row as `agent sessions ls` prints it — title,
+ * state with the turn phase, agent and harness, turns, lineage, *not held*
+ * for a runtime that is gone — filtered by agent, state and title, the
  * archived hidden; and the person's team runs with their seats.
+ *
+ * How a list route's rows are read (`listedSessionsOf`, `applicationOf`) and
+ * where they are asked (`datalayerSessionsUrl`, `localSessionsPath`) are
+ * agent-runtimes' `portable/sessionList`.
  *
  * Pure: no `vscode`, no network. The tree provider
  * (`providers/sessionsTreeProvider.ts`) fetches and draws; the verbs are
@@ -24,10 +29,13 @@ import {
   sessionAgentSaid,
   sessionLineageSaid,
   type SessionRow,
-  sessionRowOf,
   type SessionState,
   sessionStateSaid,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
+import type {
+  ListedSession,
+  SessionApplication,
+} from "@datalayer/agent-runtimes/lib/portable/sessionList";
 
 import type { SessionAttention } from "./attention";
 
@@ -61,38 +69,6 @@ export function placeLabel(place: SessionPlace): string {
 }
 
 /**
- * Where a session is listed on Datalayer: the record, through ai-agents, for its opener.
- *
- * @param aiAgentsUrl - Where ai-agents answers (its base address).
- * @param openedBy - The person's uid.
- *
- * @returns The route's address, the opener in its query.
- */
-export function datalayerSessionsUrl(
-  aiAgentsUrl: string,
-  openedBy: string,
-): string {
-  return `${aiAgentsUrl.replace(/\/$/, "")}/api/ai-agents/v1/apps/sessions?opened_by=${encodeURIComponent(openedBy)}`;
-}
-
-/** The session API's list route on a runtime. */
-export const LOCAL_SESSIONS_PATH = "/api/v1/apps/sessions";
-
-/** The application a session belongs to, as the tree groups it. */
-export interface SessionApplication {
-  /** The application's uid, else its id on the runtime, else empty. */
-  key: string;
-  /** Its name, else its id, else its uid. */
-  name: string;
-}
-
-/** A session as listed, with the application it belongs to. */
-export interface ListedSession {
-  row: SessionRow;
-  application: SessionApplication;
-}
-
-/**
  * Reads a value as a string.
  *
  * @param value - Anything.
@@ -103,57 +79,43 @@ function said(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-/**
- * The application of a raw session row: ai-agents' rows carry `app_uid`;
- * a runtime's rows carry `app: {id, name}` and `instance.app_uid`.
- *
- * @param raw - The row as answered.
- *
- * @returns The application's key and name.
- */
-export function applicationOf(
-  raw: Record<string, unknown>,
-): SessionApplication {
-  const app =
-    raw.app && typeof raw.app === "object"
-      ? (raw.app as Record<string, unknown>)
-      : {};
-  const instance =
-    raw.instance && typeof raw.instance === "object"
-      ? (raw.instance as Record<string, unknown>)
-      : {};
-  const uid = said(raw.app_uid) || said(instance.app_uid);
-  const id = said(app.id) || (typeof raw.app === "string" ? raw.app : "");
-  return {
-    key: uid || id,
-    name: said(app.name) || id || uid || "An application",
-  };
+/** One agent a runtime lists: its name there and its ULID. */
+export interface ListedAgent {
+  id: string;
+  agentUid: string;
 }
 
 /**
- * The sessions a list route answered (`{sessions, has_more}`), each with its
- * application; a row whose state is none of the three is refused by
- * `sessionRowOf`, never defaulted.
+ * The agents a runtime lists (`GET /api/v1/runtime-agents`) that keep
+ * sessions: those with a ULID, under which their sessions are addressed.
+ * Agent-runtimes' `runtimeAgentsOf` reads the same answer in a module that
+ * loads React, which the extension host does not.
  *
  * @param body - The route's answer.
  *
- * @returns The sessions, in the route's order.
+ * @returns The agents with a ULID, in the runtime's order.
  *
- * @throws Error when the answer lists no sessions, or a row is malformed.
+ * @throws Error when the answer lists no agents.
  */
-export function listedSessionsOf(body: unknown): ListedSession[] {
-  const sessions =
+export function listedAgentsOf(body: unknown): ListedAgent[] {
+  const agents =
     body && typeof body === "object"
-      ? (body as Record<string, unknown>).sessions
+      ? (body as Record<string, unknown>).agents
       : undefined;
-  if (!Array.isArray(sessions)) {
-    throw new Error("The answer for the sessions names no sessions.");
+  if (!Array.isArray(agents)) {
+    throw new Error("The runtime's answer for its agents names no agents.");
   }
-  return sessions.map((raw) => {
-    const record = raw as Record<string, unknown>;
-    return { row: sessionRowOf(record), application: applicationOf(record) };
+  return agents.flatMap((raw) => {
+    const entry =
+      raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+    const id = said(entry.id) || said(entry.agent_id);
+    const agentUid = said(entry.agent_uid).trim().toUpperCase();
+    return id && agentUid ? [{ id, agentUid }] : [];
   });
 }
+
+/** Where a runtime lists its agents, each with its ULID. */
+export const RUNTIME_AGENTS_PATH = "/api/v1/runtime-agents";
 
 /** What the tree is narrowed to; empty strings narrow nothing. */
 export interface SessionFilter {

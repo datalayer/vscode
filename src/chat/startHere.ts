@@ -12,9 +12,9 @@
  * the person picks a harness (its terms shown, the machine checked first)
  * and an application — the blank harness application the extension
  * composes, or one of the folder's own Appspecs — the application is
- * configured on the local runtime (`POST /api/v1/apps/configure`, its
- * agent the runtime's `default`), and a session is opened on it
- * (`POST /api/v1/apps/sessions`). The folder's own instructions files
+ * configured on the local runtime (`POST /api/v1/agents/configure`, its
+ * agent the runtime's `default`), and a session is opened on that agent,
+ * under its ULID (`POST /api/v1/agents/<AGENT_ULID>/sessions`). The folder's own instructions files
  * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.goosehints`) are kept and said;
  * one that is the harness's own instructions file is refused, since the
  * runtime writes that file read-only for the harness (the seam named in
@@ -223,7 +223,7 @@ export interface AppPick {
  * @param harness.name - What the harness is called.
  * @param folderName - The workspace folder's name.
  *
- * @returns The Appspec, as `POST /api/v1/apps/configure` takes it.
+ * @returns The Appspec, as `POST /api/v1/agents/configure` takes it.
  */
 export function blankHarnessApp(
   harness: { id: string; name: string },
@@ -320,16 +320,16 @@ export function appPicks(
 }
 
 /**
- * The body of `POST /api/v1/apps/configure`.
+ * The body of `POST /api/v1/agents/configure`.
  *
  * @param spec - The Appspec.
  *
- * @returns `{app}`.
+ * @returns `{agentspec}`.
  */
 export function configureRequestOf(spec: Record<string, unknown>): {
-  app: Record<string, unknown>;
+  agentspec: Record<string, unknown>;
 } {
-  return { app: spec };
+  return { agentspec: spec };
 }
 
 /**
@@ -343,62 +343,6 @@ export function configureRequestOf(spec: Record<string, unknown>): {
 export function agentIdOf(answer: unknown): string {
   const body = record(answer);
   return text(body.agent_id) || text(body.id) || "default";
-}
-
-/**
- * The body of `POST /api/v1/apps/sessions`: the agent, no opener (the
- * person's first message is the first turn).
- *
- * @param agentId - The agent the session runs on.
- *
- * @returns The request body, as JSON takes it.
- */
-export function startRequestOf(agentId: string): {
-  agent: string;
-  opener: string;
-} {
-  return { agent: agentId, opener: "" };
-}
-
-/**
- * The session's uid from what `POST /api/v1/apps/sessions` streamed: the
- * `loop.session` event's `uid`, or a plain JSON answer's.
- *
- * @param streamed - The response body, SSE lines or JSON.
- *
- * @returns What the stream named as the session.
- *
- * @throws Error when no session is named in it.
- */
-export function sessionUidOf(streamed: string): string {
-  const lines = streamed.split(/\r?\n/);
-  for (const line of lines) {
-    const payload = line.startsWith("data:")
-      ? line.slice(5).trim()
-      : line.trim();
-    if (!payload.startsWith("{")) {
-      continue;
-    }
-    let event: Record<string, unknown>;
-    try {
-      event = record(JSON.parse(payload));
-    } catch {
-      continue;
-    }
-    if (event.type === "CUSTOM" && event.name === "loop.session") {
-      const uid = text(record(event.value).uid);
-      if (uid) {
-        return uid;
-      }
-    }
-    const plain = text(event.uid) || text(record(event.session).uid);
-    if (plain) {
-      return plain;
-    }
-  }
-  throw new Error(
-    "The local runtime opened no session: its answer names no session uid.",
-  );
 }
 
 /**
@@ -453,6 +397,7 @@ export interface StartedSession extends OpenSessionRequest {
  * @param input.url - The local runtime's address.
  * @param input.uid - The session opened.
  * @param input.agentId - The agent it runs on.
+ * @param input.agentUid - The agent's ULID, under which its sessions are addressed.
  * @param input.spec - The application's Appspec.
  * @param input.host - What the Appspec lets the host pass.
  *
@@ -464,6 +409,7 @@ export function startedSession(input: {
   url: string;
   uid: string;
   agentId: string;
+  agentUid: string;
   spec: Record<string, unknown>;
   host: AppHost;
 }): StartedSession {
@@ -476,10 +422,12 @@ export function startedSession(input: {
       url: input.url,
     },
     uid: input.uid,
+    agentUid: input.agentUid,
+    address: `${input.agentUid}:${input.uid}`,
     agent: input.agentId,
     title: name,
     state: "open",
-    appUid: text(input.spec.uid),
+    agentspecUid: text(input.spec.uid),
     url: input.url,
     name,
     host: input.host,

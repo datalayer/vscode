@@ -19,6 +19,7 @@
   ],
   "words": [
     "agentclientprotocol",
+    "agentcore",
     "agentspec",
     "agentspecs",
     "agui",
@@ -112,6 +113,7 @@
     "preloader",
     "preloads",
     "prosellm",
+    "Pydantic",
     "pyenv",
     "pygments",
     "pyimport",

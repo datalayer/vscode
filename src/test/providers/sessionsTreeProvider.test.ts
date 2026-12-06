@@ -10,10 +10,11 @@
  * answer in one row, the filter, the team runs with their seats.
  */
 
+import { listedSessionsOf } from "@datalayer/agent-runtimes/lib/portable/sessionList";
 import * as assert from "assert";
 import * as vscode from "vscode";
 
-import { listedSessionsOf, teamRunsOf } from "../../chat/sessions";
+import { teamRunsOf } from "../../chat/sessions";
 import {
   ApplicationItem,
   NoteItem,
@@ -32,7 +33,7 @@ const RECORDED = listedSessionsOf({
   sessions: [
     {
       uid: "e67a52b2",
-      app_uid: "app-1",
+      agentspec_uid: "app-1",
       title: "The refactor",
       agent: "shield-mvp-codex",
       harness: "codex",
@@ -46,7 +47,7 @@ const RECORDED = listedSessionsOf({
     },
     {
       uid: "c1a9f0e3",
-      app_uid: "app-1",
+      agentspec_uid: "app-1",
       title: "Before the refactor",
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
@@ -69,8 +70,11 @@ const HELD = listedSessionsOf({
   sessions: [
     {
       uid: "7d2c4b10",
-      app: { id: "shield-mvp-claude-code", name: "Shield MVP (Claude Code)" },
-      instance: { app_uid: "" },
+      agentspec: {
+        id: "shield-mvp-claude-code",
+        name: "Shield MVP (Claude Code)",
+      },
+      instance: { agentspec_uid: "" },
       agent: "shield-mvp-claude-code",
       harness: "claude-code",
       state: "open",

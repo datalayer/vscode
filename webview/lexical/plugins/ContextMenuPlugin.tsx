@@ -15,7 +15,7 @@ import type { JSX } from "react";
 import React, { useEffect, useState } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { $getSelection, $isRangeSelection } from "lexical";
-import { INSERT_INLINE_COMMAND } from "@datalayer/jupyter-lexical";
+import { INSERT_INLINE_COMMAND } from "@datalayer/docs";
 
 interface ContextMenuPosition {
   x: number;

@@ -79,9 +79,9 @@ node_modules/**
 !node_modules/@datalayer/jupyter-react/style/**
 !node_modules/@datalayer/jupyter-react/schema/**
 !node_modules/@datalayer/jupyter-react/package.json
-!node_modules/@datalayer/jupyter-lexical/lib/**
-!node_modules/@datalayer/jupyter-lexical/style/**
-!node_modules/@datalayer/jupyter-lexical/package.json
+!node_modules/@datalayer/docs/lib/**
+!node_modules/@datalayer/docs/style/**
+!node_modules/@datalayer/docs/package.json
 !node_modules/@datalayer/icons-react/**
 !node_modules/@datalayer/lexical-loro/lib/**
 !node_modules/@datalayer/lexical-loro/package.json

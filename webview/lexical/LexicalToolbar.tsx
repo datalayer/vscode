@@ -47,7 +47,7 @@ import {
   INSERT_COLLAPSIBLE_COMMAND,
   INSERT_EXCALIDRAW_COMMAND,
   INSERT_TABLE_WITH_DIALOG_COMMAND,
-} from "@datalayer/jupyter-lexical";
+} from "@datalayer/docs";
 import { $setBlocksType } from "@lexical/selection";
 import { $findMatchingParent } from "@lexical/utils";
 import { INSERT_HORIZONTAL_RULE_COMMAND } from "@lexical/react/LexicalHorizontalRuleNode";
@@ -61,7 +61,7 @@ import {
   useModal,
   $isJupyterInputNode,
   $isJupyterInputHighlightNode,
-} from "@datalayer/jupyter-lexical";
+} from "@datalayer/docs";
 import { useJupyter } from "@datalayer/jupyter-react";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 import { MessageHandlerContext } from "../services/messageHandler";
@@ -73,7 +73,7 @@ import {
 } from "../components/toolbar";
 import type { ToolbarAction, DropdownItem } from "../components/toolbar";
 import { InsertYouTubeDialog } from "../components/dialogs";
-import { lexicalStore } from "@datalayer/jupyter-lexical";
+import { lexicalStore } from "@datalayer/docs";
 
 /**
  * Props for the LexicalToolbar component.

@@ -85,7 +85,7 @@ If you have a production build with hidden source maps and need to debug:
 The extension depends on local packages from sibling directories:
 
 - `@datalayer/core` - Core Datalayer library (../core)
-- `@datalayer/jupyter-lexical` - Lexical editor with Jupyter integration (../jupyter-ui/packages/lexical)
+- `@datalayer/docs` - Lexical editor with Jupyter integration (../docs)
 - `@datalayer/jupyter-react` - React components for Jupyter notebooks (../jupyter-ui/packages/react)
 - `@datalayer/lexical-loro` - Loro CRDT collaboration provider for Lexical (../lexical-loro)
 - `@datalayer/agent-runtimes` - Agent runtimes UI components (../agent-runtimes)
@@ -97,7 +97,7 @@ The packages have the following dependency structure:
 ```
 vscode
 ├── @datalayer/core (UI components, SDK client)
-├── @datalayer/jupyter-lexical (Lexical editor with Jupyter blocks)
+├── @datalayer/docs (Lexical editor with Jupyter blocks)
 │   └── @datalayer/lexical-loro (CRDT collaboration provider)
 ├── @datalayer/jupyter-react (React notebook components)
 └── @datalayer/agent-runtimes (Agent runtimes UI components)
@@ -128,7 +128,7 @@ npm run apply:patches
 Edit code in any of these locations:
 
 - `../core/src/`
-- `../jupyter-ui/packages/lexical/src/`
+- `../docs/src/`
 - `../jupyter-ui/packages/react/src/`
 - `../lexical-loro/src/`
 - `../agent-runtimes/src/`
@@ -143,8 +143,8 @@ npm run sync:jupyter
 
 This script will:
 
-1. Run `npx gulp resources-to-lib` for core and jupyter-lexical (copies images, examples)
-2. Build TypeScript (`npm run build:lib`) for core, jupyter-lexical, jupyter-react, and agent-runtimes
+1. Run `npx gulp resources-to-lib` for core and @datalayer/docs (copies images, examples)
+2. Build TypeScript (`npm run build:lib`) for core, @datalayer/docs, jupyter-react, and agent-runtimes
 3. Copy `lib/`, `style/`, and `package.json` files to `node_modules/@datalayer/`
 4. Skip lexical-loro build (uses existing lib/ due to TypeScript issues with Yjs)
 
@@ -177,7 +177,7 @@ This will:
 
 1. Run a final sync to ensure latest changes
 2. Generate patches in the `patches/` directory using `patch-package`
-3. Patches are for: `@datalayer/core`, `@datalayer/jupyter-lexical`, `@datalayer/jupyter-react`, `@datalayer/agent-runtimes`, `cmake-ts`
+3. Patches are for: `@datalayer/core`, `@datalayer/docs`, `@datalayer/jupyter-react`, `@datalayer/agent-runtimes`, `cmake-ts`
 
 **Important**: Commit the `patches/` directory to git. These patches are automatically applied during `npm install` via the postinstall hook.
 
@@ -203,7 +203,7 @@ If you make changes to local packages and want to test them:
 - `autoprefixer` - CSS vendor prefixing
 - `@lexical/mark` - Required by CommentPlugin for text highlighting
 
-These are needed because `@datalayer/jupyter-lexical/style/index.css` uses `@import 'tailwindcss'`.
+These are needed because `@datalayer/docs/style/index.css` uses `@import 'tailwindcss'`.
 
 ### Recent Improvements (January 2025)
 
@@ -255,8 +255,8 @@ Three critical UX issues with inline LLM completions in the Lexical editor have 
 
 ##### Files Modified
 
-- `jupyter-ui/packages/lexical/src/plugins/LexicalInlineCompletionPlugin.tsx`
-- `jupyter-ui/packages/lexical/src/plugins/LSPTabCompletionPlugin.tsx`
+- `docs/src/plugins/LexicalInlineCompletionPlugin.tsx`
+- `docs/src/plugins/LSPTabCompletionPlugin.tsx`
 
 ##### How to Test
 
@@ -1065,7 +1065,7 @@ The extension also provides **LSP integration for Lexical editors** (`.dlex` fil
    - `COMMAND_PRIORITY_HIGH (3)`: AutoIndent, LLM inline acceptance
    - LSP Tab command checks for active inline completions before triggering
 
-**Lexical-Specific Components** (`jupyter-ui/packages/lexical/src/plugins/`):
+**Lexical-Specific Components** (`docs/src/plugins/`):
 
 - **lspTypes.ts**: Type definitions for Lexical LSP integration
   - `CellLanguage`, `LSPCompletionItem`, `ILSPCompletionProvider` interfaces
@@ -1096,7 +1096,7 @@ import {
   LSPTabCompletionPlugin,
   LexicalLSPCompletionProvider,
   LSPDocumentSyncPlugin,
-} from "@datalayer/jupyter-lexical";
+} from "@datalayer/docs";
 
 const lexicalLSPProvider = React.useMemo(() => {
   return new LexicalLSPCompletionProvider(
@@ -1179,11 +1179,11 @@ editor.registerCommand(
 
 **Files Modified/Created**:
 
-- `jupyter-ui/packages/lexical/src/plugins/lspTypes.ts` (NEW)
-- `jupyter-ui/packages/lexical/src/plugins/LSPTabCompletionProvider.ts` (NEW)
-- `jupyter-ui/packages/lexical/src/plugins/LSPTabCompletionPlugin.tsx` (NEW)
-- `jupyter-ui/packages/lexical/src/plugins/LSPDocumentSyncPlugin.tsx` (NEW)
-- `jupyter-ui/packages/lexical/src/plugins/index.ts` (MODIFIED - exports)
+- `docs/src/plugins/lspTypes.ts` (NEW)
+- `docs/src/plugins/LSPTabCompletionProvider.ts` (NEW)
+- `docs/src/plugins/LSPTabCompletionPlugin.tsx` (NEW)
+- `docs/src/plugins/LSPDocumentSyncPlugin.tsx` (NEW)
+- `docs/src/plugins/index.ts` (MODIFIED - exports)
 - `vscode/webview/lexical/LexicalEditor.tsx` (MODIFIED - integration)
 
 **Testing Lexical LSP**:

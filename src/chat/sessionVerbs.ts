@@ -5,15 +5,19 @@
  */
 
 /**
- * The seven verbs of a session from the Sessions view (VS-05), their pure
- * parts: which runtime answers for a session on Datalayer, the quick pick's
- * choices for a swap, the turn a clone is cut at, the export's file name,
- * the refusal shown as the runtime said it, the import's second try when
- * the file's agent is not on the runtime, and where the extension's own two
- * entries go (*Reveal in Explorer*, *Open in the Studio*).
+ * The verbs of a session from the Sessions view (VS-05), their pure parts:
+ * which runtime answers for a session on Datalayer, the quick pick's
+ * choices for a swap, the export's file name, the refusal shown as the
+ * runtime said it, what a fork and an import answered, and where the
+ * extension's own two entries go (*Reveal in Explorer*, *Open in the
+ * Studio*).
+ *
+ * A session is one of an agent's, addressed `<AGENT_ULID>:<SESSION_ULID>`:
+ * its verbs go to the agent's session API on the runtime that answers for it
+ * (`/api/v1/agents/<AGENT_ULID>/sessions`).
  *
  * Pure: no `vscode`, no network. `commands/sessions.ts` calls the runtime
- * through `appSessionsClient` and draws the dialogs.
+ * through `agentSessionsClient` and draws the dialogs.
  *
  * @module chat/sessionVerbs
  */
@@ -21,23 +25,30 @@
 import type { SessionRow } from "@datalayer/agent-runtimes/lib/portable/activity";
 import {
   agentRuntimesUrlOf,
+  type AgentSessionInfo,
   RuntimeRefusal,
 } from "@datalayer/agent-runtimes/lib/portable/sessions";
 
 import type { SessionPlace } from "./sessions";
 
-/** The suffix of a session's export file (`<uid>.session.jsonl`). */
-export const SESSION_FILE_SUFFIX = ".session.jsonl";
+/** The suffix of a session's export file (`<AGENT_ULID>-<SESSION_ULID>.conversation.json`). */
+export const SESSION_FILE_SUFFIX = ".conversation.json";
 
 /**
- * The file an export is saved as.
+ * The file an export is saved as: its address, as the chat's *Export* names
+ * it, the colon a dash (no file name on Windows holds one).
  *
- * @param uid - The session.
+ * @param session - The session's uid, and its address when its row names one.
+ * @param session.uid - Its ULID, which names the file when no address does.
+ * @param session.address - Its address, `<AGENT_ULID>:<SESSION_ULID>`, or `""`.
  *
- * @returns `<uid>.session.jsonl`.
+ * @returns `<AGENT_ULID>-<SESSION_ULID>.conversation.json`, else `<uid>.conversation.json`.
  */
-export function exportFileName(uid: string): string {
-  return `${uid}${SESSION_FILE_SUFFIX}`;
+export function exportFileName(session: {
+  uid: string;
+  address: string;
+}): string {
+  return `${(session.address || session.uid).replace(/:/g, "-")}${SESSION_FILE_SUFFIX}`;
 }
 
 /** Where a session's verbs are sent: a runtime's address, and the token lent to it. */
@@ -76,33 +87,39 @@ export function sessionTargetOf(
   const runsOn = row.runsOn;
   if (!runsOn) {
     return (
-      `Session ${row.uid} is on no runtime now (${row.state}): its verbs go through a runtime of its application — ` +
-      "resume it from the Studio's Activity page, or import its file on a runtime here."
+      `Session ${row.uid} is on no runtime now (${row.state}): its verbs go through a runtime of its agent — ` +
+      "resume it from the agent's Plays in the Studio, or import its export on a runtime here."
     );
   }
   if (runsOn.kind === "team_run") {
-    return `Session ${row.uid} is a seat of team run ${runsOn.executionId}: open it to read its conversation; to resume, swap, clone or export the run, open it on Datalayer (${STUDIO_ORIGIN}/executions/${encodeURIComponent(runsOn.executionId)}).`;
+    return `Session ${row.uid} is a seat of team run ${runsOn.executionId}: open it to read its conversation; to resume, swap, fork or export the run, open it on Datalayer (${STUDIO_ORIGIN}/executions/${encodeURIComponent(runsOn.executionId)}).`;
+  }
+  if (runsOn.kind === "agentcore") {
+    return `Session ${row.uid} runs on AWS AgentCore (${runsOn.arn}), in its organization's account, where no runtime of yours answers for it: act on it from Datalayer.`;
   }
   const runtime = runtimes.find(
     (candidate) =>
       candidate.uid === runsOn.uid || candidate.runtimeName === runsOn.uid,
   );
   if (!runtime) {
-    return `Session ${row.uid} runs on runtime ${runsOn.uid}, which is not one of yours now: resume it from the Studio's Activity page, or clone it here.`;
+    return `Session ${row.uid} runs on runtime ${runsOn.uid}, which is not one of yours now: resume it from the agent's Plays in the Studio, or import its export here.`;
   }
   return { baseUrl: agentRuntimesUrlOf(runtime.ingress), signed: true };
 }
 
+/** Where a runtime lists the agentspecs a session may be swapped to. */
+export const LIBRARY_PATH = "/api/v1/runtime-agents/library";
+
 /** One choice of the swap's quick pick. */
 export interface AgentChoice {
-  /** The agentspec's id, what `POST /sessions/{uid}/agent` takes. */
+  /** The agentspec's id, what `POST …/sessions/{session_uid}/agent` takes. */
   agent: string;
   label: string;
   description: string;
 }
 
 /**
- * The swap's choices from the runtime's library (`GET /api/v1/library`): every
+ * The swap's choices from the runtime's library (`GET /api/v1/runtime-agents/library`): every
  * agentspec but the one bound, a harness agent said with its harness.
  *
  * @param library - The library's answer.
@@ -155,29 +172,6 @@ export function swapSentence(
 }
 
 /**
- * The turn a clone is cut at, from what the person typed.
- *
- * @param input - The input box's text; empty means the last turn.
- * @param turns - The session's turns.
- *
- * @returns The turn, or the sentence refusing the input.
- */
-export function cloneTurnOf(input: string, turns: number): number | string {
-  const text = input.trim();
-  if (!text) {
-    return turns;
-  }
-  if (!/^\d+$/.test(text)) {
-    return `A turn is a whole number from 1 to ${turns}; "${text}" is not one.`;
-  }
-  const turn = Number(text);
-  if (turn < 1 || turn > turns) {
-    return `Session has ${turns} turn${turns === 1 ? "" : "s"}; there is no turn ${turn} to clone it at.`;
-  }
-  return turn;
-}
-
-/**
  * A refusal as the notification shows it: the runtime's own sentence,
  * never reworded, never retried or defaulted.
  *
@@ -196,21 +190,6 @@ export function refusalShown(error: unknown): string {
 }
 
 /**
- * Whether an import's refusal asks for an agent (the file's is not on the runtime).
- *
- * @param error - What the client threw.
- *
- * @returns True when a second try naming an agent is what the runtime asks.
- */
-export function importAsksForAgent(error: unknown): boolean {
-  return (
-    error instanceof RuntimeRefusal &&
-    error.status === 422 &&
-    /agent/i.test(error.message)
-  );
-}
-
-/**
  * What a swap answered, in a sentence: the new agent and what it was told.
  *
  * @param answer - The route's answer.
@@ -224,67 +203,62 @@ export function swappedSaid(answer: Record<string, unknown>): string {
 }
 
 /**
- * What a clone answered, in a sentence.
+ * What a fork answered, in a sentence.
  *
- * @param answer - The route's answer.
- * @param atTurn - The turn asked.
+ * @param forked - The new session, as the runtime describes it.
  *
  * @returns The sentence.
  */
-export function clonedSaid(
-  answer: Record<string, unknown>,
-  atTurn: number,
-): string {
-  const uid = typeof answer.uid === "string" ? answer.uid : "";
-  return `Cloned from turn ${atTurn} as ${uid}, paused: resume it to go on from there.`;
+export function forkedSaid(forked: AgentSessionInfo): string {
+  return `Forked as ${forked.address}, open: the source goes on as it was.`;
 }
 
 /**
  * What an import answered, in a sentence.
  *
- * @param answer - The route's answer.
+ * @param imported - The new session, as the runtime describes it.
  *
  * @returns The sentence.
  */
-export function importedSaid(answer: Record<string, unknown>): string {
-  const uid = typeof answer.uid === "string" ? answer.uid : "";
-  const turns = Number(answer.turns) || 0;
-  const redactions = Number(answer.redactions) || 0;
-  return `Imported as ${uid} (paused, ${turns} turn${turns === 1 ? "" : "s"}, ${redactions} redaction${redactions === 1 ? "" : "s"}): resume it to go on from there.`;
+export function importedSaid(imported: AgentSessionInfo): string {
+  return `Imported as ${imported.address} (${imported.state}, ${imported.turns} turn${imported.turns === 1 ? "" : "s"}).`;
 }
 
 /** The web application, where the Studio's pages are. */
 export const STUDIO_ORIGIN = "https://datalayer.ai";
 
 /**
- * The application's Activity page in the Studio.
+ * An agent's Plays in the Studio, where what its sessions did is listed.
  *
- * @param appUid - The application's uid at Datalayer.
+ * @param agentspecUid - The agentspec's uid at Datalayer.
  *
- * @returns The page's address, its Activity tab chosen.
+ * @returns The page's address, narrowed to that agent.
  */
-export function studioActivityUrl(appUid: string): string {
-  return `${STUDIO_ORIGIN}/studio/apps/${encodeURIComponent(appUid)}?tab=activity`;
+export function studioPlaysUrl(agentspecUid: string): string {
+  return `${STUDIO_ORIGIN}/agents/plays?app=${encodeURIComponent(agentspecUid)}`;
 }
 
 /**
- * A local session's folder in the file store (`~/.datalayer/sessions/<uid>`).
+ * The folder a local session is kept in: its agent's, one folder per agent
+ * ULID under the machine's sessions folder
+ * (`~/.datalayer/agent-runtimes/sessions/<AGENT_ULID>`), where the agent's
+ * conversations are kept together.
  *
  * @param home - The person's home directory.
- * @param uid - The session's uid, which names its folder.
+ * @param agentUid - The session's agent's ULID, which names the folder.
  * @param sessionsPath - `AGENT_RUNTIMES_SESSIONS_PATH`, when set.
  *
- * @returns The absolute path of the session's folder.
+ * @returns The absolute path of the agent's folder.
  */
 export function localSessionFolder(
   home: string,
-  uid: string,
+  agentUid: string,
   sessionsPath?: string,
 ): string {
   const root = sessionsPath?.trim()
     ? sessionsPath.trim().replace(/[\\/]+$/, "")
-    : `${home.replace(/[\\/]+$/, "")}/.datalayer/sessions`;
-  return `${root}/${uid}`;
+    : `${home.replace(/[\\/]+$/, "")}/.datalayer/agent-runtimes/sessions`;
+  return `${root}/${agentUid}`;
 }
 
 /** The message the tree sends the chat to open a session (B's `open-session`). */
@@ -293,11 +267,13 @@ export interface OpenSessionRequest {
   uid: string;
   /** Its address, `<AGENT_ULID>:<SESSION_ULID>`, when its row names its agent. */
   address?: string;
+  /** Its agent's ULID, under which its sessions are addressed; `""` when the row names none. */
+  agentUid: string;
   agent: string;
   title: string;
   state: SessionRow["state"];
-  /** The application's uid, when the session has one. */
-  appUid: string;
+  /** The agentspec's uid at Datalayer, when the session's agent has one. */
+  agentspecUid: string;
   /**
    * On Datalayer, the runtime the session runs on (its `runsOn.uid` when
    * `runsOn.kind` is `runtime`); absent when it is on none (paused, ended)

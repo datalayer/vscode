@@ -265,6 +265,11 @@ export class KernelBridge implements vscode.Disposable {
       token: "", // No token needed for browser-based execution
       startedAt: new Date().toISOString(),
       expiredAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(), // Never expires (1 year)
+      // Not a runtime of the Operator's: no kind, backend or agentspec.
+      kind: "",
+      backend: "",
+      provider: "pyodide",
+      agentSpecId: "",
     };
 
     // Fire event so providers can track the Pyodide kernel
@@ -360,6 +365,11 @@ export class KernelBridge implements vscode.Disposable {
         ? kernelInfo.serverUrl!
         : `http://local-kernel-${kernelInfo.id}.localhost`,
       token: kernelInfo.token || "", // Use token from kernel info if available
+      // Not a runtime of the Operator's: no kind, backend or agentspec.
+      kind: "",
+      backend: "",
+      provider: "local",
+      agentSpecId: "",
       // Local kernels run indefinitely, only Jupyter servers have expiration
       ...(isJupyterServer && {
         startedAt: new Date().toISOString(),

@@ -90,7 +90,7 @@ import {
   LexicalLSPCompletionProvider,
   LSPDocumentSyncPlugin,
   commentTheme,
-} from "@datalayer/jupyter-lexical";
+} from "@datalayer/docs";
 import { LexicalToolbar } from "./LexicalToolbar";
 import { RuntimeProgressBar } from "../components/RuntimeProgressBar";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";

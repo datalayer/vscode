@@ -21,6 +21,7 @@ import {
   behaviourOf,
   decideApprovalUrl,
   deploymentChoicesOf,
+  deploymentProtocol,
   deploymentsUrl,
   EDITOR_TEXT_LIMIT,
   editorContextOf,
@@ -50,8 +51,8 @@ import {
 
 const running = {
   uid: "d1",
-  app_uid: "app-1",
-  app_name: "Support Desk",
+  agent_uid: "app-1",
+  agentspec_name: "Support Desk",
   version: 3,
   target: "hosted",
   slug: "support-desk",
@@ -83,7 +84,7 @@ describe("the picker's choices", () => {
       kind: "talk",
       handle: {
         uid: "d1",
-        appUid: "app-1",
+        agentspecUid: "app-1",
         name: "Support Desk",
         version: 3,
         target: "hosted",
@@ -134,14 +135,32 @@ describe("the picker's choices", () => {
 describe("the addresses", () => {
   it("asks ai-agents, Spacer and the runtime's session API", () => {
     expect(deploymentsUrl("https://run1.datalayer.run/")).toBe(
-      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments",
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/deployments",
     );
     expect(appItemUrl("https://core1.datalayer.run", "app 1")).toBe(
       "https://core1.datalayer.run/api/spacer/v1/lexicals/app%201",
     );
     expect(
       agUiEndpoint({ url: "https://run1/agent-runtimes/p/", agentId: "a/b" }),
-    ).toBe("https://run1/agent-runtimes/p/api/v1/apps/agents/a%2Fb/ag-ui/");
+    ).toBe("https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/ag-ui/");
+    expect(
+      deploymentProtocol(
+        { url: "https://run1/agent-runtimes/p/", agentId: "a/b" },
+        "01J0AGENT000000000000000AA",
+      ),
+    ).toEqual({
+      type: "ag-ui",
+      endpoint:
+        "https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/ag-ui/",
+      agentId: "a/b",
+      configEndpoint: "https://run1/agent-runtimes/p/api/v1/configure",
+      enableConfigQuery: true,
+      uiSocket: "wss://run1/agent-runtimes/p/api/v1/agents/ui",
+      uiFiles: "https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/files",
+      agentSessions:
+        "https://run1/agent-runtimes/p/api/v1/agents/01J0AGENT000000000000000AA/sessions",
+      ownRoutesOnly: true,
+    });
     expect(pendingApprovalsUrl("https://run1", "agent-1")).toBe(
       "https://run1/api/ai-agents/v1/tool-approvals?agent_id=agent-1&status=pending",
     );
@@ -431,7 +450,7 @@ describe("what the host signs with the person's token", () => {
 
   it("signs the always-on runtime, Tool Approvals and Spacer's items", () => {
     for (const url of [
-      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/apps/agents/a/ag-ui/",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/agents/agents/a/ag-ui/",
       "https://run1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a&status=pending",
       "https://run1.datalayer.run/api/ai-agents/v1/tool-approvals/x/approve",
       "https://core1.datalayer.run/api/spacer/v1/lexicals/app-1",
@@ -442,9 +461,9 @@ describe("what the host signs with the person's token", () => {
 
   it("signs nothing else", () => {
     for (const url of [
-      "https://run1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/apps/agents/a/ag-ui/",
+      "https://run1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/agents/agents/a/ag-ui/",
       "https://run1.datalayer.run/agent-runtimes/pool/pod-1/../pod-2/api",
-      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments",
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/deployments",
       "https://run1.datalayer.run.evil.example/agent-runtimes/pool/pod-1/x",
       "http://run1.datalayer.run/agent-runtimes/pool/pod-1/x",
       "https://user:pw@run1.datalayer.run/agent-runtimes/pool/pod-1/x",
@@ -559,7 +578,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
 
   it("asks ai-agents to sign the person, with their own token", async () => {
     expect(userTokenUrl("https://run1.datalayer.run/", "d 1")).toBe(
-      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d%201/user-token",
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/deployments/d%201/user-token",
     );
     const asked: Array<[string, RequestInit]> = [];
     const answer =
@@ -576,7 +595,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
     );
     expect(signed).toEqual({ token: "u.t.k", exp: 2000 });
     expect(asked[0][0]).toBe(
-      "https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d1/user-token",
+      "https://run1.datalayer.run/api/ai-agents/v1/agents/deployments/d1/user-token",
     );
     expect(asked[0][1]).toMatchObject({
       method: "POST",
@@ -683,12 +702,15 @@ describe("a local runtime's loopback address (VS-02)", () => {
 
   it("lets plain http and ws through to a runtime running on this machine", () => {
     expect(
-      loopbackRuntimeUrl("http://127.0.0.1:41231/api/v1/apps/sessions", running)
-        ?.href,
-    ).toBe("http://127.0.0.1:41231/api/v1/apps/sessions");
+      loopbackRuntimeUrl(
+        "http://127.0.0.1:41231/api/v1/runtime-agents",
+        running,
+      )?.href,
+    ).toBe("http://127.0.0.1:41231/api/v1/runtime-agents");
     expect(
-      loopbackRuntimeUrl("ws://127.0.0.1:41232/api/v1/apps/ui", running)?.href,
-    ).toBe("ws://127.0.0.1:41232/api/v1/apps/ui");
+      loopbackRuntimeUrl("ws://127.0.0.1:41232/api/v1/agents/ui", running)
+        ?.href,
+    ).toBe("ws://127.0.0.1:41232/api/v1/agents/ui");
   });
 
   it("lets nothing else through", () => {

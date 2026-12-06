@@ -153,7 +153,7 @@ describe("datalayer.agentChat.enabled", () => {
         deployments: [
           {
             uid: "dep-1",
-            app_name: "Support Desk",
+            agentspec_name: "Support Desk",
             state: "live",
             version: 2,
             always_on: false,

@@ -10,7 +10,8 @@
  * The person signed in to Datalayer picks one of their deployments in the
  * Agent Chat sidebar and talks to it as its hosted page does: over the
  * runtime's session API, an AG-UI run on
- * `<runtime>/api/v1/apps/agents/<agent>/ag-ui/` whose thread is the session
+ * `<runtime>/api/v1/agents/agents/<agent>/ag-ui/` whose thread is the session,
+ * one of the agent's sessions under its ULID
  * (LOOP R-04, STUDIO R-02), on the deployment's always-on runtime
  * (`always_on_record.url`, `always_on_record.agent_id`, R-33), with the person's own token. Its
  * approvals (R-05) are the Tool Approvals of ai-agents, answered in the
@@ -31,12 +32,16 @@
  * @module chat/appChat
  */
 
+import type { ProtocolConfig } from "@datalayer/agent-runtimes/lib/types/protocol";
+
+import { sessionProtocol } from "./openSession";
+
 /** A deployment of the person's that can be talked to now. */
 export interface AppChatHandle {
   /** The deployment's uid. */
   uid: string;
-  /** The application's uid (its Spacer item). */
-  appUid: string;
+  /** The agentspec's uid (its Spacer item), as the deployment names it (`agent_uid`). */
+  agentspecUid: string;
   /** The application's name, as ai-agents keeps it. */
   name: string;
   /** The version the deployment runs. */
@@ -154,14 +159,14 @@ export const APP_CHAT_WORDS = {
 const base = (url: string): string => url.replace(/\/+$/, "");
 
 /**
- * The person's deployments at ai-agents (`GET /apps/deployments`).
+ * The person's deployments at ai-agents (`GET /agents/deployments`).
  *
  * @param aiAgentsUrl - The ai-agents service's base URL.
  *
  * @returns The listing's URL.
  */
 export function deploymentsUrl(aiAgentsUrl: string): string {
-  return `${base(aiAgentsUrl)}/api/ai-agents/v1/apps/deployments`;
+  return `${base(aiAgentsUrl)}/api/ai-agents/v1/agents/deployments`;
 }
 
 /**
@@ -177,6 +182,31 @@ export function appItemUrl(spacerUrl: string, appUid: string): string {
 }
 
 /**
+ * The chat's protocol on a deployment's always-on runtime: the agent's AG-UI
+ * route, each thread one of its sessions under its ULID (`agentSessions`),
+ * its ui channel and its files — and only those: the runtime serves the
+ * deployment and answers its agent's own routes alone (`ownRoutesOnly`).
+ * Nothing is signed here: the extension host signs what it lets through.
+ *
+ * @param handle - The deployment talked to.
+ * @param agentUid - Its agent's ULID, as the runtime lists it (`GET /api/v1/runtime-agents`).
+ *
+ * @returns The protocol configuration `<Chat protocol>` takes as given.
+ *
+ * @throws When `agentUid` is not a ULID.
+ */
+export function deploymentProtocol(
+  handle: Pick<AppChatHandle, "url" | "agentId">,
+  agentUid: string,
+): ProtocolConfig {
+  return {
+    ...sessionProtocol(handle.url, handle.agentId, agentUid),
+    endpoint: agUiEndpoint(handle),
+    ownRoutesOnly: true,
+  };
+}
+
+/**
  * The session API's AG-UI route of a deployment's agent: each thread a session.
  *
  * @param handle - The deployment talked to.
@@ -186,7 +216,7 @@ export function appItemUrl(spacerUrl: string, appUid: string): string {
 export function agUiEndpoint(
   handle: Pick<AppChatHandle, "url" | "agentId">,
 ): string {
-  return `${base(handle.url)}/api/v1/apps/agents/${encodeURIComponent(handle.agentId)}/ag-ui/`;
+  return `${base(handle.url)}/api/v1/agents/agents/${encodeURIComponent(handle.agentId)}/ag-ui/`;
 }
 
 /**
@@ -276,7 +306,7 @@ const texts = (value: unknown): string[] =>
  * nothing is guessed, a version least of all (what the deployed version
  * lets its host pass is read from it).
  *
- * @param raw - One of the deployments `GET /apps/deployments` answers.
+ * @param raw - One of the deployments `GET /agents/deployments` answers.
  *
  * @returns The choice, or `undefined` for what is not a deployment.
  */
@@ -286,7 +316,7 @@ export function deploymentChoiceOf(raw: unknown): AppChatChoice | undefined {
   if (!uid) {
     return undefined;
   }
-  const name = text(deployment.app_name) || "This application";
+  const name = text(deployment.agentspec_name) || "This agent";
   const alwaysOnRecord = record(deployment.always_on_record);
   const closed = (why: string): AppChatChoice => ({
     kind: "closed",
@@ -330,7 +360,7 @@ export function deploymentChoiceOf(raw: unknown): AppChatChoice | undefined {
     kind: "talk",
     handle: {
       uid,
-      appUid: text(deployment.app_uid),
+      agentspecUid: text(deployment.agent_uid),
       name,
       version,
       target: text(deployment.target) || "hosted",
@@ -344,7 +374,7 @@ export function deploymentChoiceOf(raw: unknown): AppChatChoice | undefined {
 /**
  * The picker's choices, from what ai-agents answers.
  *
- * @param body - The answer of `GET /apps/deployments`.
+ * @param body - The answer of `GET /agents/deployments`.
  *
  * @returns Every deployment, the ones talked to first.
  */
@@ -564,7 +594,7 @@ export function userTokenUrl(
   aiAgentsUrl: string,
   deploymentUid: string,
 ): string {
-  return `${base(aiAgentsUrl)}/api/ai-agents/v1/apps/deployments/${encodeURIComponent(deploymentUid)}/user-token`;
+  return `${base(aiAgentsUrl)}/api/ai-agents/v1/agents/deployments/${encodeURIComponent(deploymentUid)}/user-token`;
 }
 
 /** A user token ai-agents signed, and when it ends (seconds since the epoch). */

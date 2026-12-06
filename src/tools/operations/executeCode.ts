@@ -78,7 +78,7 @@ export const executeCodeOperation: ToolOperation<ExecuteCodeParams, unknown> = {
           // Import lexical operations from /tools export (Node.js compatible, excludes React components)
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const lexical: Record<string, any> =
-            await import("@datalayer/jupyter-lexical/lib/tools/index.js");
+            await import("@datalayer/docs/lib/tools/index.js");
           const { lexicalToolOperations } = lexical;
 
           // Resolve documentId from URI

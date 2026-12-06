@@ -24,9 +24,7 @@ import {
   keptSaid,
   ownInstructionsFiles,
   runtimeRefusal,
-  sessionUidOf,
   startedSession,
-  startRequestOf,
 } from "../../chat/startHere";
 import { harnessesOf } from "../../services/localRuntime/harnessCheck";
 
@@ -204,29 +202,12 @@ describe("the blank harness application", () => {
 });
 
 describe("the requests", () => {
-  it("configures the application and starts a session on its agent", () => {
+  it("configures the agent spec and names the agent made", () => {
     const spec = { schema: "loop.app/v1", id: "x" };
-    expect(configureRequestOf(spec)).toEqual({ app: spec });
+    expect(configureRequestOf(spec)).toEqual({ agentspec: spec });
     expect(agentIdOf({ agent_id: "default" })).toBe("default");
     expect(agentIdOf({ id: "chat" })).toBe("chat");
     expect(agentIdOf({})).toBe("default");
-    expect(startRequestOf("default")).toEqual({ agent: "default", opener: "" });
-  });
-
-  it("reads the session's uid from the loop.session event of the stream", () => {
-    const streamed = [
-      "event: message",
-      'data: {"type":"RUN_STARTED","threadId":"t","runId":"r"}',
-      "",
-      'data: {"type":"CUSTOM","name":"loop.session","value":{"uid":"a1b2c3d4e5f6","state":"open"}}',
-      "",
-      'data: {"type":"RUN_FINISHED","threadId":"t","runId":"r"}',
-    ].join("\n");
-    expect(sessionUidOf(streamed)).toBe("a1b2c3d4e5f6");
-    expect(sessionUidOf('{"uid":"plain0001"}')).toBe("plain0001");
-    expect(() => sessionUidOf('data: {"type":"RUN_FINISHED"}')).toThrow(
-      /names no session uid/,
-    );
   });
 
   it("says the runtime's refusal in a sentence", () => {
@@ -265,8 +246,9 @@ describe("what the chat is handed", () => {
       folder: "/home/me/repo",
       folderName: "repo",
       url: "http://127.0.0.1:41231",
-      uid: "a1b2c3d4e5f6",
+      uid: "01J0CHAT0000000000000000BB",
       agentId: "default",
+      agentUid: "01J0AGENT000000000000000AA",
       spec,
       host: appHostOfSpec(spec),
     });
@@ -276,11 +258,15 @@ describe("what the chat is handed", () => {
       folderName: "repo",
       url: "http://127.0.0.1:41231",
     });
-    expect(started.uid).toBe("a1b2c3d4e5f6");
+    expect(started.uid).toBe("01J0CHAT0000000000000000BB");
+    expect(started.agentUid).toBe("01J0AGENT000000000000000AA");
+    expect(started.address).toBe(
+      "01J0AGENT000000000000000AA:01J0CHAT0000000000000000BB",
+    );
     expect(started.agent).toBe("default");
     expect(started.state).toBe("open");
     expect(started.title).toBe("Claude Code in repo");
-    expect(started.appUid).toBe("");
+    expect(started.agentspecUid).toBe("");
     expect(started.host.context).toEqual(["page"]);
   });
 });

@@ -110,7 +110,7 @@ export function createNotebookRunner(
 /**
  * Creates a Runner instance for lexical webview with all lexical operations.
  *
- * @param lexicalToolOperations - Lexical tool operations from @datalayer/jupyter-lexical.
+ * @param lexicalToolOperations - Lexical tool operations from @datalayer/docs.
  * @param executor - DefaultExecutor instance for executing operations (LexicalDefaultExecutor).
  *
  * @returns WebviewRunner configured with lexical operations.

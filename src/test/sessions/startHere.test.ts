@@ -134,8 +134,9 @@ suite("Start a coding agent here (VS-06)", function () {
     );
     assert.ok(started, `nothing started: ${JSON.stringify(said)}`);
     assert.strictEqual(started.place.kind, "local");
-    assert.match(started.uid, /^stub\d{8}$/);
+    assert.match(started.uid, /^[0-9A-Z]{26}$/);
     assert.strictEqual(started.agent, "default");
+    assert.strictEqual(started.address, `${started.agentUid}:${started.uid}`);
     assert.strictEqual(started.title, "Fake harness in fixtures");
     assert.deepStrictEqual(started.host.context, ["page"]);
     assert.ok(
@@ -143,7 +144,7 @@ suite("Start a coding agent here (VS-06)", function () {
       JSON.stringify(said),
     );
     const listed = (await (
-      await fetch(`${started.url}/api/v1/apps/sessions`)
+      await fetch(`${started.url}/api/v1/agents/${started.agentUid}/sessions`)
     ).json()) as {
       sessions: { uid: string }[];
     };

@@ -9,7 +9,7 @@
 /**
  * A session opened in the chat from the Sessions view: the picker's choice
  * for its place (the local runtime of its folder, the deployment of its
- * application), what the chat says, listed or not, and the record read when
+ * agent), what the chat says, listed or not, and the record read when
  * it cannot be talked to (a team run's seat, a session on no runtime).
  */
 
@@ -22,6 +22,8 @@ import {
 } from "../../src/chat/openSession";
 import type { OpenSessionRequest } from "../../src/chat/sessionVerbs";
 
+const AGENT = "01J0AGENT000000000000000AA";
+
 const local: OpenSessionRequest = {
   place: {
     kind: "local",
@@ -30,19 +32,21 @@ const local: OpenSessionRequest = {
     url: "http://127.0.0.1:4321/",
   },
   uid: "s-1",
+  agentUid: AGENT,
   agent: "shield-mvp-claude-code",
   title: "Fix the tests",
   state: "paused",
-  appUid: "",
+  agentspecUid: "",
 };
 
 const datalayer: OpenSessionRequest = {
   place: { kind: "datalayer" },
   uid: "s-2",
+  agentUid: AGENT,
   agent: "support-desk",
   title: "A refund",
   state: "open",
-  appUid: "app-1",
+  agentspecUid: "spec-1",
 };
 
 const runtimes = [
@@ -63,7 +67,7 @@ const deployments: AppChatChoice[] = [
     kind: "talk",
     handle: {
       uid: "dep-1",
-      appUid: "app-1",
+      agentspecUid: "spec-1",
       name: "Support Desk",
       slug: "",
       target: "",
@@ -89,14 +93,14 @@ describe("a session opened from the Sessions view", () => {
     });
   });
 
-  it("selects the deployment of its application on Datalayer", () => {
+  it("selects the deployment of its agent on Datalayer", () => {
     expect(openSessionChoice(datalayer, runtimes, deployments)).toEqual({
       value: "app:dep-1",
       said: OPEN_SESSION_WORDS.opened("A refund", "open"),
     });
   });
 
-  it("selects the runtime it runs on when its application is not listed", () => {
+  it("selects the runtime it runs on when its agent's deployment is not listed", () => {
     const onRuntime = { ...datalayer, runtimeUid: "rt-1" };
     expect(openSessionChoice(onRuntime, runtimes, [])).toEqual({
       value: "runtime:pod-1",
@@ -120,7 +124,7 @@ describe("a session opened from the Sessions view", () => {
 
   it("reads a team run's seat from its record, with the run's page", () => {
     const seat = openSessionChoice(
-      { ...datalayer, appUid: "", teamRun: "ex-9" },
+      { ...datalayer, agentspecUid: "", teamRun: "ex-9" },
       runtimes,
       deployments,
     );
@@ -133,7 +137,7 @@ describe("a session opened from the Sessions view", () => {
       "A seat of team run ex-9: its conversation is read here; to act on the run, open it on Datalayer.",
     );
     expect(teamRunUrl("ex 9")).toBe("https://datalayer.ai/executions/ex%209");
-    // Its application's deployment listed changes nothing: the seat is the team's.
+    // Its agent's deployment listed changes nothing: the seat is the team's.
     expect(
       openSessionChoice(
         { ...datalayer, teamRun: "ex-9" },
@@ -170,6 +174,18 @@ describe("a session opened from the Sessions view", () => {
     expect(openSessionChoice(local, runtimes, []).record).toBe(undefined);
   });
 
+  it("reads a session whose row names no agent ULID from its record", () => {
+    const unnamed = openSessionChoice(
+      { ...datalayer, agentUid: "", runtimeUid: "rt-1" },
+      runtimes,
+      [],
+    );
+    expect(unnamed.value).toBeNull();
+    expect(unnamed.record).toEqual({
+      why: OPEN_SESSION_WORDS.noAgentUid("s-2"),
+    });
+  });
+
   it("says why when the session runs on a runtime not yours", () => {
     const foreign = openSessionChoice(
       { ...datalayer, runtimeUid: "rt-other" },
@@ -185,16 +201,18 @@ describe("a session opened from the Sessions view", () => {
 });
 
 describe("the chat's protocol on a local session (VS-24)", () => {
-  it("speaks to the session API's AG-UI route, with the ui channel and the sessions route", () => {
-    expect(sessionProtocol("http://127.0.0.1:41231/", "default")).toEqual({
+  it("speaks to the agent's AG-UI route, with the ui channel and its sessions under its ULID", () => {
+    expect(
+      sessionProtocol("http://127.0.0.1:41231/", "default", AGENT),
+    ).toEqual({
       type: "ag-ui",
-      endpoint: "http://127.0.0.1:41231/api/v1/apps/agents/default/ag-ui/",
+      endpoint: "http://127.0.0.1:41231/api/v1/agents/agents/default/ag-ui/",
       agentId: "default",
       configEndpoint: "http://127.0.0.1:41231/api/v1/configure",
       enableConfigQuery: true,
-      uiSocket: "ws://127.0.0.1:41231/api/v1/apps/ui",
-      uiFiles: "http://127.0.0.1:41231/api/v1/apps/agents/default/files",
-      appSessions: "http://127.0.0.1:41231/api/v1/apps/sessions",
+      uiSocket: "ws://127.0.0.1:41231/api/v1/agents/ui",
+      uiFiles: "http://127.0.0.1:41231/api/v1/agents/agents/default/files",
+      agentSessions: `http://127.0.0.1:41231/api/v1/agents/${AGENT}/sessions`,
     });
   });
 
@@ -203,21 +221,28 @@ describe("the chat's protocol on a local session (VS-24)", () => {
       sessionProtocol(
         "https://run1/agent-runtimes/pod-1/",
         "exchange-desk",
+        AGENT,
         "tok",
       ),
     ).toEqual({
       type: "ag-ui",
       endpoint:
-        "https://run1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/ag-ui/",
+        "https://run1/agent-runtimes/pod-1/api/v1/agents/agents/exchange-desk/ag-ui/",
       agentId: "exchange-desk",
       authToken: "tok",
       configEndpoint: "https://run1/agent-runtimes/pod-1/api/v1/configure",
       enableConfigQuery: true,
-      uiSocket: "wss://run1/agent-runtimes/pod-1/api/v1/apps/ui",
+      uiSocket: "wss://run1/agent-runtimes/pod-1/api/v1/agents/ui",
       uiFiles:
-        "https://run1/agent-runtimes/pod-1/api/v1/apps/agents/exchange-desk/files",
-      appSessions: "https://run1/agent-runtimes/pod-1/api/v1/apps/sessions",
+        "https://run1/agent-runtimes/pod-1/api/v1/agents/agents/exchange-desk/files",
+      agentSessions: `https://run1/agent-runtimes/pod-1/api/v1/agents/${AGENT}/sessions`,
     });
+  });
+
+  it("refuses an agent uid that is not a ULID", () => {
+    expect(() =>
+      sessionProtocol("http://127.0.0.1:41231", "default", "default"),
+    ).toThrow(/ULID/);
   });
 
   it("says the session's conversation is open here", () => {

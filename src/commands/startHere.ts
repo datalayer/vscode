@@ -23,12 +23,18 @@
  * @module commands/startHere
  */
 
+import {
+  agentSessionsClient,
+  RuntimeRefusal,
+} from "@datalayer/agent-runtimes/lib/portable/sessions";
+import { generateSessionUid } from "@datalayer/agent-runtimes/lib/types/messages";
 import { readdirSync } from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { parse as parseYaml } from "yaml";
 
 import { appHostOfSpec } from "../chat/appChat";
+import { listedAgentsOf, RUNTIME_AGENTS_PATH } from "../chat/sessions";
 import {
   agentIdOf,
   appPicks,
@@ -40,11 +46,9 @@ import {
   NO_HARNESS_SENTENCE,
   ownInstructionsFiles,
   runtimeRefusal,
-  sessionUidOf,
   SET_CREDENTIAL_COMMAND,
   type StartedSession,
   startedSession,
-  startRequestOf,
   type WorkspaceAppspec,
 } from "../chat/startHere";
 import { credentialSourceSaid } from "../services/localRuntime/harnessCheck";
@@ -55,7 +59,7 @@ import { checkHarnessHere, openSessionInChat } from "./sessions";
 /** The command. */
 export const START_HERE_COMMAND = "datalayer.sessions.startHere";
 
-/** How long `POST /sessions` may take to name the session. */
+/** How long opening the session (`POST /api/v1/agents/<AGENT_ULID>/sessions`) may take. */
 const SESSION_OPEN_TIMEOUT_MS = 30_000;
 
 /**
@@ -252,7 +256,7 @@ async function startHere(
   }
 
   // Configured on the local runtime, a session opened on its agent.
-  const configured = await fetch(`${url}/api/v1/apps/configure`, {
+  const configured = await fetch(`${url}/api/v1/agents/configure`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(configureRequestOf(appPick.spec)),
@@ -267,7 +271,8 @@ async function startHere(
     );
   }
   const agentId = agentIdOf(await configured.json());
-  const uid = await openSession(url, agentId);
+  const agentUid = await agentUidOn(url, agentId);
+  const uid = await openSession(url, agentUid);
 
   const started = startedSession({
     folder: folder.uri.fsPath,
@@ -275,6 +280,7 @@ async function startHere(
     url,
     uid,
     agentId,
+    agentUid,
     spec: appPick.spec,
     host: appHostOfSpec(appPick.spec),
   });
@@ -302,61 +308,73 @@ async function startHere(
 }
 
 /**
- * `POST /api/v1/apps/sessions`: the stream read until it names the session.
+ * The ULID of the agent the runtime made, under which its sessions are
+ * addressed (`GET /api/v1/runtime-agents`).
  *
  * @param url - The local runtime's address.
- * @param agentId - The agent the session runs on.
+ * @param agentId - The agent, by its name on the runtime.
+ *
+ * @returns The agent's ULID.
+ *
+ * @throws Error when the runtime does not answer, or lists no such agent with a ULID.
+ */
+async function agentUidOn(url: string, agentId: string): Promise<string> {
+  const response = await fetch(`${url}${RUNTIME_AGENTS_PATH}`);
+  if (!response.ok) {
+    throw new Error(
+      runtimeRefusal(
+        "Listing the agents",
+        response.status,
+        await response.text(),
+      ),
+    );
+  }
+  const agent = listedAgentsOf(await response.json()).find(
+    (candidate) => candidate.id === agentId,
+  );
+  if (!agent) {
+    throw new Error(
+      `The local runtime lists no agent ${agentId} that keeps sessions: the application was configured, but no session can be opened on it.`,
+    );
+  }
+  return agent.agentUid;
+}
+
+/**
+ * Opens a session on the agent, silent (the person's first message is its
+ * first turn), under a uid chosen here; its opening streamed and read to
+ * its end.
+ *
+ * @param url - The local runtime's address.
+ * @param agentUid - The agent's ULID.
  *
  * @returns The session's uid.
  *
- * @throws Error when the runtime refuses, answers nothing, or names no session.
+ * @throws Error when the runtime refuses, or does not answer in time.
  */
-async function openSession(url: string, agentId: string): Promise<string> {
+async function openSession(url: string, agentUid: string): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SESSION_OPEN_TIMEOUT_MS);
+  const sessionUid = generateSessionUid();
   try {
-    const response = await fetch(`${url}/api/v1/apps/sessions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-      },
-      body: JSON.stringify(startRequestOf(agentId)),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
+    await agentSessionsClient({
+      baseUrl: url,
+      agentUid,
+      // This machine's own runtime: nothing is signed.
+      getAccessToken: () => undefined,
+      fetch: (input, init) => fetch(input, init),
+    }).start(
+      { opener: "", sessionUid },
+      { onEvent: () => undefined, signal: controller.signal },
+    );
+    return sessionUid;
+  } catch (error) {
+    if (error instanceof RuntimeRefusal) {
       throw new Error(
-        runtimeRefusal(
-          "Opening the session",
-          response.status,
-          await response.text(),
-        ),
+        `Opening the session was refused by the local runtime (${error.status}): ${error.message}`,
       );
     }
-    if (!response.body) {
-      throw new Error(
-        "Opening the session was answered with no body by the local runtime.",
-      );
-    }
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let read = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (value) {
-        read += decoder.decode(value, { stream: true });
-        try {
-          const uid = sessionUidOf(read);
-          void reader.cancel().catch(() => undefined);
-          return uid;
-        } catch {
-          // Not named yet.
-        }
-      }
-      if (done) {
-        return sessionUidOf(read);
-      }
-    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }

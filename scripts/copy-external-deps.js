@@ -14,7 +14,7 @@ const path = require('path');
 // - @datalayer/core is BUNDLED by webpack (not an external) - all imports are resolved at build time
 // - @datalayer/lexical-loro is BUNDLED into the lexical webview by webpack
 //
-// @datalayer/jupyter-react and @datalayer/jupyter-lexical are also NOT listed as
+// @datalayer/jupyter-react and @datalayer/docs are also NOT listed as
 // full package copies. Only their /tools subpaths are webpack externals, so we
 // handle them specially below (see datalayerToolsPackages) to copy only:
 // - package.json (for Node.js module resolution via "exports" field)
@@ -58,7 +58,7 @@ const externalDeps = [
 // (plotly.js, excalidraw, etc.) that add 300+ MB of unnecessary files.
 const datalayerToolsPackages = [
   '@datalayer/jupyter-react',   // webpack external: @datalayer/jupyter-react/tools -> lib/tools/
-  '@datalayer/jupyter-lexical',  // webpack external: @datalayer/jupyter-lexical/lib/tools -> lib/tools/
+  '@datalayer/docs',  // webpack external: @datalayer/docs/lib/tools -> lib/tools/
 ];
 
 console.log('📦 Copying external dependencies to dist/node_modules/...');
