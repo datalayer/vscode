@@ -167,6 +167,15 @@ describe("the picks", () => {
     expect(isAgentSpec("schema: agent/v10\n")).toBe(false);
     expect(isAgentSpec("schema: agentXv1\n")).toBe(false);
     expect(isAgentSpec("")).toBe(false);
+    // The root's schema decides: a comment after it is still agent/v1, and
+    // agent/v1 said in a nested block does not make an Appspec one.
+    expect(isAgentSpec("schema: agent/v1 # the spec\nid: x\n")).toBe(true);
+    expect(
+      isAgentSpec(
+        "schema: loop.app/v1\nnotes: |\n  schema: agent/v1\nextra:\n  schema: agent/v1\n",
+      ),
+    ).toBe(false);
+    expect(isAgentSpec("schema: [unclosed\n")).toBe(false);
   });
 });
 

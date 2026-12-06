@@ -29,6 +29,7 @@
  */
 
 import { AGENT_SCHEMA } from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
+import { parse as parseYaml } from "yaml";
 
 import type { HarnessFacts } from "../services/localRuntime/harnessCheck";
 import type { AppHost } from "./appChat";
@@ -200,22 +201,22 @@ export interface WorkspaceAgentSpec {
   spec: Record<string, unknown>;
 }
 
-/** The schema line an agent spec file declares (`schema: agent/v1`). */
-const AGENT_SCHEMA_LINE = new RegExp(
-  `^\\s*schema:\\s*["']?${AGENT_SCHEMA.replace(/[/.]/g, "\\$&")}["']?\\s*$`,
-  "m",
-);
-
 /**
- * Whether a text is an agent spec (`schema: agent/v1`). Any other schema —
- * the retired `loop.app/v1` among them — is not one.
+ * Whether a text is an agent spec: a YAML document whose root declares
+ * `schema: agent/v1`. Any other schema — the retired `loop.app/v1` among
+ * them, or `agent/v1` said only in a nested block — is not one, nor is a
+ * text that does not read as YAML.
  *
  * @param content - The file's text.
  *
- * @returns True when it declares the schema.
+ * @returns True when its root declares the schema.
  */
 export function isAgentSpec(content: string): boolean {
-  return AGENT_SCHEMA_LINE.test(content);
+  try {
+    return record(parseYaml(content)).schema === AGENT_SCHEMA;
+  } catch {
+    return false;
+  }
 }
 
 /** An application as the quick pick offers it. */

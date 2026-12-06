@@ -23,6 +23,7 @@
  */
 
 import { AGENT_SCHEMA } from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
+import { parse as parseYaml } from "yaml";
 
 import { STUDIO_ORIGIN } from "./sessionVerbs";
 import { isAgentSpec } from "./startHere";
@@ -57,8 +58,12 @@ export function tryTargetOf(
         refused: `${base} is not an agent spec: an agent spec declares \`schema: ${AGENT_SCHEMA}\`.`,
       };
     }
-    const named = content.match(/^\s*name:\s*["']?(.+?)["']?\s*$/m);
-    return { kind: "agentspec", path, name: named?.[1]?.trim() || base };
+    const named = (parseYaml(content) as { name?: unknown }).name;
+    return {
+      kind: "agentspec",
+      path,
+      name: (typeof named === "string" && named.trim()) || base,
+    };
   }
   if (/\.py$/i.test(base)) {
     return { kind: "python", path, name: base };
