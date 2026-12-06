@@ -17,7 +17,11 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 
-import type { AppChatChoice, EditorContext } from "../../src/chat/appChat";
+import type {
+  AppChatChoice,
+  AppChatServices,
+  EditorContext,
+} from "../../src/chat/appChat";
 import type { ApprovalRaised } from "../../src/chat/attention";
 import {
   DOCUMENT_TOOL_WORDS,
@@ -104,7 +108,7 @@ let creatingAgent = false;
 // null while loading.
 let currentDeployments: AppChatChoice[] | null = null;
 let currentDeploymentsError: string | null = null;
-let currentServices: { aiAgentsUrl: string; spacerUrl: string } | null = null;
+let currentServices: AppChatServices | null = null;
 // The session the Sessions view asked to open, if any.
 let currentOpenRequest: OpenSessionRequest | null = null;
 // The agent the Agents view asked to open (a click on it), if any.
@@ -392,7 +396,7 @@ window.addEventListener("message", (event) => {
         // null while `datalayer.agentChat.enabled` is off.
         deployments: AppChatChoice[] | null;
         error: string | null;
-        services: { aiAgentsUrl: string; spacerUrl: string } | null;
+        services: AppChatServices | null;
       };
       currentDeployments = msg.deployments;
       currentDeploymentsError = msg.error;

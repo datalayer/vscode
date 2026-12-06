@@ -1,0 +1,8 @@
+# The retired Appspec schema: not an agent spec, refused (agent/v1 is expected).
+schema: loop.app/v1
+id: fixture-old-desk
+version: 0.0.1
+name: Old Desk
+kind: chat
+agent: example-simple
+instructions: Answer in one sentence.

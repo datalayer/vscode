@@ -17,12 +17,13 @@
  * approvals (R-05) are the Tool Approvals of ai-agents, answered in the
  * view; its tool calls are said as the transcript's lines (A-06); the
  * editor's open file is what VS Code passes as the host's `page` (D-10),
- * and only when the application's Appspec names it under
+ * and only when the agent's spec names it under
  * `deployment.embedded.host.context` and a rule lets `host_context` run.
- * An application that takes only a user
- * its host's server signed (D-21) is opened with a user token ai-agents
- * signs for the person signed in (`fetchUserToken`), sent with each run;
- * the deployed version's Appspec decides, never another's.
+ * An agent that takes only a user its host's server signed (D-21) is opened
+ * with a user token ai-agents signs for the person signed in
+ * (`fetchUserToken`), sent with each run. The spec read is the deployed
+ * version's own `agent/v1` spec
+ * (`GET /api/runtimes/v1/agents/{uid}/versions/{n}`), never another's.
  *
  * Pure: no `vscode`, no React, no network. Imported by the extension host
  * (`AgentChatViewProvider`, which lists the deployments and lends the
@@ -32,6 +33,10 @@
  * @module chat/appChat
  */
 
+import {
+  AGENT_SCHEMA,
+  parseAgentspec,
+} from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
 import type { ProtocolConfig } from "@datalayer/agent-runtimes/lib/types/protocol";
 
 import { sessionProtocol } from "./openSession";
@@ -40,7 +45,7 @@ import { sessionProtocol } from "./openSession";
 export interface AppChatHandle {
   /** The deployment's uid. */
   uid: string;
-  /** The agentspec's uid (its Spacer item), as the deployment names it (`agent_uid`). */
+  /** The agent it deploys (`agent_uid`): the Operator's `Agent`. */
   agentspecUid: string;
   /** The application's name, as ai-agents keeps it. */
   name: string;
@@ -75,12 +80,18 @@ export interface EditorContext {
   selection?: string;
 }
 
-/** What an application's Appspec says its host passes and who its user is. */
+/** The services the view asks: ai-agents, and Runtimes (the Operator's agents). */
+export interface AppChatServices {
+  /** The ai-agents service's base URL. */
+  aiAgentsUrl: string;
+  /** The Runtimes service's base URL. */
+  runtimesUrl: string;
+}
+
+/** What an agent's spec says its host passes and who its user is. */
 export interface AppHost {
-  /** The application's name, from its Appspec. */
+  /** The agent's name, from its spec. */
   name: string;
-  /** The version its Spacer item is now (`state.revision`). */
-  revision: number;
   /** The names its agent reads with `host_context`. */
   context: string[];
   /** `signed` when it takes only a user its host's server signed (D-21). */
@@ -130,9 +141,6 @@ export const HOST_CONTEXT_TOOL = "host_context";
 /** How a value of the host is named (as agent-runtimes' `HOST_NAME`). */
 const HOST_NAME = /^[a-z][a-z0-9_]{0,62}$/;
 
-/** The format of an application's Spacer item (`loop.app.item/v1`). */
-const APP_ITEM_FORMAT = "loop.app.item/v1";
-
 /** The four behaviours a rule may say. */
 const BEHAVIOURS = ["do_it", "if_asked", "ask_first", "leave_to_me"];
 
@@ -170,15 +178,21 @@ export function deploymentsUrl(aiAgentsUrl: string): string {
 }
 
 /**
- * The application's Spacer item, which holds its Appspec.
+ * One version of an agent's definition, as it was cut: what the deployment
+ * running that version was made from.
  *
- * @param spacerUrl - The Spacer service's base URL.
- * @param appUid - The application's uid.
+ * @param runtimesUrl - The Runtimes service's base URL.
+ * @param handle - The deployment talked to: its agent and the version it runs.
+ * @param handle.agentspecUid - The agent it deploys.
+ * @param handle.version - The version it runs.
  *
- * @returns Where Spacer answers the application's item.
+ * @returns Where the Operator answers that version's definition.
  */
-export function appItemUrl(spacerUrl: string, appUid: string): string {
-  return `${base(spacerUrl)}/api/spacer/v1/lexicals/${encodeURIComponent(appUid)}`;
+export function agentVersionUrl(
+  runtimesUrl: string,
+  handle: Pick<AppChatHandle, "agentspecUid" | "version">,
+): string {
+  return `${base(runtimesUrl)}/api/runtimes/v1/agents/${encodeURIComponent(handle.agentspecUid)}/versions/${handle.version}`;
 }
 
 /**
@@ -286,18 +300,6 @@ const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-
-/**
- * Reads a value as a list of strings.
- *
- * @param value - Anything.
- *
- * @returns Its strings.
- */
-const texts = (value: unknown): string[] =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
 
 /**
  * A deployment as ai-agents answers it, offered in the picker: one live
@@ -461,98 +463,55 @@ export function pickedHandleOf(
 }
 
 /**
- * What an application's Appspec says of its host, from its Spacer item.
+ * What the deployed version's spec says of its host, from that version's
+ * definition.
  *
- * @param body - The answer of `GET /api/spacer/v1/lexicals/<app uid>`.
+ * @param body - The answer of `GET /api/runtimes/v1/agents/<uid>/versions/<n>`.
  *
  * @returns Its host's terms.
  *
- * @throws When the item holds no Appspec that can be read.
+ * @throws When the definition holds no `agent/v1` spec.
  */
 export function appHostOf(body: unknown): AppHost {
-  const document = record(record(body).document);
-  let stored: Record<string, unknown> = {};
-  try {
-    stored = record(JSON.parse(text(document.model_s) || "null"));
-  } catch {
-    stored = {};
-  }
-  if (stored.format !== APP_ITEM_FORMAT || !record(stored.spec).schema) {
+  const spec = record(record(record(body).definition).spec);
+  if (spec.schema !== AGENT_SCHEMA) {
     throw new Error(
-      "The application holds no Appspec that can be read: open it in the Studio and save it.",
+      `The deployed version holds no ${AGENT_SCHEMA} spec that can be read: open the agent in the Studio and deploy it again.`,
     );
   }
-  const revision = Number(record(stored.state).revision);
-  return appHostOfSpec(
-    record(stored.spec),
-    text(document.name_t),
-    Number.isFinite(revision) ? Math.trunc(revision) : 0,
-  );
+  return appHostOfSpec(spec);
 }
 
 /**
- * What an Appspec says of its host, from the spec itself — read from a
- * Spacer item (`appHostOf`) or from a file of the workspace (a local
- * session, VS-06): the same terms, decided the same way.
+ * What an agent spec says of its host, from the spec itself — the deployed
+ * version's (`appHostOf`) or a file of the workspace (a local session,
+ * VS-06): the same terms, read by agent-runtimes' `parseAgentspec`.
  *
- * @param spec - The Appspec.
- * @param fallbackName - The name when the spec has none.
- * @param revision - The version the spec is; 0 for a file.
+ * @param spec - The `agent/v1` spec.
  *
  * @returns Its host's terms.
  */
-export function appHostOfSpec(
-  spec: Record<string, unknown>,
-  fallbackName = "",
-  revision = 0,
-): AppHost {
-  const host = record(record(record(spec.deployment).embedded).host);
+export function appHostOfSpec(spec: Record<string, unknown>): AppHost {
+  const { app } = parseAgentspec(spec);
+  const host = app.deployment.embedded?.host;
   return {
-    name: text(spec.name) || fallbackName,
-    revision,
-    context: texts(host.context).filter((name) => HOST_NAME.test(name)),
-    user: host.user === "signed" ? "signed" : "claimed",
-    functions: (Array.isArray(host.functions) ? host.functions : [])
-      .map((fn) => text(record(fn).name))
+    name: app.name,
+    context: (host?.context ?? []).filter((name) => HOST_NAME.test(name)),
+    user: host?.user === "signed" ? "signed" : "claimed",
+    functions: (host?.functions ?? [])
+      .map((fn) => fn.name)
       .filter((name) => HOST_NAME.test(name)),
-    rules: (Array.isArray(spec.rules) ? spec.rules : []).map((rule) => ({
-      appliesTo:
-        typeof record(rule).applies_to === "string"
-          ? [text(record(rule).applies_to)]
-          : texts(record(rule).applies_to),
-      behaviour: text(record(rule).behaviour),
+    rules: app.rules.map((rule) => ({
+      appliesTo: rule.appliesTo,
+      behaviour: rule.behaviour,
     })),
-    connections: (Array.isArray(spec.connections) ? spec.connections : [])
+    connections: app.mcpServers
       .map((connection) => ({
-        server:
-          text(record(connection).server) || text(record(connection).name),
-        tools: [
-          ...texts(record(connection).tools),
-          ...texts(record(connection).only),
-        ],
+        server: connection.server,
+        tools: connection.only,
       }))
       .filter((connection) => connection.server),
   };
-}
-
-/**
- * Why a deployment is not opened here, when the Appspec read is not the
- * version it runs: who its user is (D-21) and what its host may pass (D-10)
- * are the deployed version's, and nothing is decided on another's — closed,
- * rather than guessed.
- *
- * @param handle - The deployment talked to.
- * @param host - What the Appspec read says of its host.
- *
- * @returns The refusal, or `""` when the Appspec read is the version deployed.
- */
-export function revisionRefusal(
-  handle: Pick<AppChatHandle, "name" | "version">,
-  host: AppHost,
-): string {
-  return host.revision === handle.version
-    ? ""
-    : `${handle.name} runs version ${handle.version}, and its Appspec read is version ${host.revision}: what the version it runs says of its host and its user is not known, so it is not opened here. Deploy the version you are at to talk to it here.`;
 }
 
 /**
@@ -560,7 +519,7 @@ export function revisionRefusal(
  * Datalayer signs the person signed in for it (`fetchUserToken`), and the
  * token goes with each run as `forwardedProps.loop.user_token`.
  *
- * @param host - What its Appspec says of its host.
+ * @param host - What its spec says of its host.
  *
  * @returns Whether a user token is fetched.
  */
@@ -773,33 +732,27 @@ export function signedRunFetch(
 
 /**
  * Whether the editor's open file is passed, and why not (D-10): only when
- * the Appspec names `page` among what its host passes, and only when the
- * Appspec read is the version the deployment runs — another version may say
- * otherwise, and nothing is passed on a guess.
+ * the deployed version's spec names `page` among what its host passes.
  *
  * @param handle - The deployment talked to.
- * @param host - What its Appspec says of its host.
+ * @param host - What its spec says of its host.
  *
  * @returns `""` when the open file is passed, else the sentence why not.
  */
 export function editorContextRefusal(
-  handle: Pick<AppChatHandle, "name" | "version">,
+  handle: Pick<AppChatHandle, "name">,
   host: AppHost,
 ): string {
-  if (!host.context.includes("page")) {
-    return `${handle.name} does not let its host pass the page (deployment.embedded.host.context), so your editor is not read.`;
-  }
-  if (host.revision !== handle.version) {
-    return `${handle.name} runs version ${handle.version}, and its Appspec read is version ${host.revision}: what the deployed version lets its host pass is not known, so your editor is not read.`;
-  }
-  return "";
+  return host.context.includes("page")
+    ? ""
+    : `${handle.name} does not let its host pass the page (deployment.embedded.host.context), so your editor is not read.`;
 }
 
 /**
  * The behaviour of the rule that applies to a tool: the rule naming it,
  * else the rule of the class `read` (what `host_context` does).
  *
- * @param host - What its Appspec says.
+ * @param host - What its spec says.
  * @param tool - The name of the tool called.
  *
  * @returns The behaviour, or `undefined` when no rule applies.
@@ -865,11 +818,11 @@ export interface AppChatFrontendTool {
  * unsaid. Refused, in a sentence, when no rule lets it run or one leaves it
  * to the person.
  *
- * @param host - What the Appspec says of its host.
+ * @param host - What the spec says of its host.
  * @param read - Reads the editor's open file now; `undefined` when none is open.
  * @param user - The person signed in.
  *
- * @returns The tool, or `undefined` when the Appspec names nothing passed.
+ * @returns The tool, or `undefined` when the spec names nothing passed.
  */
 export function hostContextTool(
   host: AppHost,
@@ -920,7 +873,7 @@ export function hostContextTool(
  *
  * @param appName - The application's name.
  * @param tool - The tool called.
- * @param host - What its Appspec says, for its connections.
+ * @param host - What its spec says, for its connections.
  * @param editorTools - The tools VS Code runs on its editors
  *   (`chat/documentTools`): said as *VS Code*'s too.
  * @param editorName - The file an editor's tool runs on, once located:
@@ -980,24 +933,23 @@ export function pendingApprovalsOf(
 /**
  * The URL prefixes the extension host signs with the person's token for
  * the view: the always-on runtimes of the person's deployments, ai-agents'
- * Tool Approvals, and Spacer's items. Nothing else is given the token.
+ * Tool Approvals, and the Operator's agents (each deployed version's
+ * definition). Nothing else is given the token.
  *
  * @param handles - The deployments talked to.
- * @param services - The ai-agents and Spacer base URLs.
- * @param services.aiAgentsUrl - The ai-agents service's base URL.
- * @param services.spacerUrl - The Spacer service's base URL.
+ * @param services - The ai-agents and Runtimes base URLs.
  *
- * @returns The prefixes, each ending with `/`.
+ * @returns The prefixes, each ending with `/` (or `?` for a listing).
  */
 export function signedPrefixesOf(
   handles: readonly Pick<AppChatHandle, "url">[],
-  services: { aiAgentsUrl: string; spacerUrl: string },
+  services: AppChatServices,
 ): string[] {
   return [
     ...handles.map((handle) => `${base(handle.url)}/`),
     `${base(services.aiAgentsUrl)}/api/ai-agents/v1/tool-approvals/`,
     `${base(services.aiAgentsUrl)}/api/ai-agents/v1/tool-approvals?`,
-    `${base(services.spacerUrl)}/api/spacer/v1/lexicals/`,
+    `${base(services.runtimesUrl)}/api/runtimes/v1/agents/`,
   ];
 }
 

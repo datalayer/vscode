@@ -26,14 +26,14 @@ import {
 } from "../../chat/apps";
 
 describe("what the file is", () => {
-  it("takes an Appspec with its name", () => {
+  it("takes an agent spec with its name", () => {
     expect(
       tryTargetOf(
         "/w/apps/desk.yaml",
-        "schema: loop.app/v1\nid: desk\nname: Support Desk\n",
+        "schema: agent/v1\nid: desk\nname: Support Desk\n",
       ),
     ).toEqual({
-      kind: "appspec",
+      kind: "agentspec",
       path: "/w/apps/desk.yaml",
       name: "Support Desk",
     });
@@ -49,14 +49,26 @@ describe("what the file is", () => {
     });
   });
 
-  it("refuses a yaml that is not an Appspec, and any other file", () => {
+  it("refuses a yaml that is not an agent spec, and any other file", () => {
     expect(tryTargetOf("/w/ci.yml", "jobs: {}")).toEqual({
       refused:
-        "ci.yml is not an application: an Appspec starts with `schema: loop.app/v1`.",
+        "ci.yml is not an agent spec: an agent spec declares `schema: agent/v1`.",
     });
     expect(tryTargetOf("/w/notes.md", "# notes")).toEqual({
       refused:
-        "notes.md is neither an Appspec (a .yaml with `schema: loop.app/v1`) nor an app.py: open one to try it.",
+        "notes.md is neither an agent spec (a .yaml with `schema: agent/v1`) nor an app.py: open one to try it.",
+    });
+  });
+
+  it("refuses the retired Appspec schema: agent/v1 is expected", () => {
+    expect(
+      tryTargetOf(
+        "/w/apps/old.yaml",
+        "schema: loop.app/v1\nid: old\nname: Old Desk\n",
+      ),
+    ).toEqual({
+      refused:
+        "old.yaml is not an agent spec: an agent spec declares `schema: agent/v1`.",
     });
   });
 });
@@ -64,7 +76,7 @@ describe("what the file is", () => {
 describe("the command and its lines", () => {
   it("runs the file on this machine with hot reload, headless, on the port picked", () => {
     expect(tryArguments("/w/apps/desk.yaml", 41231)).toEqual([
-      "apps",
+      "specs",
       "run",
       "/w/apps/desk.yaml",
       "--web",
@@ -78,7 +90,7 @@ describe("the command and its lines", () => {
     expect(previewUrlOf(41231)).toBe("http://127.0.0.1:41231/app");
   });
 
-  it("reads the served address and the refusal from loop's lines", () => {
+  it("reads the served address and the refusal from agent's lines", () => {
     expect(
       servedAddressOf(
         "🛎  Support Desk is served on this machine at http://127.0.0.1:41231/app, reloaded when a file of /w/apps changes. Ctrl-C stops it.",
@@ -95,21 +107,21 @@ describe("the command and its lines", () => {
 });
 
 describe("Validate and Ship in the browser", () => {
-  it("opens the application's tabs in the Studio", () => {
+  it("opens the agent's tabs in the Studio", () => {
     expect(studioTabUrl("app-uid-0001", "validate")).toBe(
-      "https://datalayer.ai/studio/apps/app-uid-0001?tab=validate",
+      "https://datalayer.ai/studio/agents/app-uid-0001?tab=validate",
     );
     expect(studioTabUrl("app uid", "ship")).toBe(
-      "https://datalayer.ai/studio/apps/app%20uid?tab=ship",
+      "https://datalayer.ai/studio/agents/app%20uid?tab=ship",
     );
   });
 
   it("offers the push line when the file has no uid", () => {
     expect(pushLine("apps/desk.yaml")).toBe(
-      "loop apps push apps/desk.yaml --app <uid>",
+      "agent specs push apps/desk.yaml --agent <uid>",
     );
     expect(noUidSentence("apps/desk.yaml")).toContain(
-      "`loop apps push apps/desk.yaml --app <uid>`",
+      "`agent specs push apps/desk.yaml --agent <uid>`",
     );
     expect(isAppUid("a1b2c3d4")).toBe(true);
     expect(isAppUid("short")).toBe(false);

@@ -42,9 +42,10 @@
  * session API; it never holds the person's token: the network bridge
  * lends it to the requests under the prefixes `signedPrefixesOf` gives —
  * those deployments' always-on runtimes, ai-agents' Tool Approvals
- * and Spacer's items. The editor's open file is read only when the view
- * asks for it (`editor-context-request`), which it does when the
- * application's agent calls `host_context` and its Appspec lets it.
+ * and the Operator's agents (each deployed version's spec). The editor's
+ * open file is read only when the view asks for it
+ * (`editor-context-request`), which it does when the agent calls
+ * `host_context` and its spec lets it.
  *
  * ## The editor's tools (`chat/documentTools`)
  *
@@ -66,6 +67,7 @@ import { AgentChatNetworkBridge } from "../bridges/agentChatNetworkBridge";
 import {
   type AppChatChoice,
   type AppChatHandle,
+  type AppChatServices,
   deploymentChoicesOf,
   deploymentsUrl,
   editorContextOf,
@@ -627,11 +629,11 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
         choices.flatMap((choice) =>
           choice.kind === "talk" ? [choice.handle] : [],
         ),
-        { aiAgentsUrl, spacerUrl: services.spacerUrl },
+        { aiAgentsUrl, runtimesUrl: services.runtimesUrl },
       );
       this.postDeployments(choices, null, {
         aiAgentsUrl,
-        spacerUrl: services.spacerUrl,
+        runtimesUrl: services.runtimesUrl,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -649,14 +651,12 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
    * @param deployments - Each talked to, or why not; null when
    *   `datalayer.agentChat.enabled` is off (nothing listed, nothing said).
    * @param error - Why they could not be listed, or null.
-   * @param services - The ai-agents and Spacer base URLs the view asks.
-   * @param services.aiAgentsUrl - The ai-agents service's base URL.
-   * @param services.spacerUrl - The Spacer service's base URL.
+   * @param services - The ai-agents and Runtimes base URLs the view asks.
    */
   private postDeployments(
     deployments: AppChatChoice[] | null,
     error: string | null,
-    services?: { aiAgentsUrl: string; spacerUrl: string },
+    services?: AppChatServices,
   ): void {
     if (!this.view) {
       return;
@@ -933,7 +933,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   /**
    * Answers the view's `editor-context-request` with the active editor's
    * file (STUDIO A-18, D-10): asked only when an application's agent calls
-   * `host_context` and its Appspec names the page.
+   * `host_context` and its spec names the page.
    *
    * @param requestId - The id the view's request is answered under.
    */
