@@ -157,6 +157,11 @@ export function handleSetRuntime(
       burningRate: 0,
       startedAt: new Date().toISOString(),
       expiredAt: "",
+      // A Jupyter server of the person's, not a runtime of the Operator's.
+      kind: "",
+      backend: "",
+      provider: "local",
+      agentSpecId: "",
     };
 
     selectRuntime(runtimeInfo);

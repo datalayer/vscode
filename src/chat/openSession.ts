@@ -71,13 +71,6 @@ export const OPEN_SESSION_WORDS = {
   teamSeat: (executionId: string): string =>
     `A seat of team run ${executionId}: its conversation is read here; to act on the run, open it on Datalayer.`,
   /**
-   * A session on Datalayer on no runtime, read from its record.
-   *
-   * @param state - Its state word (`paused`, `ended`).
-   *
-   * @returns The sentence.
-   */
-  /**
    * A session on Datalayer whose row names no agent ULID, read from its record.
    *
    * @param uid - The session's uid.
@@ -86,6 +79,13 @@ export const OPEN_SESSION_WORDS = {
    */
   noAgentUid: (uid: string): string =>
     `Session ${uid} names no agent ULID, so its runtime's session API is not reached: its conversation is read here.`,
+  /**
+   * A session on Datalayer on no runtime, read from its record.
+   *
+   * @param state - Its state word (`paused`, `ended`).
+   *
+   * @returns The sentence.
+   */
   onNoRuntime: (state: string): string =>
     `${state ? state[0]!.toUpperCase() + state.slice(1) : "Paused"} on no runtime: resume it on Datalayer to go on here.`,
 } as const;
