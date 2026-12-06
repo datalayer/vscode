@@ -27,12 +27,12 @@ The **Agents** block of the Datalayer sidebar (and of the **Datalayer: Home** pa
 
 ## Your open file
 
-Only when the application lets its host pass the page (`deployment.embedded.host.context: [page]` in its Appspec) and a rule lets `host_context` run: when its agent asks, it gets the file open in your editor (its path, language, text up to 20,000 characters, and the selection). Nothing is read before it asks.
+Only when the application lets its host pass the page (`deployment.embedded.host.context: [page]` in its agent spec) and a rule lets `host_context` run: when its agent asks, it gets the file open in your editor (its path, language, text up to 20,000 characters, and the selection). Nothing is read before it asks.
 
 ## Signed users
 
-An application that takes only a signed user (`deployment.embedded.host.user: signed`) is opened with a short user token Datalayer signs for you (fifteen minutes). The extension host asks for it with your token and sends it with each run; the sidebar never holds it. Only the deployed version decides: an application saved since is not opened until that version is deployed.
+An application that takes only a signed user (`deployment.embedded.host.user: signed`) is opened with a short user token Datalayer signs for you (fifteen minutes). The extension host asks for it with your token and sends it with each run; the sidebar never holds it. Only the deployed version decides: its spec is read from that version (`GET /api/runtimes/v1/agents/<uid>/versions/<n>`), never from one saved since.
 
 ## Try an application while you build it
 
-**Datalayer: Try this application** opens the application of the open Appspec beside the editor, with hot reload. Its Validate and Ship tabs open in the browser from the same menu.
+**Datalayer: Try this application** opens the agent of the open agent spec (a `.yaml` declaring `schema: agent/v1`) or `app.py` beside the editor, with hot reload (`agent specs run <file> --web --watch`). A YAML declaring any other schema, the retired `loop.app/v1` among them, is refused: an agent spec declares `schema: agent/v1`. Its Validate and Ship tabs open in the Studio in the browser from the same menu, once the file is saved as an agent (`agent specs push <file> --agent <uid>`).

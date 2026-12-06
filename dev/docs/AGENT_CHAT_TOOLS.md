@@ -43,7 +43,7 @@ no CopilotKit is used anywhere.
 
 The only real gap was this: the sidebar's agents were given no editor tools.
 The one frontend tool they had was `host_context`, which an application's
-agent uses to read the open text file when its Appspec allows it. The
+agent uses to read the open text file when its agent spec allows it. The
 notebook and document tools reached Copilot only.
 
 ## The design
@@ -77,7 +77,7 @@ notebook and document tools reached Copilot only.
 3. **Deciding.** The runtime never runs these calls, so its own approvals
    (the Shield, an application's rules, the local runtime's approvals) never
    see them. The page decides them with `documentToolDecision`:
-   - For an **application**, the rule of its Appspec that names the tool is
+   - For an **application**, the rule of its agent spec that names the tool is
      used first. If no rule names it, the rule for its class (`read` or
      `write`) is used. `do_it` runs the tool, `ask_first` and `if_asked` ask
      the person, and `leave_to_me` refuses it.

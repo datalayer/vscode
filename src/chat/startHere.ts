@@ -10,22 +10,26 @@
  * A coding agent — Claude Code, Codex, any harness of the catalogue — is
  * started in the open workspace folder on the local runtime of that folder:
  * the person picks a harness (its terms shown, the machine checked first)
- * and an application — the blank harness application the extension
- * composes, or one of the folder's own Appspecs — the application is
- * configured on the local runtime (`POST /api/v1/agents/configure`, its
+ * and an agent — the blank harness agent the extension composes (an
+ * `agent/v1` spec extending the catalogue's `coding-agent-<harness>`), or
+ * one of the folder's own agent specs — the spec is configured on the
+ * local runtime (`POST /api/v1/agents/configure`, its
  * agent the runtime's `default`), and a session is opened on that agent,
  * under its ULID (`POST /api/v1/agents/<AGENT_ULID>/sessions`). The folder's own instructions files
  * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.goosehints`) are kept and said;
  * one that is the harness's own instructions file is refused, since the
  * runtime writes that file read-only for the harness (the seam named in
  * the plan). The open file reaches the agent as `host_context` under A-18's
- * rule: only when the Appspec names `page` and a rule lets it.
+ * rule: only when the agent spec names `page` and a rule lets it.
  *
  * Pure: no `vscode`, no React, no network, no file system. The command
  * (`commands/startHere.ts`) does the I/O.
  *
  * @module chat/startHere
  */
+
+import { AGENT_SCHEMA } from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
+import { parse as parseYaml } from "yaml";
 
 import type { HarnessFacts } from "../services/localRuntime/harnessCheck";
 import type { AppHost } from "./appChat";
@@ -39,11 +43,18 @@ export const OWN_INSTRUCTIONS_FILES: readonly string[] = [
   ".goosehints",
 ];
 
-/** The Appspec schema an application file declares. */
-export const APPSPEC_SCHEMA = "loop.app/v1";
-
-/** The id prefix of the blank harness application the extension composes. */
+/** The id prefix of the blank harness agent the extension composes. */
 export const BLANK_APP_PREFIX = "vscode-";
+
+/**
+ * The catalogue's coding agent of a harness, which the blank one extends.
+ *
+ * @param harnessId - The harness's id (`claude-code`, `codex`, ...).
+ *
+ * @returns `coding-agent-<harness>`.
+ */
+export const codingAgentOf = (harnessId: string): string =>
+  `coding-agent-${harnessId}`;
 
 /** The sentence when no folder is open. */
 export const NO_FOLDER_SENTENCE =
@@ -182,23 +193,30 @@ export function harnessPicks(
   }));
 }
 
-/** An application file of the workspace, as found. */
-export interface WorkspaceAppspec {
+/** An agent spec file of the workspace, as found. */
+export interface WorkspaceAgentSpec {
   /** Its path, relative to the folder. */
   path: string;
-  /** The Appspec, parsed. */
+  /** The agent spec, parsed. */
   spec: Record<string, unknown>;
 }
 
 /**
- * Whether a text is an Appspec (`schema: loop.app/v1`).
+ * Whether a text is an agent spec: a YAML document whose root declares
+ * `schema: agent/v1`. Any other schema — the retired `loop.app/v1` among
+ * them, or `agent/v1` said only in a nested block — is not one, nor is a
+ * text that does not read as YAML.
  *
  * @param content - The file's text.
  *
- * @returns True when it declares the schema.
+ * @returns True when its root declares the schema.
  */
-export function isAppspec(content: string): boolean {
-  return /^\s*schema:\s*["']?loop\.app\/v1["']?\s*$/m.test(content);
+export function isAgentSpec(content: string): boolean {
+  try {
+    return record(parseYaml(content)).schema === AGENT_SCHEMA;
+  } catch {
+    return false;
+  }
 }
 
 /** An application as the quick pick offers it. */
@@ -206,38 +224,38 @@ export interface AppPick {
   label: string;
   description: string;
   detail: string;
-  /** The Appspec to configure, when picked. */
+  /** The agent spec to configure, when picked. */
   spec: Record<string, unknown>;
   /** Its file, relative to the folder; empty for the blank one. */
   path: string;
 }
 
 /**
- * The blank harness application: the harness as the application's agent,
- * reading and editing in the folder done, deleting and running a command
- * asked first, the open file passed to it when it asks (`host_context`),
- * every action in the record.
+ * The blank harness agent (`agent/v1`): extending the harness's coding agent
+ * of the catalogue, reading and editing in the folder done, deleting and
+ * running a command asked first, the open file passed to it when it asks
+ * (`host_context`), every action in the record.
  *
  * @param harness - The harness's id and name.
- * @param harness.id - What `harness:` names.
+ * @param harness.id - The harness's id in the catalogue.
  * @param harness.name - What the harness is called.
  * @param folderName - The workspace folder's name.
  *
- * @returns The Appspec, as `POST /api/v1/agents/configure` takes it.
+ * @returns The agent spec, as `POST /api/v1/agents/configure` takes it.
  */
 export function blankHarnessApp(
   harness: { id: string; name: string },
   folderName: string,
 ): Record<string, unknown> {
   return {
-    schema: APPSPEC_SCHEMA,
+    schema: AGENT_SCHEMA,
     id: `${BLANK_APP_PREFIX}${harness.id}`,
     version: "0.0.1",
     name: `${harness.name} in ${folderName}`,
     kind: "chat",
     description: `${harness.name} working in the folder ${folderName}, behind the Shield.`,
-    agent: `example-harness-${harness.id}`,
-    instructions:
+    extends: codingAgentOf(harness.id),
+    system_prompt_append:
       "You work in the open folder only. Do what is asked, in as few steps as possible, then stop with one short sentence.",
     rules: [
       { action: "Read files", applies_to: "read", behaviour: "do_it" },
@@ -245,12 +263,12 @@ export function blankHarnessApp(
       {
         action: "Delete files",
         applies_to: "delete",
-        behaviour: "ask_me_first",
+        behaviour: "ask_first",
       },
       {
         action: "Run a command",
         applies_to: "execute",
-        behaviour: "ask_me_first",
+        behaviour: "ask_first",
       },
       {
         action: "Read the open file",
@@ -270,36 +288,34 @@ export function blankHarnessApp(
       ],
     },
     deployment: { embedded: { host: { context: ["page"] } } },
-    interface: {
-      layout: "chat",
-      welcome: `Ask ${harness.name} to read, write or run something in ${folderName}.`,
-    },
+    interface: { layout: "chat" },
+    welcome_message: `Ask ${harness.name} to read, write or run something in ${folderName}.`,
     tags: ["harness", "vscode"],
   };
 }
 
 /**
- * The applications the quick pick offers: the blank harness application
- * first, then the folder's own Appspecs.
+ * The agents the quick pick offers: the blank harness agent first, then the
+ * folder's own agent specs.
  *
  * @param harness - The harness picked.
- * @param harness.id - What `harness:` names.
+ * @param harness.id - The harness's id in the catalogue.
  * @param harness.name - What the harness is called.
  * @param folderName - The workspace folder's name.
- * @param own - The folder's Appspecs.
+ * @param own - The folder's agent specs.
  *
  * @returns The items, the blank one first.
  */
 export function appPicks(
   harness: { id: string; name: string },
   folderName: string,
-  own: readonly WorkspaceAppspec[],
+  own: readonly WorkspaceAgentSpec[],
 ): AppPick[] {
   const blank = blankHarnessApp(harness, folderName);
   const items: AppPick[] = [
     {
       label: `${harness.name} in this folder`,
-      description: "the blank harness application",
+      description: "the blank harness agent",
       detail:
         "Reading and editing done; deleting and running a command asked first; the open file passed when it asks.",
       spec: blank,
@@ -322,7 +338,7 @@ export function appPicks(
 /**
  * The body of `POST /api/v1/agents/configure`.
  *
- * @param spec - The Appspec.
+ * @param spec - The agent spec.
  *
  * @returns `{agentspec}`.
  */
@@ -383,7 +399,7 @@ export interface StartedSession extends OpenSessionRequest {
   url: string;
   /** The application's name. */
   name: string;
-  /** What the Appspec says its host passes (A-18's rule, unchanged). */
+  /** What the agent spec says its host passes (A-18's rule, unchanged). */
   host: AppHost;
 }
 
@@ -398,8 +414,8 @@ export interface StartedSession extends OpenSessionRequest {
  * @param input.uid - The session opened.
  * @param input.agentId - The agent it runs on.
  * @param input.agentUid - The agent's ULID, under which its sessions are addressed.
- * @param input.spec - The application's Appspec.
- * @param input.host - What the Appspec lets the host pass.
+ * @param input.spec - The agent spec.
+ * @param input.host - What the agent spec lets the host pass.
  *
  * @returns The request, as {@link OpenSessionRequest} plus the host terms.
  */

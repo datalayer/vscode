@@ -27,6 +27,16 @@ if (typeof Module.register === "function") {
 /** The one part of agent-runtimes the extension host runs as it is: the pure, shared `lib/portable`. */
 const REAL_PREFIX = "@datalayer/agent-runtimes/lib/portable/";
 
+/**
+ * The pure modules of agent-runtimes outside `lib/portable` the extension
+ * host runs as they are: the agent spec's reader (`AGENT_SCHEMA`,
+ * `parseAgentspec`), which imports only pure siblings (its rules, its
+ * uploads, the protocol and UI catalogues).
+ */
+const REAL_MODULES = new Set([
+  "@datalayer/agent-runtimes/lib/agents/agents/agentspec",
+]);
+
 const INTERCEPTED_PREFIXES = [
   "@datalayer/core",
   "@datalayer/agent-runtimes",
@@ -95,7 +105,7 @@ Module._load = function (request, parent, isMain) {
     return STUBS[request];
   }
 
-  if (request.startsWith(REAL_PREFIX)) {
+  if (request.startsWith(REAL_PREFIX) || REAL_MODULES.has(request)) {
     return originalLoad.call(this, request, parent, isMain);
   }
 

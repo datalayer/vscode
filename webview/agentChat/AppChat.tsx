@@ -15,9 +15,9 @@
  * through the network bridge, which signs the ones the extension host lets
  * it with the person's token: the view never holds it.
  *
- * Before the chat opens, the application's Appspec is read from its Spacer
- * item, and only the version the deployment runs decides — another one is
- * refused in a sentence. One that takes only a signed user (D-21) is opened
+ * Before the chat opens, the spec of the version the deployment runs is
+ * read from the Operator (`GET /api/runtimes/v1/agents/{uid}/versions/{n}`):
+ * only that version decides. One that takes only a signed user (D-21) is opened
  * once the extension host has asked ai-agents to sign the person
  * (`signUser`): the host puts the user token in each run's body as
  * `forwardedProps.loop.user_token`, and the view never holds it either;
@@ -46,11 +46,12 @@ import Chat from "@datalayer/agent-runtimes/lib/chat/Chat";
 import { actionOf } from "@datalayer/agent-runtimes/lib/portable/approvalCard";
 
 import {
+  agentVersionUrl,
   APP_CHAT_WORDS,
   appHostOf,
-  appItemUrl,
   type AppChatApproval,
   type AppChatHandle,
+  type AppChatServices,
   type AppHost,
   approvalUrl,
   decideApprovalUrl,
@@ -60,7 +61,6 @@ import {
   hostContextTool,
   pendingApprovalsOf,
   pendingApprovalsUrl,
-  revisionRefusal,
   takesSignedUser,
   toolLineOf,
   userTokenRefusal,
@@ -96,8 +96,8 @@ const APPROVALS_POLL_MS = 3_000;
 export interface AppChatProps {
   /** The deployment talked to. */
   handle: AppChatHandle;
-  /** The ai-agents and Spacer base URLs. */
-  services: { aiAgentsUrl: string; spacerUrl: string };
+  /** The ai-agents and Runtimes base URLs. */
+  services: AppChatServices;
   /** The person signed in. */
   user: { handle: string; email: string } | null;
   /** Reads the editor's open file, through the extension host. */
@@ -201,16 +201,19 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [handle.uid, handle.name, handle.agentId]);
 
-  // The Appspec, from the application's Spacer item.
+  // The deployed version's spec, from the Operator.
   useEffect(() => {
     let live = true;
     void (async () => {
       try {
         const response = await fetch(
-          appItemUrl(services.spacerUrl, handle.agentspecUid),
+          agentVersionUrl(services.runtimesUrl, {
+            agentspecUid: handle.agentspecUid,
+            version: handle.version,
+          }),
         );
         if (!response.ok) {
-          throw new Error(await refusalOf(response, "Reading the application"));
+          throw new Error(await refusalOf(response, "Reading the agent"));
         }
         const read = appHostOf(await response.json());
         if (live) {
@@ -225,11 +228,10 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     return () => {
       live = false;
     };
-  }, [handle.agentspecUid, services.spacerUrl]);
+  }, [handle.agentspecUid, handle.version, services.runtimesUrl]);
 
-  // Only the version deployed decides who its user is and what is passed.
-  const revisionRefused = host ? revisionRefusal(handle, host) : "";
-  const signed = Boolean(host && !revisionRefused && takesSignedUser(host));
+  // The version deployed decides who its user is and what is passed.
+  const signed = Boolean(host && takesSignedUser(host));
   const [signedRefused, setSignedRefused] = useState("");
   const [signedReady, setSignedReady] = useState(false);
 
@@ -263,7 +265,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [signed, signUser, handle.uid, handle.name]);
 
-  const refused = revisionRefused || signedRefused;
+  const refused = signedRefused;
 
   // The approvals its agent waits on, while the chat is open.
   const readApprovals = useCallback(async (): Promise<void> => {
@@ -423,7 +425,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     documentTools,
     callDocumentTool,
     handle.agentId,
-    host && !revisionRefusal(handle, host) ? host : undefined,
+    host ?? undefined,
     nameToolTarget,
   );
   const decideEditorTool = editorTools.decide;
@@ -444,16 +446,15 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     });
   }, [chatOpen, pending.length, running, lastAnswer]);
 
-  // What VS Code passes as the host (D-10): only the version deployed's
-  // terms, never a guess.
+  // What VS Code passes as the host (D-10): the version deployed's terms.
   const editorLine = host ? editorContextRefusal(handle, host) : "";
   const frontendTools = useMemo(() => {
-    if (!host || revisionRefusal(handle, host)) {
+    if (!host) {
       return [];
     }
     const tool = hostContextTool(host, readEditor, user);
     return [...(tool ? [tool] : []), ...editorTools.frontendTools];
-  }, [host, handle, readEditor, user, editorTools.frontendTools]);
+  }, [host, readEditor, user, editorTools.frontendTools]);
 
   const failed =
     problem ??

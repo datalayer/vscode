@@ -279,7 +279,7 @@ export function documentToolSpecsOf(
  * too: the chat cannot tell whether the person asked for it.
  *
  * @param spec - The tool called.
- * @param host - What the application's Appspec says (its rules); none for
+ * @param host - What the agent's spec says (its rules); none for
  *   an agent of the person's own runtime.
  *
  * @returns `do_it`, `ask_first` or `leave_to_me`.

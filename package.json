@@ -88,7 +88,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
     "@datalayer/agent-runtimes": "^1.13.31",
-    "@datalayer/core": "^1.2.35",
+    "@datalayer/core": "^1.3.0",
     "@datalayer/docs": "^1.0.0",
     "@datalayer/jupyter-react": "^2.0.21",
     "@datalayer/lexical-loro": "^1.0.6",
