@@ -5,14 +5,14 @@
  */
 
 /**
- * Theme provider for VS Code that provides theme to jupyter-lexical components.
- * Re-exports ThemeContext from jupyter-lexical and provides a VS Code-specific provider.
+ * Theme provider for VS Code that provides theme to @datalayer/docs components.
+ * Re-exports ThemeContext from @datalayer/docs and provides a VS Code-specific provider.
  *
  * @module contexts/ThemeContext
  */
 
 import React, { type ReactNode } from "react";
-import { ThemeContext, type ThemeType } from "@datalayer/jupyter-lexical";
+import { ThemeContext, type ThemeType } from "@datalayer/docs";
 
 export type { ThemeType };
 
@@ -24,7 +24,7 @@ export interface ThemeProviderProps {
 
 /**
  * Theme provider component that makes the VS Code theme available to all child components.
- * Provides the jupyter-lexical ThemeContext so components in that package can consume it.
+ * Provides the @datalayer/docs ThemeContext so components in that package can consume it.
  *
  * @example
  * ```tsx

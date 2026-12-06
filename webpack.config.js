@@ -109,8 +109,8 @@ const extensionConfig = {
     // ES modules, loaded with a native import() at activation (Node's ESM
     // loader), never through require.
     "@datalayer/jupyter-react/tools": "import @datalayer/jupyter-react/tools",
-    "@datalayer/jupyter-lexical/lib/tools/index.js":
-      "import @datalayer/jupyter-lexical/lib/tools/index.js",
+    "@datalayer/docs/lib/tools/index.js":
+      "import @datalayer/docs/lib/tools/index.js",
     "@jupyterlab/application": "commonjs @jupyterlab/application",
     "@jupyterlab/notebook": "commonjs @jupyterlab/notebook",
     "@jupyterlab/cells": "commonjs @jupyterlab/cells",

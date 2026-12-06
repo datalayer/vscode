@@ -10,7 +10,7 @@
  * Mirrors the pattern used by notebookStore for consistency.
  */
 
-import type { InlineCompletionConfig } from "@datalayer/jupyter-lexical";
+import type { InlineCompletionConfig } from "@datalayer/docs";
 import type { StoreApi, UseBoundStore } from "zustand";
 import { create } from "zustand";
 

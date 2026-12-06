@@ -10,7 +10,7 @@
  *
  * The extension registers its tools once (`tools/core/registration`): the
  * cell operations of `@datalayer/jupyter-react`, the block operations of
- * `@datalayer/jupyter-lexical` and its own (`getActiveDocument`,
+ * `@datalayer/docs` and its own (`getActiveDocument`,
  * `executeCode`). GitHub Copilot calls them through VS Code's Language Model
  * Tools API; the agents talked to in the Datalayer Chat call the same ones
  * as frontend tools — the chat lists them in each run's `tools` (AG-UI

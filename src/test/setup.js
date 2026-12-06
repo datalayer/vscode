@@ -33,7 +33,7 @@ const INTERCEPTED_PREFIXES = [
   "@datalayer/icons-react",
   "@datalayer/primer-addons",
   "@datalayer/jupyter-react",
-  "@datalayer/jupyter-lexical",
+  "@datalayer/docs",
   "@datalayer/lexical-loro",
   "@primer/react",
   "styled-components",

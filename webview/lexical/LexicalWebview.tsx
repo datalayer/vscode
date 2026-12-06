@@ -26,10 +26,7 @@ import {
   createLexicalStore,
   type CollaborationConfig,
 } from "../stores/lexicalStore";
-import {
-  lexicalStore,
-  type InlineCompletionConfig,
-} from "@datalayer/jupyter-lexical";
+import { lexicalStore, type InlineCompletionConfig } from "@datalayer/docs";
 import { createRuntimeMessageHandlers } from "../utils/runtimeMessageHandlers";
 import type {
   KernelSelectedMessage,
@@ -39,7 +36,7 @@ import { DatalayerVSCodeTheme } from "../theme/DatalayerVSCodeTheme";
 import { ThemeProvider } from "../contexts/ThemeContext";
 
 import "@vscode/codicons/dist/codicon.css";
-import "@datalayer/jupyter-lexical/style/index.css";
+import "@datalayer/docs/style/index.css";
 
 // Import Prism language grammars explicitly (webpack needs this!)
 import "prismjs/components/prism-python";

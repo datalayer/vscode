@@ -11,7 +11,7 @@
  *
  * The operations come from three registries: the notebook operations of
  * `@datalayer/jupyter-react/tools` and the Lexical operations of
- * `@datalayer/jupyter-lexical` (both lazy-loaded, as they import browser
+ * `@datalayer/docs` (both lazy-loaded, as they import browser
  * code), and the VS Code-specific operations of `tools/operations`.
  * `registerVSCodeTools` loads the definitions and the operations, checks
  * that every definition has its operation, then registers each definition
@@ -77,7 +77,7 @@ export async function getCombinedOperations(): Promise<CombinedOperations> {
     await import("@datalayer/jupyter-react/tools");
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const lexical: Record<string, any> =
-    await import("@datalayer/jupyter-lexical/lib/tools/index.js");
+    await import("@datalayer/docs/lib/tools/index.js");
   const { lexicalToolOperations } = lexical;
 
   return {

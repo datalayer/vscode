@@ -20,12 +20,12 @@ import {
   type ToolOperation,
   DefaultExecutor as LexicalDefaultExecutor,
   useLexicalStore,
-} from "@datalayer/jupyter-lexical";
+} from "@datalayer/docs";
 import {
   editorStateToBlocks,
   getBlockCount,
   getRegisteredNodes,
-} from "@datalayer/jupyter-lexical/lib/tools/utils/blocks";
+} from "@datalayer/docs/lib/tools/utils/blocks";
 // NOTE: LexicalDocumentController removed - legacy message handlers below are deprecated
 // All tool operations should now use the Runner pattern (tool-execution messages)
 import {

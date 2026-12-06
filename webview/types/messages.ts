@@ -16,7 +16,7 @@
  */
 
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
-import type { InlineCompletionConfig } from "@datalayer/jupyter-lexical";
+import type { InlineCompletionConfig } from "@datalayer/docs";
 
 import type { CollaborationConfig } from "../stores/lexicalStore";
 

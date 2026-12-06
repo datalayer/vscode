@@ -1,5 +1,5 @@
 #!/bin/bash
-# Sync local Datalayer packages (@datalayer/core, jupyter-lexical, jupyter-react,
+# Sync local Datalayer packages (@datalayer/core, @datalayer/docs, jupyter-react,
 # agent-runtimes) to vscode node_modules.
 #
 # This script builds all local packages and copies their lib/ outputs
@@ -22,6 +22,7 @@ SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 VSCODE_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 CORE_ROOT="$( cd "$VSCODE_ROOT/../core" && pwd )"
 JUPYTER_UI_ROOT="$( cd "$VSCODE_ROOT/../jupyter-ui" && pwd )"
+DOCS_ROOT="$( cd "$VSCODE_ROOT/../docs" && pwd )"
 
 # Check if lexical-loro exists (optional)
 LEXICAL_LORO_ROOT=""
@@ -45,9 +46,9 @@ sync_packages() {
   npx gulp resources-to-lib
   npm run build:lib
 
-  # Build jupyter-lexical (with resources)
-  echo -e "${BLUE}📦 Building @datalayer/jupyter-lexical...${NC}"
-  cd "$JUPYTER_UI_ROOT/packages/lexical"
+  # Build @datalayer/docs (with resources)
+  echo -e "${BLUE}📦 Building @datalayer/docs...${NC}"
+  cd "$DOCS_ROOT"
   npx gulp resources-to-lib
   npm run build:lib
 
@@ -79,7 +80,7 @@ sync_packages() {
 
   # Create directories
   mkdir -p node_modules/@datalayer/core
-  mkdir -p node_modules/@datalayer/jupyter-lexical
+  mkdir -p node_modules/@datalayer/docs
   mkdir -p node_modules/@datalayer/jupyter-react
 
   # Copy core: lib/, style/, package.json (and schema/ if it exists)
@@ -90,10 +91,10 @@ sync_packages() {
   fi
   cp "$CORE_ROOT/package.json" node_modules/@datalayer/core/
 
-  # Copy jupyter-lexical: lib/, style/, package.json
-  cp -r "$JUPYTER_UI_ROOT/packages/lexical/lib" node_modules/@datalayer/jupyter-lexical/
-  cp -r "$JUPYTER_UI_ROOT/packages/lexical/style" node_modules/@datalayer/jupyter-lexical/
-  cp "$JUPYTER_UI_ROOT/packages/lexical/package.json" node_modules/@datalayer/jupyter-lexical/
+  # Copy @datalayer/docs: lib/, style/, package.json
+  cp -r "$DOCS_ROOT/lib" node_modules/@datalayer/docs/
+  cp -r "$DOCS_ROOT/style" node_modules/@datalayer/docs/
+  cp "$DOCS_ROOT/package.json" node_modules/@datalayer/docs/
 
   # Copy jupyter-react: lib/, style/, schema/, package.json
   cp -r "$JUPYTER_UI_ROOT/packages/react/lib" node_modules/@datalayer/jupyter-react/
@@ -140,7 +141,7 @@ if [[ "$1" == "--watch" ]]; then
   echo -e "${BLUE}👁️  Watch mode enabled. Monitoring Datalayer packages for changes...${NC}"
   echo -e "${YELLOW}📁 Watching:${NC}"
   echo -e "${YELLOW}   - $CORE_ROOT/src${NC}"
-  echo -e "${YELLOW}   - $JUPYTER_UI_ROOT/packages/lexical/src${NC}"
+  echo -e "${YELLOW}   - $DOCS_ROOT/src${NC}"
   echo -e "${YELLOW}   - $JUPYTER_UI_ROOT/packages/react/src${NC}"
   if [ -n "$LEXICAL_LORO_ROOT" ]; then
     echo -e "${YELLOW}   - $LEXICAL_LORO_ROOT/src${NC}"
@@ -157,7 +158,7 @@ if [[ "$1" == "--watch" ]]; then
   # Build watch paths array
   WATCH_PATHS=(
     "$CORE_ROOT/src"
-    "$JUPYTER_UI_ROOT/packages/lexical/src"
+    "$DOCS_ROOT/src"
     "$JUPYTER_UI_ROOT/packages/react/src"
   )
   if [ -n "$LEXICAL_LORO_ROOT" ]; then

@@ -94,8 +94,8 @@ async function getAllToolDefinitionsAsync(): Promise<ToolDefinition[]> {
     "notebookToolDefinitions",
   );
   const lexicalToolDefinitions = definitionsOf(
-    await import("@datalayer/jupyter-lexical/lib/tools/index.js"),
-    "@datalayer/jupyter-lexical/lib/tools/index.js",
+    await import("@datalayer/docs/lib/tools/index.js"),
+    "@datalayer/docs/lib/tools/index.js",
     "lexicalToolDefinitions",
   );
 
@@ -148,7 +148,7 @@ async function getAllToolDefinitionsAsync(): Promise<ToolDefinition[]> {
  * - 7 notebook tools from @datalayer/jupyter-react (excluding executeCode and insertCells):
  *   - insertCell, deleteCell, updateCell, readCell, readAllCells
  *   - runCell, runAllCells
- * - 9 lexical tools from @datalayer/jupyter-lexical (excluding executeCode):
+ * - 9 lexical tools from @datalayer/docs (excluding executeCode):
  *   - insertBlock, insertBlocks, updateBlock, deleteBlock, readBlock, readAllBlocks
  *   - runBlock, runAllBlocks, listAvailableBlocks
  *

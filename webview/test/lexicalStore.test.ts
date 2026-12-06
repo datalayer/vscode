@@ -6,7 +6,7 @@
 
 /// <reference types="vitest/globals" />
 
-vi.mock("@datalayer/jupyter-lexical", () => ({}));
+vi.mock("@datalayer/docs", () => ({}));
 
 import {
   type CollaborationConfig,
