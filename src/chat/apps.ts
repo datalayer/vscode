@@ -5,14 +5,16 @@
  */
 
 /**
- * *Datalayer: Try this application* (VSCODE VS-11): an Appspec (`loop.app/v1`)
- * or an `app.py` open in the editor is run on this machine with hot reload
- * — `loop apps run <file> --web --watch` — and its Preview (the page the
- * embed draws, the Studio's Try tab's) opens in a panel beside the editor;
- * saved, it reloads. *Validate* and *Ship* open the application's tabs in
- * the browser once the file is pushed (`loop apps push <file> --app <uid>`;
- * decision O-5: the browser does both). A file that is neither is refused
- * in a sentence.
+ * *Datalayer: Try this application* (VSCODE VS-11): an agent spec
+ * (`agent/v1`) or an `app.py` open in the editor is run on this machine with
+ * hot reload — `agent specs run <file> --web --watch` — and its Preview (the
+ * page the embed draws, the Studio's Try tab's) opens in a panel beside the
+ * editor; saved, it reloads. *Validate* and *Ship* open the agent's tabs in
+ * the Studio in the browser once the file is pushed
+ * (`agent specs push <file> --agent <uid>`; decision O-5: the browser does
+ * both). A file that is neither is refused in a sentence: a YAML declaring
+ * another schema (the retired `loop.app/v1` among them) is not an agent
+ * spec.
  *
  * Pure: no `vscode`, no child process. The command (`commands/apps.ts`)
  * does the I/O.
@@ -20,10 +22,12 @@
  * @module chat/apps
  */
 
-import { STUDIO_ORIGIN } from "./sessionVerbs";
-import { isAppspec } from "./startHere";
+import { AGENT_SCHEMA } from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
 
-/** Where `loop apps run --web` serves the page (`APP_PATH`). */
+import { STUDIO_ORIGIN } from "./sessionVerbs";
+import { isAgentSpec } from "./startHere";
+
+/** Where `agent specs run --web` serves the page (`APP_PATH`). */
 export const APP_PATH = "/app";
 
 /** The loopback address the preview is served on. */
@@ -31,11 +35,11 @@ export const PREVIEW_HOST = "127.0.0.1";
 
 /** What a file open in the editor is, for Try. */
 export type TryTarget =
-  | { kind: "appspec"; path: string; name: string }
+  | { kind: "agentspec"; path: string; name: string }
   | { kind: "python"; path: string; name: string };
 
 /**
- * What the file is: an Appspec, an `app.py`, or neither.
+ * What the file is: an agent spec, an `app.py`, or neither.
  *
  * @param path - The file's path.
  * @param content - Its text.
@@ -48,34 +52,34 @@ export function tryTargetOf(
 ): TryTarget | { refused: string } {
   const base = path.split(/[\\/]/).pop() ?? path;
   if (/\.ya?ml$/i.test(base)) {
-    if (!isAppspec(content)) {
+    if (!isAgentSpec(content)) {
       return {
-        refused: `${base} is not an application: an Appspec starts with \`schema: ${"loop.app/v1"}\`.`,
+        refused: `${base} is not an agent spec: an agent spec declares \`schema: ${AGENT_SCHEMA}\`.`,
       };
     }
     const named = content.match(/^\s*name:\s*["']?(.+?)["']?\s*$/m);
-    return { kind: "appspec", path, name: named?.[1]?.trim() || base };
+    return { kind: "agentspec", path, name: named?.[1]?.trim() || base };
   }
   if (/\.py$/i.test(base)) {
     return { kind: "python", path, name: base };
   }
   return {
-    refused: `${base} is neither an Appspec (a .yaml with \`schema: loop.app/v1\`) nor an app.py: open one to try it.`,
+    refused: `${base} is neither an agent spec (a .yaml with \`schema: ${AGENT_SCHEMA}\`) nor an app.py: open one to try it.`,
   };
 }
 
 /**
- * The arguments `loop` runs the file with: the page served on this machine,
+ * The arguments `agent` runs the file with: the page served on this machine,
  * reloaded when the file changes, no browser opened (the panel is the page).
  *
  * @param file - The file's path.
  * @param port - The port picked for it.
  *
- * @returns The arguments after `loop`.
+ * @returns The arguments after `agent`.
  */
 export function tryArguments(file: string, port: number): string[] {
   return [
-    "apps",
+    "specs",
     "run",
     file,
     "--web",
@@ -91,7 +95,7 @@ export function tryArguments(file: string, port: number): string[] {
 /**
  * The page's address on a port.
  *
- * @param port - The loopback port `loop apps run` picked.
+ * @param port - The loopback port picked for `agent specs run`.
  *
  * @returns `http://127.0.0.1:<port>/app`.
  */
@@ -100,7 +104,7 @@ export function previewUrlOf(port: number): string {
 }
 
 /**
- * The address `loop apps run --web` says it serves on, from its line
+ * The address `agent specs run --web` says it serves on, from its line
  * (*<name> is served on this machine at http://127.0.0.1:8000/app, …*).
  *
  * @param line - One line of the process's output.
@@ -113,7 +117,7 @@ export function servedAddressOf(line: string): string | null {
 }
 
 /**
- * The refusal `loop apps run` printed, when it did (*✗ …*).
+ * The refusal `agent specs run` printed, when it did (*✗ …*).
  *
  * @param line - One line of the process's output.
  *
@@ -125,31 +129,31 @@ export function refusalLineOf(line: string): string | null {
 }
 
 /**
- * The application's Validate or Ship tab in the Studio.
+ * The agent's Validate or Ship tab in the Studio.
  *
- * @param uid - The application's uid, once pushed.
+ * @param uid - The agent's uid, once pushed.
  * @param tab - `validate` or `ship`.
  *
  * @returns The Studio page's address.
  */
 export function studioTabUrl(uid: string, tab: "validate" | "ship"): string {
-  return `${STUDIO_ORIGIN}/studio/apps/${encodeURIComponent(uid)}?tab=${tab}`;
+  return `${STUDIO_ORIGIN}/studio/agents/${encodeURIComponent(uid)}?tab=${tab}`;
 }
 
 /**
- * The line that saves a file as an application, offered when the file has
- * no uid yet.
+ * The line that saves a file as an agent, offered when the file has no uid
+ * yet.
  *
  * @param file - The file's path.
  *
- * @returns `loop apps push <file> --app <uid>`.
+ * @returns `agent specs push <file> --agent <uid>`.
  */
 export function pushLine(file: string): string {
-  return `loop apps push ${file} --app <uid>`;
+  return `agent specs push ${file} --agent <uid>`;
 }
 
 /**
- * The sentence when the file is not known as an application yet.
+ * The sentence when the file is not known as an agent yet.
  *
  * @param file - The file's path.
  *
@@ -157,8 +161,8 @@ export function pushLine(file: string): string {
  */
 export function noUidSentence(file: string): string {
   return (
-    `This file is not saved as an application yet: save it from the Studio, or push it with ` +
-    `\`${pushLine(file)}\` in a terminal (the uid is the application's, from its Studio page), then give the uid here.`
+    `This file is not saved as an agent yet: save it from the Studio, or push it with ` +
+    `\`${pushLine(file)}\` in a terminal (the uid is the agent's, from its Studio page), then give the uid here.`
   );
 }
 

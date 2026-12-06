@@ -4,13 +4,16 @@
 // Datalayer since agent-runtimes 1.10.11, refused here) with the routes the
 // extension calls — the harness catalogue, the agent configured and listed
 // with its ULID, a session of it opened and listed under that ULID
-// (`/api/v1/agents/<AGENT_ULID>/sessions`) — and serves an application's page (`apps run
-// --web`), printing the lines the real command prints. Its approvals
+// (`/api/v1/agents/<AGENT_ULID>/sessions`) — and serves an agent's page (`specs run
+// --web`), printing the lines the real command prints. Like agent-runtimes, it
+// runs `agent/v1` specs only: configure refuses any other schema (the retired
+// `loop.app/v1` among them) with a 422, and `specs run` refuses such a file. Its approvals
 // websocket (`/api/v1/tool-approvals/ws`) raises one approval for each
 // session opened and takes the decision as the real one does
 // (`agent.snapshot` / `tool_approval_decision`, VS-07); a session is
 // described and its messages read by uid (VS-24). Nothing else; a request
 // it does not know is a 404.
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 
@@ -18,6 +21,10 @@ const VERSION = "1.13.31";
 // The ULID of the stub's one agent, `default`, under which its sessions are addressed.
 const AGENT_UID = "01J0STVB0000000000000000AA";
 const args = process.argv.slice(2);
+// The one spec schema agent-runtimes runs (agentspecs' `parse_agent`).
+const AGENT_SCHEMA = "agent/v1";
+const schemaRefusal = (schema) =>
+  `An agent spec declares \`schema: ${AGENT_SCHEMA}\`${schema ? `, not ${schema}` : ""}.`;
 
 const CATALOGUE = {
   harnesses: [
@@ -167,7 +174,13 @@ if (args[0] === "serve") {
       url.pathname === "/api/v1/agents/configure"
     ) {
       const asked = JSON.parse(await body(request));
-      if (!asked.agentspec || !asked.agentspec.id)
+      if (!asked.agentspec || asked.agentspec.schema !== AGENT_SCHEMA)
+        return json(422, {
+          detail: {
+            problems: [schemaRefusal(asked.agentspec?.schema ?? "")],
+          },
+        });
+      if (!asked.agentspec.id)
         return json(422, {
           detail: { problems: ["The agent spec names no id."] },
         });
@@ -305,12 +318,21 @@ if (args[0] === "serve") {
     `Uvicorn running on http://127.0.0.1:${port} (Press CTRL+C to quit)`,
   );
   process.on("SIGTERM", () => process.exit(0));
-} else if (args[0] === "apps" && args[1] === "run") {
+} else if (args[0] === "specs" && args[1] === "run") {
   const file = args[2];
   const web = args.includes("--web");
   if (!web) {
-    console.log("✗ The stub agent serves an application with --web only.");
+    console.log("✗ The stub agent serves an agent with --web only.");
     process.exit(1);
+  }
+  if (/\.ya?ml$/i.test(file)) {
+    const schema =
+      readFileSync(file, "utf8").match(/^\s*schema:\s*["']?([^"'\s]+)/m)?.[1] ??
+      "";
+    if (schema !== AGENT_SCHEMA) {
+      console.log(`✗ ${schemaRefusal(schema)}`);
+      process.exit(1);
+    }
   }
   const portIndex = args.indexOf("--port");
   const asked = portIndex >= 0 ? Number(args[portIndex + 1]) : 0;
@@ -335,7 +357,7 @@ if (args[0] === "serve") {
   process.on("SIGTERM", () => process.exit(0));
 } else {
   console.error(
-    `The stub agent knows --version, serve local: and apps run --web; not: ${args.join(" ")}`,
+    `The stub agent knows --version, serve local: and specs run --web; not: ${args.join(" ")}`,
   );
   process.exit(2);
 }

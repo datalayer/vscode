@@ -6,13 +6,13 @@
 
 /**
  * The Studio's journey from the editor (VSCODE VS-11): *Datalayer: Try this
- * application* runs the Appspec or `app.py` open in the editor on this
- * machine (`loop apps run <file> --web --watch`) and shows its Preview in a
- * panel beside the editor, reloaded when the file is saved; *Open its
- * Validate tab* and *Open its Ship tab* open the application's tabs in the
- * browser (decision O-5), the application's uid asked once per file and
- * kept in the workspace state. A file that is neither is refused in a
- * sentence; `loop` missing is refused with the install line.
+ * application* runs the agent spec (`agent/v1`) or `app.py` open in the
+ * editor on this machine (`agent specs run <file> --web --watch`) and shows
+ * its Preview in a panel beside the editor, reloaded when the file is saved;
+ * *Open its Validate tab* and *Open its Ship tab* open the agent's tabs in
+ * the Studio in the browser (decision O-5), the agent's uid asked once per
+ * file and kept in the workspace state. A file that is neither is refused
+ * in a sentence; `agent` missing is refused with the install line.
  *
  * @module commands/apps
  */
@@ -42,13 +42,13 @@ export const OPEN_VALIDATE_COMMAND = "datalayer.apps.openValidate";
 /** The command that opens the application's Ship tab in the browser. */
 export const OPEN_SHIP_COMMAND = "datalayer.apps.openShip";
 
-/** How long `loop apps run --web` may take to say where it serves. */
+/** How long `agent specs run --web` may take to say where it serves. */
 const SERVE_TIMEOUT_MS = 90_000;
 
 /**
  * The workspace-state key of a file's application uid.
  *
- * @param file - The Appspec's path.
+ * @param file - The agent spec's path.
  *
  * @returns The key, `datalayer.apps.uid:<file>`.
  */
@@ -67,7 +67,7 @@ interface Preview {
  * Registers the commands.
  *
  * @param context - The extension context.
- * @param localRuntimes - Where `loop` is (`detect`, VS-02).
+ * @param localRuntimes - Where `agent` is (`detect`, VS-02).
  */
 export function registerAppsCommands(
   context: vscode.ExtensionContext,
@@ -127,7 +127,7 @@ async function fileOf(
   const uri = resource ?? vscode.window.activeTextEditor?.document.uri;
   if (!uri || uri.scheme !== "file") {
     throw new Error(
-      "Open an Appspec (.yaml) or an app.py in the editor first: nothing is open to try.",
+      "Open an agent spec (.yaml) or an app.py in the editor first: nothing is open to try.",
     );
   }
   const document = await vscode.workspace.openTextDocument(uri);
@@ -135,9 +135,9 @@ async function fileOf(
 }
 
 /**
- * Runs the Appspec or `app.py` on this machine and shows its page beside the editor.
+ * Runs the agent spec or `app.py` on this machine and shows its page beside the editor.
  *
- * @param localRuntimes - The local runtimes, for `loop`'s path.
+ * @param localRuntimes - The local runtimes, for `agent`'s path.
  * @param resource - The file the command was run on, when it was.
  * @param previews - The preview panels open, by file.
  * @param output - The channel the command's lines go to.
@@ -248,9 +248,9 @@ async function tryHere(
 }
 
 /**
- * Opens the application's Validate or Ship tab in the browser.
+ * Opens the agent's Validate or Ship tab in the browser.
  *
- * @param context - The extension context, for the file's application uid.
+ * @param context - The extension context, for the file's agent uid.
  * @param tab - `validate` or `ship`.
  * @param resource - The file the command was run on, when it was.
  *
@@ -280,11 +280,11 @@ async function openTab(
     const relative = vscode.workspace.asRelativePath(file.path);
     const typed = await vscode.window.showInputBox({
       prompt: noUidSentence(relative),
-      placeHolder: "The application's uid, from its Studio page",
+      placeHolder: "The agent's uid, from its Studio page",
       validateInput: (value) =>
         isAppUid(value)
           ? undefined
-          : "An application's uid is 8 to 128 letters, digits, hyphens or underscores.",
+          : "An agent's uid is 8 to 128 letters, digits, hyphens or underscores.",
     });
     if (!typed) {
       return undefined;

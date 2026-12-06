@@ -10,6 +10,7 @@
  * what the chat is handed.
  */
 
+import { parseAgentspec } from "@datalayer/agent-runtimes/lib/agents/agents/agentspec";
 import { describe, expect, it } from "vitest";
 
 import { appHostOfSpec } from "../../chat/appChat";
@@ -17,10 +18,11 @@ import {
   agentIdOf,
   appPicks,
   blankHarnessApp,
+  codingAgentOf,
   configureRequestOf,
   harnessPicks,
   instructionsFilesOf,
-  isAppspec,
+  isAgentSpec,
   keptSaid,
   ownInstructionsFiles,
   runtimeRefusal,
@@ -136,12 +138,12 @@ describe("the picks", () => {
     );
   });
 
-  it("offers the blank harness application first, then the folder's own", () => {
+  it("offers the blank harness agent first, then the folder's own", () => {
     const picks = appPicks({ id: "claude-code", name: "Claude Code" }, "repo", [
       {
         path: "apps/desk.yaml",
         spec: {
-          schema: "loop.app/v1",
+          schema: "agent/v1",
           id: "desk",
           name: "Desk",
           description: "A desk.",
@@ -157,22 +159,34 @@ describe("the picks", () => {
     expect(picks[1]?.detail).toBe("A desk.");
   });
 
-  it("takes an Appspec by its schema line", () => {
-    expect(isAppspec("schema: loop.app/v1\nid: x\n")).toBe(true);
-    expect(isAppspec("# a comment\nschema: 'loop.app/v1'\n")).toBe(true);
-    expect(isAppspec("schema: loop.agent/v1\n")).toBe(false);
-    expect(isAppspec("")).toBe(false);
+  it("takes an agent spec by its schema line, and nothing else", () => {
+    expect(isAgentSpec("schema: agent/v1\nid: x\n")).toBe(true);
+    expect(isAgentSpec("# a comment\nschema: 'agent/v1'\n")).toBe(true);
+    // The retired Appspec schema is not an agent spec.
+    expect(isAgentSpec("schema: loop.app/v1\n")).toBe(false);
+    expect(isAgentSpec("schema: agent/v10\n")).toBe(false);
+    expect(isAgentSpec("schema: agentXv1\n")).toBe(false);
+    expect(isAgentSpec("")).toBe(false);
   });
 });
 
-describe("the blank harness application", () => {
+describe("the blank harness agent", () => {
   const app = blankHarnessApp({ id: "codex", name: "Codex" }, "repo");
 
-  it("is an Appspec on the harness's example agent, in the folder", () => {
-    expect(app.schema).toBe("loop.app/v1");
+  it("is an agent/v1 spec extending the harness's coding agent, in the folder", () => {
+    expect(app.schema).toBe("agent/v1");
     expect(app.id).toBe("vscode-codex");
-    expect(app.agent).toBe("example-harness-codex");
+    expect(app.extends).toBe("coding-agent-codex");
+    expect(codingAgentOf("claude-code")).toBe("coding-agent-claude-code");
     expect(app.name).toBe("Codex in repo");
+    expect(app.system_prompt_append).toContain("open folder only");
+    expect(app).not.toHaveProperty("agent");
+    expect(app).not.toHaveProperty("instructions");
+  });
+
+  it("reads as agent-runtimes reads an agent/v1 spec, without a problem", () => {
+    const { problems } = parseAgentspec(app);
+    expect(problems).toEqual([]);
   });
 
   it("does reading and editing, asks before deleting and running, passes the open file", () => {
@@ -183,8 +197,8 @@ describe("the blank harness application", () => {
     expect(behaviour).toEqual({
       read: "do_it",
       write: "do_it",
-      delete: "ask_me_first",
-      execute: "ask_me_first",
+      delete: "ask_first",
+      execute: "ask_first",
       host_context: "do_it",
     });
     const host = appHostOfSpec(app);
@@ -203,7 +217,7 @@ describe("the blank harness application", () => {
 
 describe("the requests", () => {
   it("configures the agent spec and names the agent made", () => {
-    const spec = { schema: "loop.app/v1", id: "x" };
+    const spec = { schema: "agent/v1", id: "x" };
     expect(configureRequestOf(spec)).toEqual({ agentspec: spec });
     expect(agentIdOf({ agent_id: "default" })).toBe("default");
     expect(agentIdOf({ id: "chat" })).toBe("chat");

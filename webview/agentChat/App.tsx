@@ -42,6 +42,7 @@ import {
   APP_CHAT_WORDS,
   type AppChatApproval,
   type AppChatChoice,
+  type AppChatServices,
   type EditorContext,
   noneTalkableSentence,
   pickedHandleOf,
@@ -226,8 +227,8 @@ export interface AppProps {
   deployments: AppChatChoice[] | null;
   /** Why the deployments could not be listed, if they could not. */
   deploymentsError: string | null;
-  /** The ai-agents and Spacer base URLs a deployment's chat asks. */
-  services: { aiAgentsUrl: string; spacerUrl: string } | null;
+  /** The ai-agents and Runtimes base URLs a deployment's chat asks. */
+  services: AppChatServices | null;
   /** The session the Sessions view asked to open, or null. */
   openRequest: OpenSessionRequest | null;
   /** The agent the Agents view asked to open (a click on it), or null. */
@@ -651,7 +652,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     }
   }, [localPending]);
   // The notebook and document tools of a runtime's agent: the frontend
-  // tools of its runs, a write asked in the banner first (no Appspec here).
+  // tools of its runs, a write asked in the banner first (no agent spec here).
   const runtimeDocumentTools = useDocumentTools(
     documentTools,
     callDocumentTool,

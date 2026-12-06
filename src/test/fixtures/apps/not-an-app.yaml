@@ -1,4 +1,4 @@
-# Not an application: a workflow file.
+# Not an agent spec: a workflow file.
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -122,9 +122,7 @@ suite("Start a coding agent here (VS-06)", function () {
       [
         (items) => items.find((item) => item.label === "Fake harness"),
         (items) =>
-          items.find(
-            (item) => item.description === "the blank harness application",
-          ),
+          items.find((item) => item.description === "the blank harness agent"),
       ],
       async () => {
         started = await vscode.commands.executeCommand<

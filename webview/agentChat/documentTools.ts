@@ -103,7 +103,7 @@ function answerOf(outcome: DocumentToolOutcome): Record<string, unknown> {
  * @param specs - The tools the extension host lists.
  * @param call - Runs one through the extension host.
  * @param agentId - The agent talked to, for the approval banner.
- * @param host - The application's Appspec (its rules); none for an agent
+ * @param host - The agent's spec (its rules); none for an agent
  *   of the person's own runtime.
  * @param onTarget - Told the editor a call runs on, before it runs.
  *

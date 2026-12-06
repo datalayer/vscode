@@ -21,7 +21,7 @@ const settings = vi.hoisted(() => ({
   },
   services: {
     aiAgentsUrl: "https://ai-agents.test",
-    spacerUrl: "https://spacer.test",
+    runtimesUrl: "https://runtimes.test",
   },
 }));
 

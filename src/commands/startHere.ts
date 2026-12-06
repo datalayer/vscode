@@ -10,9 +10,10 @@
  * From the command palette, the Sessions view's title or a folder's context
  * menu: the person picks a harness of the catalogue (the machine checked
  * first — binaries, the adapter, the credential, the terms — as
- * `services/localRuntime/harnessCheck.ts` says it) and an application (the
- * blank harness application, or one of the folder's own Appspecs); the
- * application is configured on the local runtime of the folder
+ * `services/localRuntime/harnessCheck.ts` says it) and an agent (the blank
+ * harness agent, extending the catalogue's `coding-agent-<harness>`, or one
+ * of the folder's own `agent/v1` specs); the agent is configured on the
+ * local runtime of the folder
  * (`LocalRuntimeService.ensureRunning`, VS-02) and a session opened on it,
  * then handed to the Datalayer Chat (`openSessionInChat`, VS-05). The
  * folder's own `CLAUDE.md` or `AGENTS.md` is kept and said in the first
@@ -41,7 +42,7 @@ import {
   configureRequestOf,
   harnessPicks,
   instructionsFilesOf,
-  isAppspec,
+  isAgentSpec,
   keptSaid,
   NO_HARNESS_SENTENCE,
   ownInstructionsFiles,
@@ -49,7 +50,7 @@ import {
   SET_CREDENTIAL_COMMAND,
   type StartedSession,
   startedSession,
-  type WorkspaceAppspec,
+  type WorkspaceAgentSpec,
 } from "../chat/startHere";
 import { credentialSourceSaid } from "../services/localRuntime/harnessCheck";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
@@ -118,26 +119,27 @@ async function folderOf(
 }
 
 /**
- * The folder's own Appspecs: every `.yaml`/`.yml` declaring the schema, outside node_modules.
+ * The folder's own agent specs: every `.yaml`/`.yml` declaring
+ * `schema: agent/v1`, outside node_modules.
  *
  * @param folder - The workspace folder searched.
  *
- * @returns The Appspecs found, by path.
+ * @returns The agent specs found, by path.
  */
-async function workspaceAppspecs(
+async function workspaceAgentSpecs(
   folder: vscode.WorkspaceFolder,
-): Promise<WorkspaceAppspec[]> {
+): Promise<WorkspaceAgentSpec[]> {
   const files = await vscode.workspace.findFiles(
     new vscode.RelativePattern(folder, "**/*.{yaml,yml}"),
     "**/{node_modules,.git,.venv,dist,out}/**",
     50,
   );
-  const found: WorkspaceAppspec[] = [];
+  const found: WorkspaceAgentSpec[] = [];
   for (const file of files) {
     const content = Buffer.from(
       await vscode.workspace.fs.readFile(file),
     ).toString("utf8");
-    if (!isAppspec(content)) {
+    if (!isAgentSpec(content)) {
       continue;
     }
     try {
@@ -245,7 +247,7 @@ async function startHere(
   };
   // The application: the blank one, or one of the folder's own.
   const appPick = await vscode.window.showQuickPick(
-    appPicks(harness, folder.name, await workspaceAppspecs(folder)),
+    appPicks(harness, folder.name, await workspaceAgentSpecs(folder)),
     {
       placeHolder: "Which application does it run as?",
       matchOnDescription: true,

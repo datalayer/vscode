@@ -157,6 +157,26 @@ suite("A session's surfaces in the editor (VS-07, VS-08, VS-09)", function () {
     stub?.child.kill("SIGTERM");
   });
 
+  test("the stub runtime runs agent/v1 specs only, as agent-runtimes does", async () => {
+    assert.ok(stub, "the stub runtime did not start");
+    const refused = await fetch(`${stub.url}/api/v1/agents/configure`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agentspec: {
+          schema: "loop.app/v1",
+          id: "old",
+          agent: "example-simple",
+        },
+      }),
+    });
+    assert.strictEqual(refused.status, 422);
+    const body = (await refused.json()) as { detail: { problems: string[] } };
+    assert.deepStrictEqual(body.detail.problems, [
+      "An agent spec declares `schema: agent/v1`, not loop.app/v1.",
+    ]);
+  });
+
   test("one terminal: written as the command streams, read-only, reused", async () => {
     const key = "s-terminal";
     const before = vscode.window.terminals.length;
