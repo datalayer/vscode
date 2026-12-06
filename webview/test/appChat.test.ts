@@ -21,6 +21,7 @@ import {
   behaviourOf,
   decideApprovalUrl,
   deploymentChoicesOf,
+  deploymentProtocol,
   deploymentsUrl,
   EDITOR_TEXT_LIMIT,
   editorContextOf,
@@ -142,6 +143,24 @@ describe("the addresses", () => {
     expect(
       agUiEndpoint({ url: "https://run1/agent-runtimes/p/", agentId: "a/b" }),
     ).toBe("https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/ag-ui/");
+    expect(
+      deploymentProtocol(
+        { url: "https://run1/agent-runtimes/p/", agentId: "a/b" },
+        "01J0AGENT000000000000000AA",
+      ),
+    ).toEqual({
+      type: "ag-ui",
+      endpoint:
+        "https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/ag-ui/",
+      agentId: "a/b",
+      configEndpoint: "https://run1/agent-runtimes/p/api/v1/configure",
+      enableConfigQuery: true,
+      uiSocket: "wss://run1/agent-runtimes/p/api/v1/agents/ui",
+      uiFiles: "https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/files",
+      agentSessions:
+        "https://run1/agent-runtimes/p/api/v1/agents/01J0AGENT000000000000000AA/sessions",
+      ownRoutesOnly: true,
+    });
     expect(pendingApprovalsUrl("https://run1", "agent-1")).toBe(
       "https://run1/api/ai-agents/v1/tool-approvals?agent_id=agent-1&status=pending",
     );

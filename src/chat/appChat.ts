@@ -10,7 +10,8 @@
  * The person signed in to Datalayer picks one of their deployments in the
  * Agent Chat sidebar and talks to it as its hosted page does: over the
  * runtime's session API, an AG-UI run on
- * `<runtime>/api/v1/agents/agents/<agent>/ag-ui/` whose thread is the session
+ * `<runtime>/api/v1/agents/agents/<agent>/ag-ui/` whose thread is the session,
+ * one of the agent's sessions under its ULID
  * (LOOP R-04, STUDIO R-02), on the deployment's always-on runtime
  * (`always_on_record.url`, `always_on_record.agent_id`, R-33), with the person's own token. Its
  * approvals (R-05) are the Tool Approvals of ai-agents, answered in the
@@ -30,6 +31,10 @@
  *
  * @module chat/appChat
  */
+
+import type { ProtocolConfig } from "@datalayer/agent-runtimes/lib/types/protocol";
+
+import { sessionProtocol } from "./openSession";
 
 /** A deployment of the person's that can be talked to now. */
 export interface AppChatHandle {
@@ -174,6 +179,31 @@ export function deploymentsUrl(aiAgentsUrl: string): string {
  */
 export function appItemUrl(spacerUrl: string, appUid: string): string {
   return `${base(spacerUrl)}/api/spacer/v1/lexicals/${encodeURIComponent(appUid)}`;
+}
+
+/**
+ * The chat's protocol on a deployment's always-on runtime: the agent's AG-UI
+ * route, each thread one of its sessions under its ULID (`agentSessions`),
+ * its ui channel and its files — and only those: the runtime serves the
+ * deployment and answers its agent's own routes alone (`ownRoutesOnly`).
+ * Nothing is signed here: the extension host signs what it lets through.
+ *
+ * @param handle - The deployment talked to.
+ * @param agentUid - Its agent's ULID, as the runtime lists it (`GET /api/v1/runtime-agents`).
+ *
+ * @returns The protocol configuration `<Chat protocol>` takes as given.
+ *
+ * @throws When `agentUid` is not a ULID.
+ */
+export function deploymentProtocol(
+  handle: Pick<AppChatHandle, "url" | "agentId">,
+  agentUid: string,
+): ProtocolConfig {
+  return {
+    ...sessionProtocol(handle.url, handle.agentId, agentUid),
+    endpoint: agUiEndpoint(handle),
+    ownRoutesOnly: true,
+  };
 }
 
 /**

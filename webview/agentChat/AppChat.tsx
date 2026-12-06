@@ -41,11 +41,11 @@ import React, {
   useState,
 } from "react";
 
+import { useAgentUid } from "@datalayer/agent-runtimes/lib/agents/runtimeAgent";
 import Chat from "@datalayer/agent-runtimes/lib/chat/Chat";
 import { actionOf } from "@datalayer/agent-runtimes/lib/portable/approvalCard";
 
 import {
-  agUiEndpoint,
   APP_CHAT_WORDS,
   appHostOf,
   appItemUrl,
@@ -54,6 +54,7 @@ import {
   type AppHost,
   approvalUrl,
   decideApprovalUrl,
+  deploymentProtocol,
   editorContextRefusal,
   type EditorContext,
   hostContextTool,
@@ -158,6 +159,18 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     openUid,
   } = props;
   const [host, setHost] = useState<AppHost | null>(null);
+  // Its agent's ULID, under which its sessions are addressed: asked of the runtime.
+  const agentUidFound = useAgentUid({
+    url: handle.url,
+    agentId: handle.agentId,
+  });
+  const protocol = useMemo(
+    () =>
+      agentUidFound && "agentUid" in agentUidFound
+        ? deploymentProtocol(handle, agentUidFound.agentUid)
+        : null,
+    [agentUidFound, handle],
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const [approvals, setApprovals] = useState<AppChatApproval[]>([]);
   const [lines, setLines] = useState<string[]>([]);
@@ -442,16 +455,19 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     return [...(tool ? [tool] : []), ...editorTools.frontendTools];
   }, [host, handle, readEditor, user, editorTools.frontendTools]);
 
-  if (problem) {
+  const failed =
+    problem ??
+    (agentUidFound && "error" in agentUidFound ? agentUidFound.error : null);
+  if (failed) {
     return (
       <div style={containerStyle}>
         <p style={{ ...messageStyle, color: "var(--vscode-errorForeground)" }}>
-          {problem}
+          {failed}
         </p>
       </div>
     );
   }
-  if (!host || (signed && !signedReady && !signedRefused)) {
+  if (!host || !protocol || (signed && !signedReady && !signedRefused)) {
     return (
       <div style={containerStyle}>
         <p style={messageStyle}>{APP_CHAT_WORDS.reading}</p>
@@ -473,7 +489,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
       </p>
       <div style={{ flex: 1, overflow: "hidden" }}>
         <Chat
-          protocol="ag-ui"
+          protocol={protocol}
           // The session opened from the Sessions view (VS-24), read from
           // the always-on runtime by uid; the thread's menu beside the header.
           thread={
@@ -483,8 +499,6 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
           }
           sessionActions={{}}
           baseUrl={handle.url}
-          endpoint={agUiEndpoint(handle)}
-          configEndpoint={`${handle.url}/api/v1/configure`}
           agentId={handle.agentId}
           // The editor's theme (the view wraps the chat in it), never the
           // chat's own (Matrix).
