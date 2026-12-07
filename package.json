@@ -1405,24 +1405,24 @@
           "type": "object",
           "properties": {
             "kernelId": {
-              "description": "REQUIRED: Kernel identifier or alias. Common aliases for natural language: 'pyodide' (when user says 'pyodide', 'browser python', 'connect to pyodide'), 'new' (when user says 'new runtime', 'create runtime', 'connect to new'), 'active' (when user says 'active runtime', 'current runtime'), 'local' (when user says 'local kernel', 'ipykernel', 'local ipykernel'). Can also be a specific kernel ID like 'python-env-/path/to/env' or 'runtime-abc123'.",
-              "type": "string"
+              "type": "string",
+              "description": "REQUIRED: Kernel identifier or alias. Common aliases for natural language: 'pyodide' (when user says 'pyodide', 'browser python', 'connect to pyodide'), 'new' (when user says 'new runtime', 'create runtime', 'connect to new'), 'active' (when user says 'active runtime', 'current runtime'), 'local' (when user says 'local kernel', 'ipykernel', 'local ipykernel'). Can also be a specific kernel ID like 'python-env-/path/to/env' or 'runtime-abc123'."
             },
             "autoStart": {
-              "description": "Automatically start the kernel if it's not running (default: true)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Automatically start the kernel if it's not running (default: true)"
             },
             "environmentType": {
-              "description": "Environment type for new runtime creation (overrides VS Code setting)",
               "type": "string",
               "enum": [
                 "CPU",
                 "GPU"
-              ]
+              ],
+              "description": "Environment type for new runtime creation (overrides VS Code setting)"
             },
             "durationMinutes": {
-              "description": "Runtime duration in minutes for new runtime creation (overrides VS Code setting)",
-              "type": "number"
+              "type": "number",
+              "description": "Runtime duration in minutes for new runtime creation (overrides VS Code setting)"
             }
           },
           "required": [
@@ -1474,21 +1474,21 @@
           "type": "object",
           "properties": {
             "type": {
-              "description": "Cell type: 'code', 'markdown', or 'raw'",
               "type": "string",
               "enum": [
                 "code",
                 "markdown",
                 "raw"
-              ]
+              ],
+              "description": "Cell type: 'code', 'markdown', or 'raw'"
             },
             "source": {
-              "description": "Cell source content",
-              "type": "string"
+              "type": "string",
+              "description": "Cell source content"
             },
             "index": {
-              "description": "Insert position (0-based index). If omitted, cell is inserted at the end.",
-              "type": "number"
+              "type": "number",
+              "description": "Insert position (0-based index). If omitted, cell is inserted at the end."
             }
           },
           "required": [
@@ -1513,11 +1513,11 @@
           "type": "object",
           "properties": {
             "indices": {
-              "description": "Array of cell indices (0-based) to delete. Cells will be deleted in reverse order (highest index first) to prevent index shifting.",
               "type": "array",
               "items": {
                 "type": "number"
-              }
+              },
+              "description": "Array of cell indices (0-based) to delete. Cells will be deleted in reverse order (highest index first) to prevent index shifting."
             }
           },
           "required": [
@@ -1541,12 +1541,12 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index (0-based)",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index (0-based)"
             },
             "source": {
-              "description": "New cell source content",
-              "type": "string"
+              "type": "string",
+              "description": "New cell source content"
             }
           },
           "required": [
@@ -1571,12 +1571,12 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index (0-based)",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index (0-based)"
             },
             "includeOutputs": {
-              "description": "Whether to include cell outputs in the response (default: true)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to include cell outputs in the response (default: true)"
             }
           },
           "required": [
@@ -1628,20 +1628,20 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index to execute (0-based). If omitted, executes the currently active cell.",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index to execute (0-based). If omitted, executes the currently active cell."
             },
             "timeoutSeconds": {
-              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior).",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior)."
             },
             "stream": {
-              "description": "Enable streaming progress updates (default: false)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Enable streaming progress updates (default: false)"
             },
             "progressInterval": {
-              "description": "Progress update interval in seconds when stream=true (default: 5)",
-              "type": "number"
+              "type": "number",
+              "description": "Progress update interval in seconds when stream=true (default: 5)"
             }
           },
           "required": []
@@ -1665,12 +1665,12 @@
           "type": "object",
           "properties": {
             "code": {
-              "description": "Code to execute (supports magic commands with %, shell commands with !)",
-              "type": "string"
+              "type": "string",
+              "description": "Code to execute (supports magic commands with %, shell commands with !)"
             },
             "timeout": {
-              "description": "Execution timeout in seconds (default: 30, maximum: 60)",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds (default: 30, maximum: 60)"
             }
           },
           "required": [
@@ -1694,20 +1694,20 @@
           "type": "object",
           "properties": {
             "afterId": {
-              "description": "Position to insert block: 'TOP' for beginning, 'BOTTOM' for end, or a specific block ID",
-              "type": "string"
+              "type": "string",
+              "description": "Position to insert block: 'TOP' for beginning, 'BOTTOM' for end, or a specific block ID"
             },
             "type": {
-              "description": "Block type (e.g., 'paragraph', 'heading', 'code', 'jupyter-cell', 'table', 'collapsible', 'list-item')",
-              "type": "string"
+              "type": "string",
+              "description": "Block type (e.g., 'paragraph', 'heading', 'code', 'jupyter-cell', 'table', 'collapsible', 'list-item')"
             },
             "source": {
-              "description": "Block source content",
-              "type": "string"
+              "type": "string",
+              "description": "Block source content"
             },
             "metadata": {
-              "description": "Optional block metadata (aligned with Jupyter format). CRITICAL: To insert blocks INSIDE a collapsible, set metadata.collapsible to the RETURNED BLOCK ID from inserting the collapsible container (a specific ID like \"6\", NOT position markers like \"TOP\" or \"BOTTOM\"). Example: {collapsible: \"6\"} inserts block inside collapsible with ID \"6\". Position markers (TOP/BOTTOM) are ONLY for the afterId parameter, never for metadata.collapsible.",
-              "type": "object"
+              "type": "object",
+              "description": "Optional block metadata (aligned with Jupyter format). CRITICAL: To insert blocks INSIDE a collapsible, set metadata.collapsible to the RETURNED BLOCK ID from inserting the collapsible container (a specific ID like \"6\", NOT position markers like \"TOP\" or \"BOTTOM\"). Example: {collapsible: \"6\"} inserts block inside collapsible with ID \"6\". Position markers (TOP/BOTTOM) are ONLY for the afterId parameter, never for metadata.collapsible."
             }
           },
           "required": [
@@ -1734,20 +1734,20 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Block ID to update",
-              "type": "string"
+              "type": "string",
+              "description": "Block ID to update"
             },
             "type": {
-              "description": "New block type (e.g., 'paragraph', 'heading', 'code', 'list-item')",
-              "type": "string"
+              "type": "string",
+              "description": "New block type (e.g., 'paragraph', 'heading', 'code', 'list-item')"
             },
             "source": {
-              "description": "New block source content",
-              "type": "string"
+              "type": "string",
+              "description": "New block source content"
             },
             "metadata": {
-              "description": "New block metadata (aligned with Jupyter format)",
-              "type": "object"
+              "type": "object",
+              "description": "New block metadata (aligned with Jupyter format)"
             }
           },
           "required": [
@@ -1771,11 +1771,11 @@
           "type": "object",
           "properties": {
             "ids": {
-              "description": "Array of block IDs to delete",
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "Array of block IDs to delete"
             }
           },
           "required": [
@@ -1799,8 +1799,8 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Block ID to read",
-              "type": "string"
+              "type": "string",
+              "description": "Block ID to read"
             }
           },
           "required": [
@@ -1851,20 +1851,20 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Executable block ID to run",
-              "type": "string"
+              "type": "string",
+              "description": "Executable block ID to run"
             },
             "timeoutSeconds": {
-              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior).",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior)."
             },
             "stream": {
-              "description": "Enable streaming progress updates (default: false)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Enable streaming progress updates (default: false)"
             },
             "progressInterval": {
-              "description": "Progress update interval in seconds when stream=true (default: 5)",
-              "type": "number"
+              "type": "number",
+              "description": "Progress update interval in seconds when stream=true (default: 5)"
             }
           },
           "required": [
@@ -1908,8 +1908,8 @@
           "type": "object",
           "properties": {
             "type": {
-              "description": "Block type to filter (e.g., \"youtube\", \"table\", \"paragraph\") or \"all\" to return all available blocks. Default: \"all\".",
-              "type": "string"
+              "type": "string",
+              "description": "Block type to filter (e.g., \"youtube\", \"table\", \"paragraph\") or \"all\" to return all available blocks. Default: \"all\"."
             }
           },
           "required": []
@@ -1932,20 +1932,20 @@
           "type": "object",
           "properties": {
             "code": {
-              "description": "Code to execute in the kernel",
-              "type": "string"
+              "type": "string",
+              "description": "Code to execute in the kernel"
             },
             "storeHistory": {
-              "description": "Whether to store execution in kernel history",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to store execution in kernel history"
             },
             "silent": {
-              "description": "Whether to suppress output",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to suppress output"
             },
             "stopOnError": {
-              "description": "Whether to stop execution on error",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to stop execution on error"
             }
           },
           "required": [
