@@ -29,6 +29,8 @@ export class Reading<T> implements vscode.Disposable {
 
   private held: { value: T; said: string } | undefined;
   private reading: Promise<T> | undefined;
+  /** Counts the resets: a read asked before one is not held. */
+  private generation = 0;
 
   /**
    * @param readNow - Reads the product now.
@@ -50,21 +52,57 @@ export class Reading<T> implements vscode.Disposable {
    * @returns What was read.
    */
   read(): Promise<T> {
-    this.reading ??= this.readNow()
+    if (this.reading) {
+      return this.reading;
+    }
+    const generation = this.generation;
+    const reading: Promise<T> = this.readNow()
       .then((value) => {
-        const said = JSON.stringify(value);
-        const differs = said !== this.held?.said;
-        this.held = { value, said };
-        this.wasRead.fire(value);
-        if (differs) {
-          this.changed.fire(value);
+        if (generation !== this.generation) {
+          // Asked before a reset: an answer of what was, never held or shown.
+          return this.current();
         }
+        this.hold(value);
         return value;
       })
       .finally(() => {
-        this.reading = undefined;
+        if (this.reading === reading) {
+          this.reading = undefined;
+        }
       });
-    return this.reading;
+    this.reading = reading;
+    return reading;
+  }
+
+  /**
+   * Forgets what was read, at once. A read under way is let go: its answer
+   * is of what was (the person signed in before), and is never held.
+   *
+   * @param value - What is known at once, when something is; else the next read says.
+   */
+  reset(value?: T): void {
+    this.generation += 1;
+    this.reading = undefined;
+    if (value === undefined) {
+      this.held = undefined;
+      return;
+    }
+    this.hold(value);
+  }
+
+  /**
+   * Holds a value as the last read, and says so.
+   *
+   * @param value - What was read.
+   */
+  private hold(value: T): void {
+    const said = JSON.stringify(value);
+    const differs = said !== this.held?.said;
+    this.held = { value, said };
+    this.wasRead.fire(value);
+    if (differs) {
+      this.changed.fire(value);
+    }
   }
 
   /**

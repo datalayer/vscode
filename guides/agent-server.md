@@ -7,9 +7,10 @@ In VS Code you check its configuration, start it on your machine, see what it se
 ## Install it once
 
 ```bash
-uv tool install 'agent-runtimes[shield]'
-pip install datalayer_agent_server
+uv tool install 'agent-runtimes[shield]' --with datalayer_agent_server
 ```
+
+`--with` installs the Agent Server in `agent`'s own environment: installed anywhere else, `agent server` is not found. With Agent Ready's engine too, name both: `--with datalayer_agent_ready --with datalayer_agent_server`.
 
 ## `agent-server.yaml`
 

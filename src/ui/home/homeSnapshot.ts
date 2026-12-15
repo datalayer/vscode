@@ -132,11 +132,52 @@ export interface SnapshotOptions {
   maxItems: number;
 }
 
-/** Four levels: Agent Studio's group → place → agent → session, Agent Ready's site → checks → layer → check. */
+/**
+ * Five levels: Agent Ready's place → site → checks → layer → check (signed
+ * in, each place is a row above its sites); Agent Studio's group → place →
+ * agent → session fits in four.
+ */
 export const DEFAULT_SNAPSHOT_OPTIONS: SnapshotOptions = {
-  depth: 4,
+  depth: 5,
   maxItems: 100,
 };
+
+/** A section as its refresh is asked. */
+export interface SectionRefresh {
+  /** The sidebar view's id. */
+  id: string;
+  /** What its refresh does; awaited when it answers a promise. */
+  refresh: () => unknown;
+}
+
+/**
+ * A section's refresh, asked by the page: the section's own refresh is run
+ * and waited for, then the section is drawn again whether or not what it
+ * shows changed (the page waits for it), and when the refresh failed too.
+ *
+ * @param sections - The page's sections.
+ * @param id - The section the page named.
+ * @param redraw - Reads the section again and answers the page.
+ *
+ * @returns Whether the page named a section.
+ */
+export async function refreshSection(
+  sections: readonly SectionRefresh[],
+  id: string,
+  redraw: (id: string) => void,
+): Promise<boolean> {
+  const section = sections.find((candidate) => candidate.id === id);
+  if (!section) {
+    return false;
+  }
+  try {
+    await section.refresh();
+  } catch {
+    // What failed is said where the refresh runs; the page is still answered.
+  }
+  redraw(section.id);
+  return true;
+}
 
 /** A command with its own arguments, kept on the host by node key. */
 export interface KeptCommand {

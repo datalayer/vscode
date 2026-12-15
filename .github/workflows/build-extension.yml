@@ -211,6 +211,12 @@ jobs:
           name: ${{ needs.build-and-test.outputs.artifact-name }}
           path: ./artifacts
 
+      # The smoke tests extract the VSIX with unzip, which the
+      # windows-2025-vs2026 image no longer carries in Git Bash.
+      - name: Install unzip (Windows only)
+        if: runner.os == 'Windows'
+        run: choco install unzip -y --no-progress
+
       - name: Run smoke tests
         run: bash .github/scripts/run-smoke-tests.sh ./artifacts/*.vsix
         shell: bash

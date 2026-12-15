@@ -190,7 +190,9 @@ export function registerAllCommands(
         title: "Agent Ready",
         icon: "dashboard",
         provider: services.agentReadyTreeProvider,
-        refresh: () => void services.agentReadyReports.read(),
+        // The view's own refresh: the workspace's reports and Datalayer.
+        refresh: () =>
+          vscode.commands.executeCommand("datalayer.agentReady.refresh"),
       },
       {
         id: PRODUCT_VIEWS.studio,
@@ -208,7 +210,9 @@ export function registerAllCommands(
         title: "Agent Server",
         icon: "server",
         provider: services.agentServerTreeProvider,
-        refresh: () => void services.agentServerReading.read(),
+        // The view's own refresh: this machine and Datalayer, slow parts included.
+        refresh: () =>
+          vscode.commands.executeCommand("datalayer.agentServer.refresh"),
       },
       {
         id: "datalayerOutline",

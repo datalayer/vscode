@@ -52,8 +52,12 @@ export type Part<T> = { value: T } | { problem: string };
 export interface HostedServer {
   /** The calls held for a person, still waiting, the newest first. */
   approvals: Part<ShieldHold[]>;
+  /** More calls wait than were read: the list stops at those read. */
+  approvalsMore?: boolean;
   /** Every tool the person reaches, with what the Shield makes of it. */
   tools: Part<ShieldTool[]>;
+  /** Why the tools of the connected sources are not among them, when they could not be read. */
+  sourcesProblem?: string;
   /** What reached their published agents over the last days. */
   traffic: Part<ServerTraffic>;
   /** Their websites, each with its proof. */
@@ -130,7 +134,8 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
   if (hosted.state === "problem") {
     return [noteNode("server:hosted:problem", hosted.problem, true)];
   }
-  const { approvals, tools, traffic, sites } = hosted.value;
+  const { approvals, approvalsMore, tools, sourcesProblem, traffic, sites } =
+    hosted.value;
   const waiting = hostedWaiting(hosted);
   const asked =
     "value" in tools
@@ -143,14 +148,14 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
       description:
         "value" in approvals
           ? waiting.length
-            ? `${waiting.length} waiting for you`
+            ? `${waiting.length}${approvalsMore ? " or more" : ""} waiting for you`
             : "none waiting"
           : "not read",
       icon: waiting.length ? "bell-dot" : "bell",
       color: waiting.length ? "list.warningForeground" : undefined,
       expanded: true,
-      children: partNodes("server:hosted:approvals:problem", approvals, () =>
-        waiting.map((hold) => ({
+      children: partNodes("server:hosted:approvals:problem", approvals, () => [
+        ...waiting.map((hold) => ({
           id: `server:hosted:approval:${hold.id}`,
           label: holdSaid(hold),
           description: [
@@ -171,7 +176,16 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
           context: "server-approval-pending",
           target: { holdId: hold.id, call: holdSaid(hold) },
         })),
-      ),
+        ...(approvalsMore
+          ? [
+              noteNode(
+                "server:hosted:approvals:more",
+                `More calls wait than the ${waiting.length} listed: settle these, then refresh.`,
+                true,
+              ),
+            ]
+          : []),
+      ]),
     },
     {
       id: "server:hosted:actions",
@@ -183,9 +197,18 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
       tooltip:
         "Each tool your agents reach on Datalayer, with the decision the Shield gives it.",
       icon: "symbol-method",
-      children: partNodes("server:hosted:actions:problem", tools, (items) =>
+      children: partNodes("server:hosted:actions:problem", tools, (items) => [
+        ...(sourcesProblem
+          ? [
+              noteNode(
+                "server:hosted:actions:sources",
+                `The tools of your connected sources were not read: ${sourcesProblem}`,
+                true,
+              ),
+            ]
+          : []),
         // What asks or refuses first: it is what a person comes to check.
-        [...items]
+        ...[...items]
           .sort(
             (a, b) =>
               Number(a.decision.decision === "allow") -
@@ -215,7 +238,7 @@ export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
             ...VERDICT_ICONS[tool.decision.decision],
             context: "server-action",
           })),
-      ),
+      ]),
     },
     {
       id: "server:hosted:traffic",

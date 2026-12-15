@@ -32,7 +32,8 @@ import { noteNode, type ProductNode } from "./productNode";
 /** The configuration file's name. */
 export const SERVER_CONFIG_FILE = "agent-server.yaml";
 /** How the Agent Server is installed beside `agent`. */
-export const SERVER_INSTALL_LINE = "pip install datalayer_agent_server";
+export const SERVER_INSTALL_LINE =
+  "uv tool install 'agent-runtimes[shield]' --with datalayer_agent_server";
 /** The sentence when `agent` has no `server` command. */
 export const SERVER_MISSING_SENTENCE = `Agent Server is not installed beside agent: install it with \`${SERVER_INSTALL_LINE}\`, then try again.`;
 

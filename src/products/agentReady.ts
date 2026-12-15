@@ -32,7 +32,8 @@ export const READY_REPORTS_DIR = "agent-ready-reports";
 /** The folder the engine drafts the missing files under. */
 export const READY_FILES_DIR = "agent-ready-files";
 /** How the engine is installed beside `agent`. */
-export const READY_INSTALL_LINE = "pip install datalayer_agent_ready";
+export const READY_INSTALL_LINE =
+  "uv tool install 'agent-runtimes[shield]' --with datalayer_agent_ready";
 
 /** The four layers of an audit, as the engine names them. */
 export type ReadyLayerId =
@@ -626,6 +627,47 @@ export function workspaceAudit(
     );
   }
   return audits.length === 1 ? audits[0] : undefined;
+}
+
+/**
+ * A path as it is compared: forward slashes, no slash at its end.
+ *
+ * @param fsPath - A folder's path, as the editor gives it.
+ *
+ * @returns The path, comparable.
+ */
+function comparable(fsPath: string): string {
+  return fsPath.replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+/**
+ * The audit whose failed checks are said on the files of one workspace
+ * folder: picked among the reports written in that folder only
+ * (`<folder>/agent-ready-reports/<domain>`), with that folder's own
+ * setting. A report of another folder of the workspace is another site's:
+ * it neither says its checks here nor hides this folder's.
+ *
+ * @param sites - Every report read in the workspace.
+ * @param root - The workspace folder's path.
+ * @param settingUrl - `datalayer.agentReady.url`, as that folder reads it.
+ *
+ * @returns The audit, or nothing when the folder holds none that is its site's.
+ */
+export function folderAudit(
+  sites: readonly ReadySite[],
+  root: string,
+  settingUrl: string,
+): ReadyAudit | undefined {
+  const reports = `${comparable(root)}/${READY_REPORTS_DIR}/`;
+  const audits = sites.flatMap((site) => {
+    const folder = comparable(site.folder);
+    return "audit" in site &&
+      folder.startsWith(reports) &&
+      !folder.slice(reports.length).includes("/")
+      ? [site.audit]
+      : [];
+  });
+  return workspaceAudit(audits, settingUrl);
 }
 
 /**

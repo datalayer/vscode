@@ -386,6 +386,32 @@ describe("Agent Server on Datalayer", () => {
     expect(rows[0]?.children).toHaveLength(1);
   });
 
+  it("says so when more calls wait than were read", () => {
+    const [approvals] = hostedServerNodes(server({ approvalsMore: true }));
+    expect(approvals?.description).toBe("1 or more waiting for you");
+    expect(approvals?.children?.at(-1)).toMatchObject({
+      id: "server:hosted:approvals:more",
+      context: "note-problem",
+    });
+    const [whole] = hostedServerNodes(server());
+    expect(whole?.description).toBe("1 waiting for you");
+    expect(whole?.children).toHaveLength(1);
+  });
+
+  it("says why the connected sources' tools are not among the actions, and lists the others", () => {
+    const actions = hostedServerNodes(
+      server({ sourcesProblem: "The source did not answer." }),
+    )[1];
+    expect(actions?.children?.[0]).toMatchObject({
+      id: "server:hosted:actions:sources",
+      label:
+        "The tools of your connected sources were not read: The source did not answer.",
+      context: "note-problem",
+    });
+    expect(actions?.children).toHaveLength(3);
+    expect(hostedServerNodes(server())[1]?.children).toHaveLength(2);
+  });
+
   it("counts the calls waiting there, none when signed out or not read", () => {
     expect(hostedWaiting(server())).toHaveLength(1);
     expect(

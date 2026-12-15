@@ -35,7 +35,15 @@ interface Asked {
 }
 
 const asked: Asked[] = [];
-let answers: Record<string, { status: number; body: unknown }> = {};
+interface Answer {
+  status: number;
+  body: unknown;
+}
+let answers: Record<string, Answer | ((url: string) => Answer)> = {};
+
+/** The value of a query parameter of an asked address. */
+const queryOf = (url: string, name: string): string | null =>
+  new URL(url).searchParams.get(name);
 
 const READY = "https://datalayer.example/api/ai-agents/v1/ready";
 const SERVER = "https://datalayer.example/api/ai-agents/v1/server";
@@ -76,10 +84,11 @@ beforeEach(() => {
         authorization: init.headers.Authorization ?? "",
         body: init.body ? JSON.parse(String(init.body)) : undefined,
       });
-      const answer = answers[url.split("?")[0] ?? ""] ?? {
+      const found = answers[url.split("?")[0] ?? ""] ?? {
         status: 404,
         body: { detail: "No such route." },
       };
+      const answer = typeof found === "function" ? found(url) : found;
       return {
         ok: answer.status >= 200 && answer.status < 300,
         status: answer.status,
@@ -174,6 +183,103 @@ describe("Agent Server on Datalayer, asked", () => {
     reader.forget();
     await reader.read();
     expect(asked).toHaveLength(4);
+  });
+
+  it("follows the cursors of the waiting calls to the last page", async () => {
+    answers[`${SERVER}/approvals`] = (url) => {
+      const cursor = queryOf(url, "cursor");
+      return {
+        status: 200,
+        body:
+          cursor === null
+            ? { items: [{ id: "h1" }, { id: "h2" }], next_cursor: "c1" }
+            : cursor === "c1"
+              ? { items: [{ id: "h3" }], next_cursor: "c2" }
+              : { items: [{ id: "h4" }], next_cursor: null },
+      };
+    };
+    const read = await new HostedServerReader(signedIn).read();
+    expect(read).toMatchObject({
+      state: "read",
+      value: {
+        approvals: {
+          value: [{ id: "h1" }, { id: "h2" }, { id: "h3" }, { id: "h4" }],
+        },
+      },
+    });
+    expect(read.state === "read" && read.value.approvalsMore).toBeFalsy();
+    expect(
+      asked
+        .filter((one) => one.url.startsWith(`${SERVER}/approvals`))
+        .map((one) => [queryOf(one.url, "status"), queryOf(one.url, "cursor")]),
+    ).toEqual([
+      ["pending", null],
+      ["pending", "c1"],
+      ["pending", "c2"],
+    ]);
+  });
+
+  it("stops at a thousand waiting calls, and says more wait", async () => {
+    let pages = 0;
+    answers[`${SERVER}/approvals`] = () => {
+      pages += 1;
+      return {
+        status: 200,
+        body: {
+          items: Array.from({ length: 50 }, (_, index) => ({
+            id: `h${pages}-${index}`,
+          })),
+          next_cursor: `c${pages}`,
+        },
+      };
+    };
+    const read = await new HostedServerReader(signedIn).read();
+    expect(pages).toBe(20);
+    expect(
+      read.state === "read" &&
+        "value" in read.value.approvals &&
+        read.value.approvals.value.length,
+    ).toBe(1000);
+    expect(read.state === "read" && read.value.approvalsMore).toBe(true);
+  });
+
+  it("asks every tool, those of the connected sources included, and says why when they could not be read", async () => {
+    answers[`${SERVER}/tools`] = {
+      status: 200,
+      body: {
+        items: [{ name: "search", server: "source-1" }],
+        changeable: null,
+        approvalSubject: "",
+        sourcesError: "One source did not answer.",
+        evaluatedAt: "",
+      },
+    };
+    const read = await new HostedServerReader(signedIn).read();
+    const tools = asked.find((one) => one.url.startsWith(`${SERVER}/tools`));
+    expect(queryOf(tools?.url ?? "", "sources")).toBeNull();
+    expect(read).toMatchObject({
+      state: "read",
+      value: {
+        tools: { value: [{ name: "search", server: "source-1" }] },
+        sourcesProblem: "One source did not answer.",
+      },
+    });
+  });
+
+  it("holds no slow part asked before it was told to forget: the next read asks again", async () => {
+    const reader = new HostedServerReader(signedIn);
+    // The sign-in changes while the first read is under way.
+    const first = reader.read();
+    reader.forget();
+    await first;
+    asked.length = 0;
+    await reader.read();
+    expect(asked.map((one) => one.url.split("?")[0]).sort()).toEqual([
+      `${SERVER}/approvals`,
+      `${SERVER}/sites`,
+      `${SERVER}/tools`,
+      `${SERVER}/traffic`,
+    ]);
   });
 
   it("settles a held call only when asked to, allow for a grant and deny for a refusal", async () => {

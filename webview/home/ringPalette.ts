@@ -65,10 +65,14 @@ export function ringModeOf(
 }
 
 /** The parts of a palette the editor's own colours replace. */
-interface Grounds {
+export interface Grounds {
+  /** The page's background. */
   bg: string;
+  /** The background of a panel on the page. */
   bgPanel: string;
+  /** The text read first. */
   textLight: string;
+  /** The text read second. */
   textMuted: string;
 }
 

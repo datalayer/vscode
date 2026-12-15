@@ -4,7 +4,21 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-15
+
+### Fixed
+
+- **Signing out or in forgets what Datalayer answered for the person before, at once**: the Agent Ready and Agent Server views, the badge, the status bar and Home no longer show websites, audits or waiting calls of the account that was signed in, and an answer still on its way when the sign-in changes is never shown or kept
+- **In a workspace of several folders, Agent Ready's failed checks are said on the right files**: each folder has its own site (that folder's `datalayer.agentReady.url`, else the only website audited in it) and its checks are said on that folder's files only; a second folder's report no longer hides them
+- **Refresh on Home's Agent Ready and Agent Server tabs reads Datalayer too**, as the views' own refresh does, and the tab is drawn again when nothing changed, so its refresh always ends
+- **Every call waiting on Datalayer is counted and listed**, past the first 50; beyond a thousand, the view says more wait than are listed
+- **Agent Server's Actions on Datalayer include the tools of your connected sources**, with what each is allowed, asked or refused; when the sources cannot be read, the view says why
+- **Home shows Agent Ready's checks while signed in**: a layer opens on its checks under _This workspace_
+- **The install line of Agent Ready's engine and of the Agent Server puts them beside `agent`**: `uv tool install 'agent-runtimes[shield]' --with datalayer_agent_ready` (`--with datalayer_agent_server`), in the guides and in the sentence said when `agent ready` or `agent server` is not found. Installed with `pip` in another environment, `agent` did not find them
+
 ### Changed
+
+- `@datalayer/agent-ready` is `^0.0.8` and `@datalayer/agent-server` is `^0.0.4`
 
 - **Three products, three views**: the Datalayer sidebar is **Home**, **Agent Ready**, **Agent Studio**, **Agent Server** and **Settings**. Agent Studio is one view with **Sessions**, **Agents** and **Spaces** as groups of one tree, each with its own actions on its row; the separate Sessions, Agents and Spaces views are gone. The **Outline** view shows while the open notebook or document has an outline. Agent Ready and Agent Server need no account.
 - **Agent Ready's view** lists each website with its score, the score with an agent server and the points it adds, what to fix first, the files agents look for, then the checks by layer. **Agent Server's view** puts the calls waiting for you first, then the actions, the activity and your site, and offers to start the Agent Server while none runs.

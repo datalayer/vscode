@@ -14,12 +14,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_SNAPSHOT_OPTIONS,
   type HomeNode,
   iconOf,
   keyedBySection,
   labelOf,
   nodeOf,
   pageMessageOf,
+  refreshSection,
   sessionStateOf,
   snapshotTree,
   tooltipOf,
@@ -169,12 +171,37 @@ describe("snapshotTree", () => {
 
   const THREE = { depth: 3, maxItems: 100 };
 
-  it("reads four levels unless told otherwise: a group, a place, an agent, a session", async () => {
+  it("reads a group, a place, an agent and a session unless told otherwise", async () => {
     const { nodes, commands } = await snapshotTree(providerOf(spaces));
     const nested = nodeAt(nodeAt(nodeAt(nodes, 0).children, 0).children, 1);
     expect(nested.children).toHaveLength(1);
     expect(nested.more).toBe(false);
     expect([...commands.keys()]).toEqual(["0.0.0", "0.0.1.0"]);
+  });
+
+  it("reads Agent Ready's checks under a place: place, site, checks, layer, check", async () => {
+    const group = (label: string, children: Element[]): Element => ({
+      item: { label, collapsibleState: 1 },
+      children,
+    });
+    const placed = [
+      group("This workspace", [
+        group("shop.example.com", [
+          group("Checks", [
+            group("Discovery", [{ item: { label: "robots.txt" } }]),
+          ]),
+        ]),
+      ]),
+    ];
+    expect(DEFAULT_SNAPSHOT_OPTIONS.depth).toBe(5);
+    const { nodes } = await snapshotTree(providerOf(placed));
+    const layer = nodeAt(
+      nodeAt(nodeAt(nodeAt(nodes, 0).children, 0).children, 0).children,
+      0,
+    );
+    expect(layer.label).toBe("Discovery");
+    expect(layer.more).toBe(false);
+    expect(layer.children.map((check) => check.label)).toEqual(["robots.txt"]);
   });
 
   it("reads labels, descriptions and nesting three levels deep", async () => {
@@ -305,5 +332,51 @@ describe("sessionStateOf", () => {
     expect(sessionStateOf("application")).toBeUndefined();
     expect(sessionStateOf("session-unknown-local")).toBeUndefined();
     expect(sessionStateOf(undefined)).toBeUndefined();
+  });
+});
+
+describe("a section's refresh, asked by the page", () => {
+  it("waits for the refresh, then draws the section again though nothing changed", async () => {
+    const order: string[] = [];
+    const sections = [
+      {
+        id: "datalayerAgentReady",
+        refresh: async () => {
+          await Promise.resolve();
+          order.push("refreshed");
+        },
+      },
+      { id: "datalayerSettings", refresh: () => order.push("other") },
+    ];
+    expect(
+      await refreshSection(sections, "datalayerAgentReady", (id) =>
+        order.push(`drawn ${id}`),
+      ),
+    ).toBe(true);
+    expect(order).toEqual(["refreshed", "drawn datalayerAgentReady"]);
+  });
+
+  it("draws the section again when its refresh failed: the page is always answered", async () => {
+    const drawn: string[] = [];
+    const sections = [
+      {
+        id: "datalayerAgentServer",
+        refresh: () => Promise.reject(new Error("Datalayer did not answer")),
+      },
+    ];
+    expect(
+      await refreshSection(sections, "datalayerAgentServer", (id) =>
+        drawn.push(id),
+      ),
+    ).toBe(true);
+    expect(drawn).toEqual(["datalayerAgentServer"]);
+  });
+
+  it("does nothing for a section the page does not have", async () => {
+    const drawn: string[] = [];
+    expect(await refreshSection([], "unknown", (id) => drawn.push(id))).toBe(
+      false,
+    );
+    expect(drawn).toEqual([]);
   });
 });

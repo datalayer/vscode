@@ -7,9 +7,10 @@ Agents now read the web for people. Agent Ready measures how well an AI agent ca
 Agent Ready runs through `agent`, the command the extension already uses for local coding agents:
 
 ```bash
-uv tool install 'agent-runtimes[shield]'
-pip install datalayer_agent_ready
+uv tool install 'agent-runtimes[shield]' --with datalayer_agent_ready
 ```
+
+`--with` installs the engine in `agent`'s own environment: installed anywhere else, `agent ready` is not found. With the Agent Server too, name both: `--with datalayer_agent_ready --with datalayer_agent_server`.
 
 If `agent` is somewhere the extension does not look, name it in `datalayer.local.agentPath`.
 

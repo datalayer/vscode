@@ -15,9 +15,9 @@
  * fix (`agent ready fix`) and drafts the files agents look for
  * (`agent ready generate-files`).
  *
- * The site the workspace is the source of (`datalayer.agentReady.url`, else
- * the only site audited) has its failed checks said on the files they are
- * about, when the workspace holds them: `robots.txt`, `llms.txt`,
+ * The site a workspace folder is the source of (that folder's
+ * `datalayer.agentReady.url`, else the only site audited in it) has its
+ * failed checks said on the files they are about, when the folder holds them: `robots.txt`, `llms.txt`,
  * `sitemap.xml`, the `.well-known` files. The reports are read again when
  * one is written, by this command or from a terminal.
  *
@@ -31,6 +31,7 @@ import {
   auditArguments,
   auditedSentence,
   fixArguments,
+  folderAudit,
   generateFilesArguments,
   READY_FILES_DIR,
   READY_MISSING_SENTENCE,
@@ -41,7 +42,6 @@ import {
   readySiteOf,
   servesAt,
   siteUrlOf,
-  workspaceAudit,
 } from "../products/agentReady";
 import {
   hostedAuditRunning,
@@ -92,7 +92,10 @@ export async function readReadySites(): Promise<ReadySite[]> {
 }
 
 /**
- * Says the failed checks of the workspace's site on the files they are about.
+ * Says the failed checks on the files they are about, one workspace folder
+ * at a time: a folder's site is the one its own setting names, else the
+ * only one audited in it, and its checks are said on that folder's files
+ * only.
  *
  * @param diagnostics - The collection the findings go to.
  * @param sites - The reports read.
@@ -101,38 +104,46 @@ export async function sayFindings(
   diagnostics: vscode.DiagnosticCollection,
   sites: readonly ReadySite[],
 ): Promise<void> {
-  const audits = sites.flatMap((site) => ("audit" in site ? [site.audit] : []));
-  const audit = workspaceAudit(
-    audits,
-    getValidatedSettingsGroup("agentReady").url,
-  );
   const byFile = new Map<string, vscode.Diagnostic[]>();
   const uris = new Map<string, vscode.Uri>();
-  for (const finding of audit ? readyFindings(audit) : []) {
-    const found = await vscode.workspace.findFiles(
-      `**/${finding.file}`,
-      NOT_SOURCE,
-      20,
+  for (const folder of vscode.workspace.workspaceFolders ?? []) {
+    const settingUrl = vscode.workspace
+      .getConfiguration("datalayer.agentReady", folder.uri)
+      .get<unknown>("url");
+    const audit = folderAudit(
+      sites,
+      folder.uri.fsPath,
+      typeof settingUrl === "string" ? settingUrl : "",
     );
-    for (const uri of found) {
-      const relative = vscode.workspace.asRelativePath(uri, false);
-      if (!servesAt(relative.replace(/\\/g, "/"), finding.file)) {
-        continue;
-      }
-      const diagnostic = new vscode.Diagnostic(
-        new vscode.Range(0, 0, 0, 0),
-        finding.message,
-        finding.severity === "error"
-          ? vscode.DiagnosticSeverity.Error
-          : vscode.DiagnosticSeverity.Warning,
+    for (const finding of audit ? readyFindings(audit) : []) {
+      const found = await vscode.workspace.findFiles(
+        new vscode.RelativePattern(folder, `**/${finding.file}`),
+        NOT_SOURCE,
+        20,
       );
-      diagnostic.source = "Agent Ready";
-      diagnostic.code = finding.specUrl
-        ? { value: finding.checkId, target: vscode.Uri.parse(finding.specUrl) }
-        : finding.checkId;
-      const key = uri.toString();
-      uris.set(key, uri);
-      byFile.set(key, [...(byFile.get(key) ?? []), diagnostic]);
+      for (const uri of found) {
+        const relative = path.relative(folder.uri.fsPath, uri.fsPath);
+        if (!servesAt(relative.replace(/\\/g, "/"), finding.file)) {
+          continue;
+        }
+        const diagnostic = new vscode.Diagnostic(
+          new vscode.Range(0, 0, 0, 0),
+          finding.message,
+          finding.severity === "error"
+            ? vscode.DiagnosticSeverity.Error
+            : vscode.DiagnosticSeverity.Warning,
+        );
+        diagnostic.source = "Agent Ready";
+        diagnostic.code = finding.specUrl
+          ? {
+              value: finding.checkId,
+              target: vscode.Uri.parse(finding.specUrl),
+            }
+          : finding.checkId;
+        const key = uri.toString();
+        uris.set(key, uri);
+        byFile.set(key, [...(byFile.get(key) ?? []), diagnostic]);
+      }
     }
   }
   diagnostics.clear();

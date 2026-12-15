@@ -17,6 +17,7 @@ import {
   auditedSentence,
   auditOf,
   fixArguments,
+  folderAudit,
   generateFilesArguments,
   READY_MISSING_SENTENCE,
   readyFindings,
@@ -394,6 +395,39 @@ describe("what a report found, on the workspace's files", () => {
     expect(workspaceAudit([audit], "https://nowhere.example")).toBeUndefined();
     expect(workspaceAudit([], "")).toBeUndefined();
   });
+
+  it("in a workspace of several folders, is each folder's own site, read with that folder's setting", () => {
+    const other = auditOf(report("other.example", 70));
+    const sites = [
+      { folder: "/w/shop/agent-ready-reports/shop.example.com", audit },
+      { folder: "/w/other/agent-ready-reports/other.example", audit: other },
+      { folder: "/w/other/agent-ready-reports/broken", problem: "not JSON" },
+    ];
+    // Neither folder's only audit is hidden by the other folder's.
+    expect(folderAudit(sites, "/w/shop", "")).toBe(audit);
+    expect(folderAudit(sites, "/w/other/", "")).toBe(other);
+    // A folder's setting names a site among its own reports only.
+    expect(folderAudit(sites, "/w/shop", "https://other.example")).toBe(
+      undefined,
+    );
+    expect(folderAudit(sites, "/w/other", "https://other.example")).toBe(other);
+    // A folder with no report says nothing, whatever the others hold.
+    expect(folderAudit(sites, "/w/docs", "")).toBeUndefined();
+    expect(folderAudit(sites, "/w", "")).toBeUndefined();
+    // Windows paths compare the same way.
+    expect(
+      folderAudit(
+        [
+          {
+            folder: "c:\\w\\shop\\agent-ready-reports\\shop.example.com",
+            audit,
+          },
+        ],
+        "c:\\w\\shop",
+        "",
+      ),
+    ).toBe(audit);
+  });
 });
 
 describe("the address typed", () => {
@@ -467,8 +501,9 @@ describe("the engine's command lines and sentences", () => {
       ),
     ).toBe(true);
     expect(unknownCommand(["Score 47/100"], "ready")).toBe(false);
+    // Beside agent: in agent's own uv tool environment, never another one.
     expect(READY_MISSING_SENTENCE).toContain(
-      "pip install datalayer_agent_ready",
+      "uv tool install 'agent-runtimes[shield]' --with datalayer_agent_ready",
     );
   });
 });

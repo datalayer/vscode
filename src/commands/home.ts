@@ -42,6 +42,7 @@ import {
   type KeptCommand,
   keyedBySection,
   pageMessageOf,
+  refreshSection,
   snapshotTree,
   type TreeProviderLike,
 } from "../ui/home/homeSnapshot";
@@ -67,8 +68,8 @@ export interface HomeSectionSource {
   provider: TreeProviderLike<unknown> & {
     onDidChangeTreeData?: vscode.Event<unknown>;
   };
-  /** What the block's refresh does in the sidebar. */
-  refresh: () => void;
+  /** What the block's refresh does in the sidebar; a promise is waited for before the block is drawn again. */
+  refresh: () => unknown;
 }
 
 /** What the page reads. */
@@ -300,14 +301,13 @@ class HomePanel implements vscode.Disposable {
       case "login":
         await vscode.commands.executeCommand("datalayer.login");
         return;
-      case "refresh": {
-        const section = this.services.sections.find(
-          (candidate) => candidate.id === message.section,
+      case "refresh":
+        // Drawn again once the refresh is over, changed or not: the page
+        // waits for the section's answer.
+        await refreshSection(this.services.sections, message.section, (id) =>
+          this.schedule(id),
         );
-        // The provider's change event reads the section again.
-        section?.refresh();
         return;
-      }
       case "act":
         // Only a command the overview itself named.
         if (this.allowed.has(message.command)) {

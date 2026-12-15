@@ -34,6 +34,7 @@ import {
   readSites,
   resolveApproval,
   type ServerClientOptions,
+  type ShieldHold,
 } from "@datalayer/agent-server/client";
 
 import type { HostedReady } from "../../products/agentReadyHosted";
@@ -61,6 +62,10 @@ export interface HostedAuth {
 const SLOW_PARTS_MS = 5 * 60_000;
 /** The days of traffic read. */
 const TRAFFIC_DAYS = 7;
+/** How many waiting calls one request asks for. */
+const APPROVALS_PAGE = 50;
+/** How many requests at most one read follows the waiting calls over: a thousand calls. */
+const APPROVALS_PAGES = 20;
 
 /**
  * Why a request was not answered, in a sentence.
@@ -167,6 +172,84 @@ async function part<T>(ask: () => Promise<T>): Promise<Part<T>> {
   }
 }
 
+/** What a reading of Datalayer does when the person signed in changes. */
+export interface HostedReading {
+  /**
+   * Forgets what was read, an answer under way included.
+   *
+   * @param value - What is known at once, when something is.
+   */
+  reset(value?: Hosted<never>): void;
+  /**
+   * Reads now.
+   *
+   * @returns What was read.
+   */
+  read(): Promise<unknown>;
+}
+
+/**
+ * The sign-in changed: what Datalayer answered for the person before is
+ * forgotten at once, an answer still under way included (it is of the
+ * person before, and is never shown or held), then Datalayer is asked
+ * again for the person now signed in, or no longer.
+ *
+ * @param auth - The sign-in.
+ * @param readings - The readings of Datalayer.
+ * @param forget - Forgets what is held beside the readings (the slow parts).
+ * @param redraw - Draws the views again, at once.
+ */
+export function identityChanged(
+  auth: HostedAuth,
+  readings: readonly HostedReading[],
+  forget: () => void,
+  redraw: () => void,
+): void {
+  forget();
+  for (const reading of readings) {
+    reading.reset(auth.isAuthenticated() ? undefined : SIGNED_OUT);
+  }
+  redraw();
+  for (const reading of readings) {
+    reading.read().catch(() => undefined);
+  }
+}
+
+/**
+ * The calls waiting on Datalayer, every page of them: the cursors are
+ * followed until the last, or until a thousand calls were read, which is
+ * then said.
+ *
+ * @param client - The address and the token.
+ *
+ * @returns The calls, and whether more wait than were read.
+ */
+async function waitingCalls(
+  client: ServerClientOptions,
+): Promise<{ items: ShieldHold[]; more: boolean }> {
+  const items: ShieldHold[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < APPROVALS_PAGES; page += 1) {
+    const answered = await listApprovals(client, {
+      status: "pending",
+      limit: APPROVALS_PAGE,
+      cursor,
+    });
+    items.push(...answered.items);
+    if (!answered.next_cursor) {
+      return { items, more: false };
+    }
+    cursor = answered.next_cursor;
+  }
+  return { items, more: true };
+}
+
+/** The parts that change slowly: the actions, the traffic and the websites. */
+type SlowParts = Pick<
+  HostedServer,
+  "tools" | "sourcesProblem" | "traffic" | "sites"
+>;
+
 /**
  * Reads Agent Server on Datalayer. The calls held are asked at each read;
  * the actions, the traffic and the websites change slowly and are asked
@@ -174,16 +257,21 @@ async function part<T>(ask: () => Promise<T>): Promise<Part<T>> {
  * a sign-in).
  */
 export class HostedServerReader {
-  private slow:
-    { at: number; parts: Omit<HostedServer, "approvals"> } | undefined;
+  private slow: { at: number; parts: SlowParts } | undefined;
+  /** Counts the times the slow parts were forgotten: an answer asked before is not held. */
+  private epoch = 0;
 
   /**
    * @param auth - The sign-in.
    */
   constructor(private readonly auth: HostedAuth) {}
 
-  /** Forgets the slow parts: the next read asks them again. */
+  /**
+   * Forgets the slow parts: the next read asks them again, and a read
+   * under way (asked for the person signed in before, maybe) holds nothing.
+   */
   forget(): void {
+    this.epoch += 1;
     this.slow = undefined;
   }
 
@@ -194,28 +282,44 @@ export class HostedServerReader {
    */
   async read(): Promise<Hosted<HostedServer>> {
     if (!this.auth.isAuthenticated()) {
-      this.slow = undefined;
+      this.forget();
       return SIGNED_OUT;
     }
+    const epoch = this.epoch;
     const client = clientOf(this.auth);
-    const approvals = part(async () => {
-      const { items } = await listApprovals(client, {
-        status: "pending",
-        limit: 50,
-      });
-      return items;
-    });
-    if (!this.slow || Date.now() - this.slow.at > SLOW_PARTS_MS) {
-      const [tools, traffic, sites] = await Promise.all([
-        part(async () => (await listTools(client, { sources: false })).items),
+    const waiting = part(() => waitingCalls(client));
+    let slow = this.slow;
+    if (!slow || Date.now() - slow.at > SLOW_PARTS_MS) {
+      // The connected sources' tools are part of the inventory: what they
+      // ask about or refuse is what a person comes to check.
+      const [inventory, traffic, sites] = await Promise.all([
+        part(() => listTools(client)),
         part(() => readServerTraffic(client, TRAFFIC_DAYS)),
         part(async () => (await readSites(client)).sites),
       ]);
-      this.slow = { at: Date.now(), parts: { tools, traffic, sites } };
+      const parts: SlowParts = {
+        tools:
+          "value" in inventory ? { value: inventory.value.items } : inventory,
+        traffic,
+        sites,
+      };
+      if ("value" in inventory && inventory.value.sourcesError) {
+        parts.sourcesProblem = inventory.value.sourcesError;
+      }
+      slow = { at: Date.now(), parts };
+      // Held only when nothing was forgotten since it was asked.
+      if (epoch === this.epoch) {
+        this.slow = slow;
+      }
     }
-    return {
-      state: "read",
-      value: { approvals: await approvals, ...this.slow.parts },
+    const read = await waiting;
+    const value: HostedServer = {
+      approvals: "value" in read ? { value: read.value.items } : read,
+      ...slow.parts,
     };
+    if ("value" in read && read.value.more) {
+      value.approvalsMore = true;
+    }
+    return { state: "read", value };
   }
 }

@@ -62,6 +62,7 @@ import { ServiceLoggers } from "../logging/loggers";
 import {
   answerHostedApproval,
   HostedServerReader,
+  identityChanged,
   readHostedReady,
   startHostedAudit,
 } from "../products/hosted";
@@ -359,11 +360,19 @@ export async function initializeUI(
       agentServerHosted.reading,
     ),
     // A sign-in or a sign-out: Datalayer is asked again, or no longer.
-    authProvider.onAuthStateChanged(() => {
-      hostedServerReader.forget();
-      agentReadyHosted.reading.read().catch(() => undefined);
-      agentServerHosted.reading.read().catch(() => undefined);
-    }),
+    // What the person before was answered is forgotten at once, an answer
+    // still under way included.
+    authProvider.onAuthStateChanged(() =>
+      identityChanged(
+        authProvider,
+        [agentReadyHosted.reading, agentServerHosted.reading],
+        () => hostedServerReader.forget(),
+        () => {
+          agentReadyTreeProvider.refresh();
+          agentServerTreeProvider.refresh();
+        },
+      ),
+    ),
   );
 
   // 4. Settings tree provider (FOURTH) - includes Secrets + Datasources sections
