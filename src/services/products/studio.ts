@@ -109,6 +109,10 @@ async function answer(
   try {
     body = await response.json();
   } catch {
+    if (response.ok) {
+      // Never read as "nothing there": an answer that is not JSON is a failure.
+      throw new Error("the service answered something that is not JSON");
+    }
     body = {};
   }
   const said =

@@ -302,7 +302,7 @@ describe("the stages", () => {
     expect(
       mine?.children?.map((row) => [row.label, row.description, row.context]),
     ).toEqual([
-      ["Live one", "Live · v4 · live-one", "studio-stage-live"],
+      ["Live one", "Live · v4 · live-one", "studio-stage"],
       ["Paused one", "Paused · v2 · paused-one", "studio-stage"],
     ]);
     expect(mine?.children?.[0]?.target?.url).toBe(

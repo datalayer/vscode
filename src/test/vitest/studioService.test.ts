@@ -210,6 +210,21 @@ describe("the Agent Studio on Datalayer", () => {
     });
   });
 
+  it("says a failure, never an empty list, when an answer is not JSON", async () => {
+    const garbled: StudioFetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected token <");
+      },
+    });
+    expect(await readStudioGroup(signedIn, "agents", garbled)).toEqual({
+      state: "problem",
+      problem:
+        "Your agents could not be read: the service answered something that is not JSON",
+    });
+  });
+
   it("never says the token", async () => {
     answers[AGENTS] = { status: 401, body: {} };
     const said = JSON.stringify(
@@ -312,6 +327,55 @@ describe("the Agent Studio tree", () => {
       "No Battle has been played in the last 7 days.",
     ]);
     expect(asked.map((one) => one.url)).toEqual([RANKINGS]);
+  });
+
+  it("drawn whole on the Home page, asks for nothing: a group not read says so", async () => {
+    const { tree, reads } = build();
+    const page = tree.asRead();
+    const groups = page.getChildren() as ProductNode[];
+    expect(labels(groups)).toEqual([
+      "Agents",
+      "Scenes",
+      "Stages",
+      "Battles",
+      "Rankings",
+    ]);
+    for (const group of groups) {
+      expect(labels(page.getChildren(group) as ProductNode[])).toEqual([
+        "Not read yet: refresh, or open it in the Agent Studio view.",
+      ]);
+    }
+    await settled();
+    expect(reads).toEqual([]);
+    expect(asked).toEqual([]);
+    // What the view read is shown there too, and what it is asking for.
+    tree.getChildren(groups[0]);
+    expect(labels(page.getChildren(groups[0]) as ProductNode[])).toEqual([
+      "Asking Datalayer…",
+    ]);
+    await settled();
+    expect(labels(page.getChildren(groups[0]) as ProductNode[])).toEqual([
+      "Mine",
+    ]);
+    expect(reads).toEqual(["agents"]);
+  });
+
+  it("reads the five groups when the page's refresh asks for them by name", async () => {
+    const { tree, reads } = build();
+    const page = tree.asRead();
+    const groups = page.getChildren() as ProductNode[];
+    const all = tree.readAll();
+    expect(labels(page.getChildren(groups[4]) as ProductNode[])).toEqual([
+      "Asking Datalayer…",
+    ]);
+    await all;
+    expect([...reads].sort()).toEqual([...STUDIO_GROUP_KEYS].sort());
+    expect(labels(page.getChildren(groups[0]) as ProductNode[])).toEqual([
+      "Mine",
+    ]);
+    expect(labels(page.getChildren(groups[4]) as ProductNode[])).toEqual([
+      "No Battle has been played in the last 7 days.",
+    ]);
   });
 
   it("forgets every answer on a refresh: the person before is never shown", async () => {

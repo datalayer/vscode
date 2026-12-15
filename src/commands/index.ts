@@ -220,9 +220,10 @@ export function registerAllCommands(
         id: PRODUCT_VIEWS.studio,
         title: "Agent Studio",
         icon: "hubot",
-        provider: services.agentStudioTreeProvider,
-        refresh: () =>
-          vscode.commands.executeCommand("datalayer.agentStudio.refresh"),
+        // Drawn whole here: what the view has read, nothing asked for by
+        // the page itself. Its refresh is asked by name: the five groups.
+        provider: services.agentStudioTreeProvider.asRead(),
+        refresh: () => services.agentStudioTreeProvider.readAll(),
       },
       {
         id: PRODUCT_VIEWS.server,

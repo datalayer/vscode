@@ -674,7 +674,6 @@ describe("the Agent Studio view's contributions", () => {
     "studio-scene",
     "studio-battle",
     "studio-stage",
-    "studio-stage-live",
     "studio-stage-public",
     "studio-ranking",
     "studio-ranking-row",

@@ -704,11 +704,11 @@ export function stageNodes(stages: readonly StudioStage[]): ProductNode[] {
           ...(stage.slug ? [stage.slug] : []),
         ].join(" · "),
         tooltip: stage.live
-          ? "Live at its address on Datalayer. Opens its Ship tab in the Studio; the Agent Chat talks to it when it is always on."
+          ? "Live at its address on Datalayer. Opens its Ship tab in the Studio."
           : "Paused. Opens its Ship tab in the Studio.",
         icon: "broadcast",
         color: stage.live ? "testing.iconPassed" : undefined,
-        context: stage.live ? "studio-stage-live" : "studio-stage",
+        context: "studio-stage",
       },
       stage.agentUid
         ? `/studio/agents/${encodeURIComponent(stage.agentUid)}?tab=ship`
@@ -917,6 +917,23 @@ export function studioGroupNodes(
         rankingNodes,
       );
   }
+}
+
+/**
+ * What a group says on a page that draws the view whole (Home) while the
+ * group was not asked for: nothing is asked for it there.
+ *
+ * @param key - Which of the five.
+ *
+ * @returns One row that says how to read it.
+ */
+export function studioUnreadNodes(key: StudioGroupKey): ProductNode[] {
+  return [
+    noteNode(
+      `studio:${key}:unread`,
+      "Not read yet: refresh, or open it in the Agent Studio view.",
+    ),
+  ];
 }
 
 /**

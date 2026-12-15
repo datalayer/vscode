@@ -29,7 +29,7 @@ The **Agent Studio** view shows what the Studio on datalayer.ai shows, as five g
 | **Battles**  | **Your battles**, then **The catalogue**'s.                                                                                                                                               |
 | **Rankings** | Every Battle played in the last 7 days: its plays, and under it each configuration with its win rate, its wins and its plays.                                                             |
 
-Signed out, the catalogues, the public stages and the rankings are still listed; what is yours offers the sign-in. **Refresh Agent Studio** (the view's title) forgets what was read and asks again for the groups that are open. A stage that is live has the **Datalayer Chat** on its row: the chat talks to it when it is always on.
+Signed out, the catalogues, the public stages and the rankings are still listed; what is yours offers the sign-in. **Refresh Agent Studio** (the view's title) forgets what was read and asks again for the groups that are open. On the **Datalayer: Home** page, the Agent Studio tab shows what the view has read; its refresh reads the five groups.
 
 ## What the chat shows
 

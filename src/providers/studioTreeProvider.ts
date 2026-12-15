@@ -26,6 +26,7 @@ import {
   studioGroupNode,
   studioGroupNodes,
   type StudioReads,
+  studioUnreadNodes,
 } from "../products/agentStudio";
 import {
   type Hosted,
@@ -57,6 +58,8 @@ export class StudioTreeProvider
   private readonly readings: {
     [K in StudioGroupKey]: Reading<Hosted<StudioReads[K]>>;
   };
+  /** The groups asked for and not answered yet. */
+  private readonly asked = new Set<StudioGroupKey>();
   private readonly subscriptions: vscode.Disposable[] = [];
 
   /**
@@ -107,6 +110,7 @@ export class StudioTreeProvider
    * again: the groups open are asked again.
    */
   refresh(): void {
+    this.asked.clear();
     for (const key of STUDIO_GROUP_KEYS) {
       this.readings[key].reset();
     }
@@ -149,25 +153,72 @@ export class StudioTreeProvider
     if (!key) {
       return node.children ?? [];
     }
-    return this.rowsOf(key);
+    return this.rowsOf(key, true);
   }
 
   /**
-   * A group's rows: from its answer, else that Datalayer is being asked,
-   * which it then is.
+   * The tree as it was last read, for a page that draws the view whole
+   * (Home): a group not asked for yet says so, and is not asked for.
    *
-   * @param key - The group.
-   *
-   * @returns What the answer says, or one row that says the asking.
+   * @returns The same rows, read without asking Datalayer.
    */
-  private rowsOf(key: StudioGroupKey): ProductNode[] {
+  asRead(): Pick<
+    vscode.TreeDataProvider<ProductNode>,
+    "getChildren" | "getTreeItem" | "onDidChangeTreeData"
+  > {
+    return {
+      onDidChangeTreeData: this.onDidChangeTreeData,
+      getTreeItem: (node) => this.getTreeItem(node),
+      getChildren: (node) => {
+        if (!node) {
+          return this.groups;
+        }
+        const key = STUDIO_GROUP_KEYS[this.groups.indexOf(node)];
+        return key ? this.rowsOf(key, false) : (node.children ?? []);
+      },
+    };
+  }
+
+  /**
+   * Forgets every answer and asks Datalayer for the five groups: what a
+   * person asks for by name, on a page that draws them all.
+   *
+   * @returns Once every group was answered.
+   */
+  async readAll(): Promise<void> {
+    this.refresh();
+    for (const key of STUDIO_GROUP_KEYS) {
+      this.asked.add(key);
+    }
+    await Promise.all(
+      STUDIO_GROUP_KEYS.map((key) => this.readings[key].read()),
+    );
+  }
+
+  /**
+   * A group's rows: from its answer; else, in the view, that Datalayer is
+   * being asked, which it then is; else that the group was not read yet.
+   *
+   * @param key - Which of the five.
+   * @param ask - Whether a group with no answer is asked for (the view), or left (Home).
+   *
+   * @returns What the answer says, or one row that says where the asking stands.
+   */
+  private rowsOf(key: StudioGroupKey, ask: boolean): ProductNode[] {
     const reading = this.readings[key];
     const held = reading.last;
-    if (held === undefined) {
+    if (held !== undefined) {
+      return studioGroupNodes(key, held);
+    }
+    if (!ask && !this.asked.has(key)) {
+      return studioUnreadNodes(key);
+    }
+    if (ask) {
+      this.asked.add(key);
       // Asked once: a read under way is the one answered.
       reading.read().catch(() => undefined);
     }
-    return studioGroupNodes(key, held ?? READING);
+    return studioGroupNodes(key, READING);
   }
 
   /** Releases the readings and the provider's emitter. */
