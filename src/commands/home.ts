@@ -32,6 +32,7 @@ import {
   type OverviewFacts,
   PRODUCT_VIEWS,
 } from "../products/overview";
+import { homeViewProvider } from "../providers/homeViewProvider";
 import type { DatalayerAuthProvider } from "../services/core/authProvider";
 import {
   countNodes,
@@ -81,6 +82,11 @@ export interface HomeServices {
   facts: () => Promise<Omit<OverviewFacts, "agents" | "sessions">>;
   /** The events that change the facts: the overview is then drawn again. */
   factsChanged?: vscode.Event<unknown>[];
+  /**
+   * The sidebar Home view's group under its own rows: the person's spaces,
+   * with their notebooks and documents.
+   */
+  spaces: vscode.TreeDataProvider<unknown>;
 }
 
 /**
@@ -96,16 +102,21 @@ export function registerHomeCommands(
   const home = new HomePanel(context, services);
   // The rows change with the sign-in: *Profile* only while signed in.
   const rowsChanged = new vscode.EventEmitter<void>();
+  const homeView = homeViewProvider(
+    () => homeRowItems(services.authProvider.isAuthenticated()),
+    services.spaces,
+    rowsChanged.event,
+  );
   context.subscriptions.push(
     vscode.commands.registerCommand(HOME_COMMAND, () => home.show()),
-    // The button's view: *Open Datalayer*, then *Profile* when signed in —
-    // a row is the least height a sidebar view takes (a welcome button
-    // takes a block).
-    vscode.window.registerTreeDataProvider<vscode.TreeItem>(HOME_BUTTON_VIEW, {
-      getChildren: () => homeRowItems(services.authProvider.isAuthenticated()),
-      getTreeItem: (element) => element,
-      onDidChangeTreeData: rowsChanged.event,
+    // The Home view: *Open Datalayer*, then *Profile* when signed in (a
+    // row is the least height a sidebar view takes; a welcome button takes
+    // a block), then the person's spaces.
+    vscode.window.createTreeView(HOME_BUTTON_VIEW, {
+      treeDataProvider: homeView,
+      showCollapseAll: true,
     }),
+    homeView,
     services.authProvider.onAuthStateChanged(() => rowsChanged.fire()),
     rowsChanged,
     home,

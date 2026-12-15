@@ -22,6 +22,11 @@ import { getServiceContainer } from "../extension";
 import type { ReadySite } from "../products/agentReady";
 import type { ServerRead } from "../products/agentServer";
 import { hostedWaiting } from "../products/agentServerHosted";
+import {
+  ownAgentsCount,
+  STUDIO_OPEN_COMMAND,
+  studioPageUrl,
+} from "../products/agentStudio";
 import { PRODUCT_VIEWS } from "../products/overview";
 import type { GroupedTreeProvider } from "../providers/groupedTreeProvider";
 import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
@@ -32,6 +37,7 @@ import type { SessionsTreeProvider } from "../providers/sessionsTreeProvider";
 import { SettingsTreeProvider } from "../providers/settingsTreeProvider";
 import { SmartDynamicControllerManager } from "../providers/smartDynamicControllerManager";
 import { SpacesTreeProvider } from "../providers/spacesTreeProvider";
+import type { StudioTreeProvider } from "../providers/studioTreeProvider";
 import { DocumentBridge } from "../services/bridges/documentBridge";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
@@ -52,7 +58,7 @@ import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
 import { registerDatasourcesCommands } from "./datasources";
 import { registerDocumentCommands } from "./documents";
-import { registerHomeCommands } from "./home";
+import { HOME_BUTTON_VIEW, registerHomeCommands } from "./home";
 import { getConnectedRuntime, registerInternalCommands } from "./internal";
 import { registerLocalRuntimeCommands } from "./localRuntime";
 import { registerOutlineCommands } from "./outline";
@@ -82,8 +88,10 @@ export interface CommandServices {
   runtimesTreeProvider: RuntimesTreeProvider;
   /** The Sessions view. */
   sessionsTreeProvider: SessionsTreeProvider;
-  /** The Agent Studio view: what is built, the spaces. */
-  agentStudioTreeProvider: GroupedTreeProvider;
+  /** The Home view's Spaces group. */
+  homeSpacesTreeProvider: GroupedTreeProvider;
+  /** The Agent Studio view: the agents, scenes, stages, battles and rankings. */
+  agentStudioTreeProvider: StudioTreeProvider;
   /** The Agent Ready view: the websites audited. */
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read. */
@@ -178,13 +186,27 @@ export function registerAllCommands(
       waitingOnDatalayer: hostedWaiting(
         await services.agentServerHosted.reading.current(),
       ).length,
+      // Counted once the Agent Studio view read them; never asked for here.
+      ownAgents: ownAgentsCount(
+        services.agentStudioTreeProvider.last("agents"),
+      ),
     }),
     factsChanged: [
       services.agentReadyReports.onDidChange,
       services.agentServerReading.onDidChange,
       services.agentServerHosted.reading.onDidChange,
+      services.agentStudioTreeProvider.onDidReadAgents,
     ],
+    spaces: services.homeSpacesTreeProvider,
     sections: [
+      {
+        // The Home view's group: the person's spaces.
+        id: HOME_BUTTON_VIEW,
+        title: "Spaces",
+        icon: "cloud",
+        provider: services.homeSpacesTreeProvider,
+        refresh: () => services.spacesTreeProvider.refresh(),
+      },
       {
         id: PRODUCT_VIEWS.ready,
         title: "Agent Ready",
@@ -198,8 +220,10 @@ export function registerAllCommands(
         id: PRODUCT_VIEWS.studio,
         title: "Agent Studio",
         icon: "hubot",
-        provider: services.agentStudioTreeProvider,
-        refresh: () => services.spacesTreeProvider.refresh(),
+        // Drawn whole here: what the view has read, nothing asked for by
+        // the page itself. Its refresh is asked by name: the five groups.
+        provider: services.agentStudioTreeProvider.asRead(),
+        refresh: () => services.agentStudioTreeProvider.readAll(),
       },
       {
         id: PRODUCT_VIEWS.server,
@@ -268,8 +292,21 @@ export function registerAllCommands(
     },
   });
   context.subscriptions.push(
+    // Every group is forgotten; the ones open are asked again.
     vscode.commands.registerCommand("datalayer.agentStudio.refresh", () => {
-      services.spacesTreeProvider.refresh();
+      services.agentStudioTreeProvider.refresh();
     }),
+    // A row's page on datalayer.ai, in the browser: only an address the
+    // view itself wrote on the row is opened.
+    vscode.commands.registerCommand(
+      STUDIO_OPEN_COMMAND,
+      (node?: { target?: { url?: string } }) => {
+        const url = node?.target?.url ?? studioPageUrl("/studio");
+        if (!url.startsWith(studioPageUrl("/"))) {
+          return undefined;
+        }
+        return vscode.env.openExternal(vscode.Uri.parse(url));
+      },
+    ),
   );
 }

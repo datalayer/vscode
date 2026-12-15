@@ -2,8 +2,8 @@
   "name": "datalayer-jupyter-vscode",
   "publisher": "Datalayer",
   "displayName": "Datalayer",
-  "description": "✨ 🤖 Managed AI Agents for Data Analysis. LLM are bad at data — we fix that.",
-  "version": "0.1.7",
+  "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
+  "version": "0.1.8",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -320,13 +320,13 @@
       {
         "command": "datalayer.newRemoteDatalayerNotebookPrompt",
         "title": "New Notebook in a Space…",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(notebook)"
       },
       {
         "command": "datalayer.newRemoteLexicalDocumentPrompt",
         "title": "New Datalayer Document in a Space…",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(file-text)"
       },
       {
@@ -399,34 +399,34 @@
       {
         "command": "datalayer.refreshSpaces",
         "title": "Refresh Spaces",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.openDocument",
         "title": "Open",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.renameItem",
         "title": "Rename…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.deleteItem",
         "title": "Delete",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.downloadDocument",
         "title": "Download",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(cloud-download)"
       },
       {
         "command": "datalayer.copyLocalFileToSpace",
         "title": "Copy to a Datalayer Space",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(cloud-upload)"
       },
       {
@@ -519,24 +519,24 @@
       {
         "command": "datalayer.projects.refresh",
         "title": "Refresh Projects",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.spaces.create",
         "title": "Create a Space",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer",
         "icon": "$(add)"
       },
       {
         "command": "datalayer.projects.rename",
         "title": "Rename the Project…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.projects.assignAgent",
         "title": "Assign an Agent",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.createAgent",
@@ -547,12 +547,12 @@
       {
         "command": "datalayer.projects.unassignAgent",
         "title": "Unassign the Agent",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.projects.viewDetails",
         "title": "View the Project's Details",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer"
       },
       {
         "command": "datalayer.agentChat.focus",
@@ -573,6 +573,18 @@
         "title": "Refresh Agent Studio",
         "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "datalayer.agentStudio.talkToStage",
+        "title": "Talk to This Stage in the Datalayer Chat",
+        "category": "Datalayer Agent Studio",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "datalayer.agentStudio.open",
+        "title": "Open on Datalayer",
+        "category": "Datalayer Agent Studio",
+        "icon": "$(link-external)"
       },
       {
         "command": "datalayer.sessions.refresh",
@@ -792,7 +804,7 @@
           "name": "Home",
           "icon": "$(datalayer-logo)",
           "contextualTitle": "Datalayer Home",
-          "initialSize": 1
+          "initialSize": 3
         },
         {
           "id": "datalayerAgentReady",
@@ -1008,6 +1020,10 @@
           "when": "false"
         },
         {
+          "command": "datalayer.agentStudio.talkToStage",
+          "when": "false"
+        },
+        {
           "command": "datalayer.agentServer.approvals.grant",
           "when": "datalayer.agentServer.running || datalayer.authenticated"
         },
@@ -1036,8 +1052,23 @@
           "group": "navigation@1"
         },
         {
+          "command": "datalayer.agentStudio.open",
+          "when": "view == datalayerAgentStudio",
+          "group": "navigation@8"
+        },
+        {
           "command": "datalayer.agentStudio.refresh",
           "when": "view == datalayerAgentStudio",
+          "group": "navigation@9"
+        },
+        {
+          "command": "datalayer.spaces.create",
+          "when": "view == datalayerHome && datalayer.authenticated",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datalayer.refreshSpaces",
+          "when": "view == datalayerHome",
           "group": "navigation@9"
         },
         {
@@ -1129,52 +1160,52 @@
       "view/item/context": [
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "1_create@2"
         },
         {
           "command": "datalayer.openDocument",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "2_open@1"
         },
         {
           "command": "datalayer.downloadDocument",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "2_open@2"
         },
         {
           "command": "datalayer.renameItem",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "3_edit@1"
         },
         {
           "command": "datalayer.deleteItem",
-          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
           "group": "3_edit@2"
         },
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == space",
+          "when": "view == datalayerHome && viewItem == space",
           "group": "1_create"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == space",
+          "when": "view == datalayerHome && viewItem == space",
           "group": "1_create"
         },
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == space",
+          "when": "view == datalayerHome && viewItem == space",
           "group": "inline@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == space",
+          "when": "view == datalayerHome && viewItem == space",
           "group": "inline@2"
         },
         {
@@ -1254,22 +1285,22 @@
         },
         {
           "command": "datalayer.projects.assignAgent",
-          "when": "view == datalayerAgentStudio && viewItem =~ /project-.*-noAgent/",
+          "when": "view == datalayerHome && viewItem =~ /project-.*-noAgent/",
           "group": "1_agent@1"
         },
         {
           "command": "datalayer.projects.unassignAgent",
-          "when": "view == datalayerAgentStudio && viewItem =~ /project-.*-withAgent/",
+          "when": "view == datalayerHome && viewItem =~ /project-.*-withAgent/",
           "group": "1_agent@2"
         },
         {
           "command": "datalayer.projects.viewDetails",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^project-/",
+          "when": "view == datalayerHome && viewItem =~ /^project-/",
           "group": "3_info"
         },
         {
           "command": "datalayer.projects.rename",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^project-/",
+          "when": "view == datalayerHome && viewItem =~ /^project-/",
           "group": "5_edit"
         },
         {
@@ -1389,27 +1420,27 @@
         },
         {
           "command": "datalayer.spaces.create",
-          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
           "group": "inline@1"
         },
         {
           "command": "datalayer.spaces.create",
-          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
           "group": "1_create@2"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
           "group": "1_create@3"
         },
         {
           "command": "datalayer.refreshSpaces",
-          "when": "view == datalayerAgentStudio && viewItem == studio-spaces",
+          "when": "view == datalayerHome && viewItem == home-spaces",
           "group": "2_list@1"
         },
         {
@@ -1486,6 +1517,31 @@
           "command": "datalayer.agentServer.copyAddress",
           "when": "view == datalayerAgentServer && viewItem == server-address",
           "group": "inline@1"
+        },
+        {
+          "command": "datalayer.createAgent",
+          "when": "view == datalayerAgentStudio && viewItem == studio-group-agents && datalayer.authenticated",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentStudio.open",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^studio-group-/",
+          "group": "inline@2"
+        },
+        {
+          "command": "datalayer.agentStudio.talkToStage",
+          "when": "view == datalayerAgentStudio && viewItem == studio-stage-live",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentStudio.talkToStage",
+          "when": "view == datalayerAgentStudio && viewItem == studio-stage-live",
+          "group": "1_open@0"
+        },
+        {
+          "command": "datalayer.agentStudio.open",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^studio-(agent|scene|battle|stage|stage-live|stage-public|ranking|ranking-row)$/",
+          "group": "1_open@1"
         },
         {
           "command": "datalayer.agentServer.openConsole",
@@ -2694,13 +2750,13 @@
           {
             "id": "exploreSpaces",
             "title": "Explore Datalayer Spaces",
-            "description": "Datalayer Spaces are collaborative workspaces where teams can share notebooks, documents, and data. Access your spaces from the Explorer sidebar.\n\n[Refresh Spaces](command:datalayer.refreshSpaces)",
+            "description": "Datalayer Spaces are collaborative workspaces where teams can share notebooks, documents, and data. Your spaces are in the Home view of the Datalayer sidebar, under its Spaces row.\n\n[Open Home](command:datalayerHome.focus)\n\n[Refresh Spaces](command:datalayer.refreshSpaces)",
             "media": {
               "svg": "walkthroughs/getting-started/media/datalayer-spaces-explorer.svg",
               "altText": "Datalayer Spaces tree view showing notebooks and lexical documents"
             },
             "completionEvents": [
-              "onView:datalayerSpaces"
+              "onView:datalayerHome"
             ]
           },
           {
@@ -2719,7 +2775,7 @@
           {
             "id": "productsRing",
             "title": "One Loop Around Your Agent",
-            "description": "Ready measures, Studio builds, Serve answers, and what you serve is measured again.\n\n[Open Agent Ready](command:datalayerAgentReady.focus)\n\n[Open Agent Studio](command:datalayerAgentStudio.focus)\n\n[Open Agent Server](command:datalayerAgentServer.focus)",
+            "description": "Ready measures, Studio builds, Serve answers, and what you serve is measured again. Agent Studio lists your agents, the scenes, the stages, the battles and their rankings, as the Studio on datalayer.ai shows them.\n\n[Open Agent Ready](command:datalayerAgentReady.focus)\n\n[Open Agent Studio](command:datalayerAgentStudio.focus)\n\n[Open Agent Server](command:datalayerAgentServer.focus)",
             "media": {
               "image": {
                 "light": "walkthroughs/getting-started/media/agents-ring-light.svg",

@@ -157,6 +157,8 @@ export interface OverviewFacts {
   configured: boolean;
   /** How many calls wait for the person on Datalayer; none when signed out. */
   waitingOnDatalayer?: number;
+  /** The person's own agents, once the Agent Studio view read them; unknown before, and when signed out. */
+  ownAgents?: number;
 }
 
 /** A figure of a card: a value and what it counts. */
@@ -233,7 +235,7 @@ export function setupSteps(facts: OverviewFacts): SetupStep[] {
     {
       key: "signin",
       name: "Sign in to Datalayer",
-      says: "Once you are signed in, your spaces are in Agent Studio, your running agents and their sessions in Agent Server.",
+      says: "Once you are signed in, your spaces are in Home, your agents, scenes, stages and battles in Agent Studio, your running agents and their sessions in Agent Server.",
       act: "Sign In",
       command: "datalayer.login",
       state: facts.signedIn ? "done" : "todo",
@@ -346,10 +348,18 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
   const studio: ProductCard = {
     key: "studio",
     name: "Agent Studio",
-    says: "Build your agents: create one, run a coding agent in your folder, try a spec, and keep your notebooks and documents in your spaces.",
+    says: "Build your agents, set the scene, put them on stage: your agents, the scenes, the stages, the battles and their rankings, as the Studio on datalayer.ai shows them.",
     icon: "hubot",
     view: PRODUCT_VIEWS.studio,
-    figures: [],
+    figures:
+      facts.signedIn && facts.ownAgents !== undefined
+        ? [
+            {
+              value: `${facts.ownAgents}`,
+              says: noun(facts.ownAgents, "agent of yours", "agents of yours"),
+            },
+          ]
+        : [],
     actions: facts.signedIn
       ? [
           { label: "Create an Agent", command: "datalayer.createAgent" },

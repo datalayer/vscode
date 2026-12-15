@@ -91,7 +91,10 @@ import {
   editorNameOf,
   type OpenEditor,
 } from "../chat/documentTools";
-import type { OpenAgentRequest } from "../chat/openSession";
+import type {
+  OpenAgentRequest,
+  OpenDeploymentRequest,
+} from "../chat/openSession";
 import {
   readSessionConversation,
   type SessionConversation,
@@ -160,6 +163,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   private pendingOpen:
     | { type: "open-session"; request: OpenSessionRequest }
     | { type: "open-agent"; request: OpenAgentRequest }
+    | { type: "open-deployment"; request: OpenDeploymentRequest }
     | undefined;
 
   /** Bridge handler for `IAgentRuntimesClient` bridge calls. */
@@ -425,6 +429,25 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
     }
     await this.refreshAgents();
     void this.view?.webview.postMessage({ type: "open-agent", request });
+  }
+
+  /**
+   * Opens a deployed agent in the chat, from the Agent Studio view (the
+   * chat action of a live stage): the chat revealed, the deployments read
+   * again, then the picker told which deployment to select, by its uid
+   * (`open-deployment`), whatever was selected before. A request made
+   * while the page is loading waits for its `ready`.
+   *
+   * @param request - The stage clicked.
+   */
+  public async openDeployment(request: OpenDeploymentRequest): Promise<void> {
+    await vscode.commands.executeCommand("datalayer.agentChat.focus");
+    if (!this.view || !this.pageReady) {
+      this.pendingOpen = { type: "open-deployment", request };
+      return;
+    }
+    await this.refreshAgents();
+    void this.view?.webview.postMessage({ type: "open-deployment", request });
   }
 
   /** Starts the visibility-aware polling timer. Idempotent. */

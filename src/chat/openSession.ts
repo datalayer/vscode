@@ -332,3 +332,87 @@ export function openAgentRequestOf(raw: unknown): OpenAgentRequest | undefined {
     givenName: typeof givenName === "string" ? givenName : "",
   };
 }
+
+/**
+ * A deployed agent opened in the Datalayer Chat from the Agent Studio
+ * view (a live stage's row): the deployment the chat's picker selects.
+ */
+export interface OpenDeploymentRequest {
+  /** The deployment's uid, as ai-agents lists it. */
+  uid: string;
+  /** The agent's name, said when the deployment cannot be talked to. */
+  name: string;
+}
+
+/** The command that opens a deployment in the chat; a live stage's row runs it. */
+export const OPEN_DEPLOYMENT_COMMAND = "datalayer.agentStudio.talkToStage";
+
+/** What the chat says of a deployment opened from the Agent Studio view. */
+export const OPEN_DEPLOYMENT_WORDS = {
+  /**
+   * The deployment is no longer listed (taken down since the view read it).
+   *
+   * @param name - The agent's name.
+   *
+   * @returns The sentence.
+   */
+  notListed: (name: string): string =>
+    `${name || "This agent"} is not among your deployments any more: refresh Agent Studio.`,
+  /** The chat lists no deployed agent while its setting is off. */
+  off: "The Datalayer Chat does not list deployed agents while datalayer.agentChat.enabled is off.",
+} as const;
+
+/**
+ * The picker's choice for a deployment opened from the Agent Studio view:
+ * that deployment, by its uid, never the one picked before; when it cannot
+ * be talked to, nothing is selected and why is said.
+ *
+ * @param request - The stage clicked.
+ * @param deployments - The deployments the picker lists; null while the chat lists none (its setting is off).
+ *
+ * @returns The value to select and nothing said, or null and why.
+ */
+export function openDeploymentChoice(
+  request: OpenDeploymentRequest,
+  deployments: readonly AppChatChoice[] | null,
+): { value: string | null; said: string } {
+  if (deployments === null) {
+    return { value: null, said: OPEN_DEPLOYMENT_WORDS.off };
+  }
+  for (const choice of deployments) {
+    if (choice.kind === "talk" && choice.handle.uid === request.uid) {
+      return { value: APP_VALUE + choice.handle.uid, said: "" };
+    }
+    if (choice.kind === "closed" && choice.uid === request.uid) {
+      return { value: null, said: choice.why };
+    }
+  }
+  return { value: null, said: OPEN_DEPLOYMENT_WORDS.notListed(request.name) };
+}
+
+/**
+ * Whether a message names a deployment to open: what the host's command
+ * and the chat's page accept, and nothing else.
+ *
+ * @param raw - The message's request, or a row of the Agent Studio view, before it is read.
+ *
+ * @returns The request, or undefined when it is not one.
+ */
+export function openDeploymentRequestOf(
+  raw: unknown,
+): OpenDeploymentRequest | undefined {
+  if (raw === null || typeof raw !== "object") {
+    return undefined;
+  }
+  const said = raw as Record<string, unknown>;
+  // A row of the view carries the deployment on its target.
+  const from =
+    said.target !== null && typeof said.target === "object"
+      ? (said.target as Record<string, unknown>)
+      : said;
+  const uid = "deployment" in from ? from.deployment : from.uid;
+  if (typeof uid !== "string" || uid.length === 0) {
+    return undefined;
+  }
+  return { uid, name: typeof from.name === "string" ? from.name : "" };
+}

@@ -32,6 +32,8 @@ import {
 import {
   type OpenAgentRequest,
   openAgentRequestOf,
+  type OpenDeploymentRequest,
+  openDeploymentRequestOf,
 } from "../../src/chat/openSession";
 import type {
   TranscriptLine,
@@ -113,6 +115,8 @@ let currentServices: AppChatServices | null = null;
 let currentOpenRequest: OpenSessionRequest | null = null;
 // The agent the Agents view asked to open (a click on it), if any.
 let currentAgentRequest: OpenAgentRequest | null = null;
+// A live stage clicked in the Agent Studio view: the deployment to select.
+let currentDeploymentRequest: OpenDeploymentRequest | null = null;
 // The local runtimes' approvals, by runtime address: the host reads
 // them over each runtime's websocket and posts them as they change.
 let currentLocalApprovals: Record<string, ApprovalRaised[]> = {};
@@ -326,6 +330,7 @@ function render(): void {
       services={currentServices}
       openRequest={currentOpenRequest}
       agentRequest={currentAgentRequest}
+      deploymentRequest={currentDeploymentRequest}
       localApprovals={currentLocalApprovals}
       readEditor={requestEditorContext}
       documentTools={currentDocumentTools}
@@ -416,6 +421,17 @@ window.addEventListener("message", (event) => {
       );
       if (request) {
         currentAgentRequest = request;
+        render();
+      }
+      break;
+    }
+    case "open-deployment": {
+      // A new object each time: the same stage clicked again is picked again.
+      const request = openDeploymentRequestOf(
+        (data as { request?: unknown }).request,
+      );
+      if (request) {
+        currentDeploymentRequest = request;
         render();
       }
       break;
