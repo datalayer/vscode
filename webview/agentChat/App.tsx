@@ -52,6 +52,8 @@ import type { ApprovalRaised } from "../../src/chat/attention";
 import type { DocumentToolSpec } from "../../src/chat/documentTools";
 import {
   openAgentChoice,
+  openDeploymentChoice,
+  type OpenDeploymentRequest,
   type OpenAgentRequest,
   openSessionChoice,
   type RecordRead,
@@ -233,6 +235,8 @@ export interface AppProps {
   openRequest: OpenSessionRequest | null;
   /** The agent the Agents view asked to open (a click on it), or null. */
   agentRequest: OpenAgentRequest | null;
+  /** A live stage clicked in the Agent Studio view: the deployment to select. */
+  deploymentRequest: OpenDeploymentRequest | null;
   /** The local runtimes' pending approvals, by runtime address. */
   localApprovals: Record<string, ApprovalRaised[]>;
   /** Reads the editor's open file, through the extension host. */
@@ -303,6 +307,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     services,
     openRequest,
     agentRequest,
+    deploymentRequest,
     localApprovals,
     readEditor,
     documentTools,
@@ -377,6 +382,25 @@ function AppInner(props: AppProps): React.JSX.Element {
     }
     setAgentSaid(choice.said);
   }, [agentRequest, agents, agentsError]);
+
+  // A live stage clicked in the Agent Studio view: back to the picker with
+  // that deployment selected, by its uid, whatever was selected before; one
+  // that cannot be talked to selects nothing, and why is said.
+  const handledDeployment = useRef<OpenDeploymentRequest | null>(null);
+  useEffect(() => {
+    // Each request once: the host posts the deployments read again first.
+    if (!deploymentRequest || handledDeployment.current === deploymentRequest) {
+      return;
+    }
+    handledDeployment.current = deploymentRequest;
+    const choice = openDeploymentChoice(deploymentRequest, deployments);
+    setOpened(null);
+    setOpenSaid("");
+    setRecordRead(null);
+    setSelected(choice.value);
+    setAgentSaid(choice.said);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deploymentRequest]);
 
   // Back to all agents: the session closed here, the picker drawn again.
   const backToAgents = useCallback(() => {

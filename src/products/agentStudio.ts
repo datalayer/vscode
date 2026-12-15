@@ -693,8 +693,8 @@ export function stageNodes(stages: readonly StudioStage[]): ProductNode[] {
       ),
     ];
   }
-  return stages.map((stage) =>
-    pageNode(
+  return stages.map((stage) => {
+    const row = pageNode(
       {
         id: `studio:stage:${stage.uid}`,
         label: stage.name,
@@ -704,17 +704,22 @@ export function stageNodes(stages: readonly StudioStage[]): ProductNode[] {
           ...(stage.slug ? [stage.slug] : []),
         ].join(" · "),
         tooltip: stage.live
-          ? "Live at its address on Datalayer. Opens its Ship tab in the Studio."
+          ? "Live at its address on Datalayer. Opens its Ship tab in the Studio; the chat on its row talks to this stage."
           : "Paused. Opens its Ship tab in the Studio.",
         icon: "broadcast",
         color: stage.live ? "testing.iconPassed" : undefined,
-        context: "studio-stage",
+        context: stage.live ? "studio-stage-live" : "studio-stage",
       },
       stage.agentUid
         ? `/studio/agents/${encodeURIComponent(stage.agentUid)}?tab=ship`
         : STUDIO_GROUPS.stages.path,
-    ),
-  );
+    );
+    // What the row's chat action opens: this deployment, by its uid.
+    return {
+      ...row,
+      target: { ...row.target, deployment: stage.uid, name: stage.name },
+    };
+  });
 }
 
 /**

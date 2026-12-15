@@ -575,6 +575,12 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "datalayer.agentStudio.talkToStage",
+        "title": "Talk to This Stage in the Datalayer Chat",
+        "category": "Datalayer Agent Studio",
+        "icon": "$(comment-discussion)"
+      },
+      {
         "command": "datalayer.agentStudio.open",
         "title": "Open on Datalayer",
         "category": "Datalayer Agent Studio",
@@ -1011,6 +1017,10 @@
         },
         {
           "command": "datalayer.agentServer.copyAddress",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentStudio.talkToStage",
           "when": "false"
         },
         {
@@ -1519,8 +1529,18 @@
           "group": "inline@2"
         },
         {
+          "command": "datalayer.agentStudio.talkToStage",
+          "when": "view == datalayerAgentStudio && viewItem == studio-stage-live",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentStudio.talkToStage",
+          "when": "view == datalayerAgentStudio && viewItem == studio-stage-live",
+          "group": "1_open@0"
+        },
+        {
           "command": "datalayer.agentStudio.open",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^studio-(agent|scene|battle|stage|stage-public|ranking|ranking-row)$/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^studio-(agent|scene|battle|stage|stage-live|stage-public|ranking|ranking-row)$/",
           "group": "1_open@1"
         },
         {

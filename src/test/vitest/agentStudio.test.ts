@@ -14,6 +14,11 @@
 
 import { describe, expect, it } from "vitest";
 
+import type { AppChatChoice } from "../../chat/appChat";
+import {
+  openDeploymentChoice,
+  openDeploymentRequestOf,
+} from "../../chat/openSession";
 import {
   agentNodes,
   ownAgentsCount,
@@ -302,12 +307,21 @@ describe("the stages", () => {
     expect(
       mine?.children?.map((row) => [row.label, row.description, row.context]),
     ).toEqual([
-      ["Live one", "Live · v4 · live-one", "studio-stage"],
+      ["Live one", "Live · v4 · live-one", "studio-stage-live"],
       ["Paused one", "Paused · v2 · paused-one", "studio-stage"],
     ]);
     expect(mine?.children?.[0]?.target?.url).toBe(
       "https://datalayer.ai/studio/agents/a2?tab=ship",
     );
+    // The chat action of a live stage opens that stage's own deployment.
+    expect(openDeploymentRequestOf(mine?.children?.[0])).toEqual({
+      uid: "d2",
+      name: "Live one",
+    });
+    expect(openDeploymentRequestOf(mine?.children?.[1])).toEqual({
+      uid: "d1",
+      name: "Paused one",
+    });
     // Datalayer's public stages: each on a public page.
     expect(open?.children?.length).toBeGreaterThan(0);
     expect(
@@ -315,6 +329,65 @@ describe("the stages", () => {
         row.target?.url?.startsWith("https://datalayer.ai/stages/"),
       ),
     ).toBe(true);
+  });
+});
+
+describe("the chat opened on a live stage", () => {
+  const talk = (uid: string): AppChatChoice => ({
+    kind: "talk",
+    handle: {
+      uid,
+      agentspecUid: `agent-${uid}`,
+      name: uid,
+      version: 1,
+      target: "hosted",
+      slug: uid,
+      url: "https://run.example/rt",
+      agentId: "default",
+    },
+  });
+  const listed: AppChatChoice[] = [
+    talk("stage-a"),
+    talk("stage-b"),
+    { kind: "closed", uid: "stage-c", name: "C", why: "C is not always on." },
+  ];
+
+  it("selects the stage clicked, by its deployment, not the one picked before", () => {
+    expect(openDeploymentChoice({ uid: "stage-b", name: "B" }, listed)).toEqual(
+      { value: "app:stage-b", said: "" },
+    );
+    expect(openDeploymentChoice({ uid: "stage-a", name: "A" }, listed)).toEqual(
+      { value: "app:stage-a", said: "" },
+    );
+  });
+
+  it("selects nothing and says why when the stage cannot be talked to", () => {
+    expect(openDeploymentChoice({ uid: "stage-c", name: "C" }, listed)).toEqual(
+      { value: null, said: "C is not always on." },
+    );
+    expect(openDeploymentChoice({ uid: "gone", name: "Gone" }, listed)).toEqual(
+      {
+        value: null,
+        said: "Gone is not among your deployments any more: refresh Agent Studio.",
+      },
+    );
+    expect(openDeploymentChoice({ uid: "stage-a", name: "A" }, null)).toEqual({
+      value: null,
+      said: "The Datalayer Chat does not list deployed agents while datalayer.agentChat.enabled is off.",
+    });
+  });
+
+  it("reads a request from a row or a message, and nothing else", () => {
+    expect(openDeploymentRequestOf({ uid: "d1", name: "N" })).toEqual({
+      uid: "d1",
+      name: "N",
+    });
+    expect(
+      openDeploymentRequestOf({ target: { url: "https://x" } }),
+    ).toBeUndefined();
+    expect(openDeploymentRequestOf({ uid: "" })).toBeUndefined();
+    expect(openDeploymentRequestOf("d1")).toBeUndefined();
+    expect(openDeploymentRequestOf(null)).toBeUndefined();
   });
 });
 

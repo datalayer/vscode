@@ -674,6 +674,7 @@ describe("the Agent Studio view's contributions", () => {
     "studio-scene",
     "studio-battle",
     "studio-stage",
+    "studio-stage-live",
     "studio-stage-public",
     "studio-ranking",
     "studio-ranking-row",
@@ -720,6 +721,25 @@ describe("the Agent Studio view's contributions", () => {
     ).toEqual([
       "view == datalayerAgentStudio && viewItem == studio-group-agents && datalayer.authenticated",
     ]);
+  });
+
+  it("open the chat on a live stage with the command that selects its deployment, never the one that only shows the chat", () => {
+    const onLive = rows.filter((entry) =>
+      (entry.when ?? "").includes("viewItem == studio-stage-live"),
+    );
+    expect(onLive.map((entry) => [entry.command, entry.group])).toEqual([
+      ["datalayer.agentStudio.talkToStage", "inline@1"],
+      ["datalayer.agentStudio.talkToStage", "1_open@0"],
+    ]);
+    expect(
+      rows.some((entry) => entry.command === "datalayer.agentChat.focus"),
+    ).toBe(false);
+    // It needs a row: not offered in the palette.
+    expect(
+      (contributes.menus.commandPalette ?? []).find(
+        (entry) => entry.command === "datalayer.agentStudio.talkToStage",
+      )?.when,
+    ).toBe("false");
   });
 
   it("refresh and open the Studio from the view's title", () => {

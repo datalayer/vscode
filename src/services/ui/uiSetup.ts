@@ -17,7 +17,12 @@ import {
   SESSION_SURFACES_COMMAND,
   SessionSurfacesHandler,
 } from "../../bridges/agentChatBridge";
-import { OPEN_AGENT_COMMAND, openAgentRequestOf } from "../../chat/openSession";
+import {
+  OPEN_AGENT_COMMAND,
+  OPEN_DEPLOYMENT_COMMAND,
+  openAgentRequestOf,
+  openDeploymentRequestOf,
+} from "../../chat/openSession";
 import { filterSaid } from "../../chat/sessions";
 import {
   OPEN_SESSION_COMMAND,
@@ -519,6 +524,21 @@ export async function initializeUI(
       }
       return undefined;
     }),
+  );
+
+  // The chat action of a live stage of the Agent Studio view opens the
+  // chat on that stage's deployment, by its uid.
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      OPEN_DEPLOYMENT_COMMAND,
+      (request: unknown) => {
+        const deployment = openDeploymentRequestOf(request);
+        if (deployment) {
+          return agentChatViewProvider.openDeployment(deployment);
+        }
+        return undefined;
+      },
+    ),
   );
 
   return {

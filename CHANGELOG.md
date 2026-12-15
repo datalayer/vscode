@@ -15,6 +15,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ### Added
 
+- **A live stage has the chat on its row** (`datalayer.agentStudio.talkToStage`): it opens the Datalayer Chat on that stage, by its deployment, whichever agent was picked before, and says why when the stage cannot be talked to
 - **Open on Datalayer** (`datalayer.agentStudio.open`): opens the Studio, or the page of a row of the Agent Studio view, in your browser
 
 ## [0.1.7] - 2026-12-15

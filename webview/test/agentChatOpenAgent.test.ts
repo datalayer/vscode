@@ -226,6 +226,37 @@ describe("the chat opened from the Agents view", () => {
     expect(posted[2]).toEqual({ type: "open-agent", request: clicked });
   });
 
+  it("a live stage clicked: reveals the chat, reads the lists again, then posts that stage's deployment", async () => {
+    const { provider, sdk } = makeProvider();
+    const { view, posted, send } = makeView();
+    provider.resolveWebviewView(view as never);
+
+    // Before the page listens: kept, and posted on `ready`, after the lists.
+    await provider.openDeployment({ uid: "stage-b", name: "B" });
+    expect(commands.executed).toEqual(["datalayer.agentChat.focus"]);
+    expect(posted.find((m) => m.type === "open-deployment")).toBeUndefined();
+    send({ type: "ready" });
+    await settle();
+    const listsAt = posted.findIndex((m) => m.type === "chat-deployments");
+    const openAt = posted.findIndex((m) => m.type === "open-deployment");
+    expect(posted[openAt]).toEqual({
+      type: "open-deployment",
+      request: { uid: "stage-b", name: "B" },
+    });
+    expect(listsAt).toBeGreaterThanOrEqual(0);
+    expect(listsAt).toBeLessThan(openAt);
+
+    // Listening: the lists are read again first, then the stage is named.
+    const listedBefore = sdk.listRuntimes.mock.calls.length;
+    posted.length = 0;
+    await provider.openDeployment({ uid: "stage-a", name: "A" });
+    expect(sdk.listRuntimes.mock.calls.length).toBe(listedBefore + 1);
+    expect(posted[posted.length - 1]).toEqual({
+      type: "open-deployment",
+      request: { uid: "stage-a", name: "A" },
+    });
+  });
+
   it("the picker's + runs the Agents view's create command, then reads the list again", async () => {
     const { provider, sdk } = makeProvider();
     const { view, send } = makeView();
