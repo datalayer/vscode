@@ -389,7 +389,8 @@ describe("Agent Server on Datalayer", () => {
   it("says so when more calls wait than were read", () => {
     const [approvals] = hostedServerNodes(server({ approvalsMore: true }));
     expect(approvals?.description).toBe("1 or more waiting for you");
-    expect(approvals?.children?.at(-1)).toMatchObject({
+    expect(approvals?.children).toHaveLength(2);
+    expect(approvals?.children?.[1]).toMatchObject({
       id: "server:hosted:approvals:more",
       context: "note-problem",
     });
