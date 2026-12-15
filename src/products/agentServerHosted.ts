@@ -42,6 +42,7 @@ import {
   noteNode,
   placedNodes,
   type ProductNode,
+  readingNode,
   signInNode,
 } from "./productNode";
 
@@ -130,6 +131,9 @@ const SITE_WORDS: Record<Site["state"], string> = {
 export function hostedServerNodes(hosted: Hosted<HostedServer>): ProductNode[] {
   if (hosted.state === "signed-out") {
     return [];
+  }
+  if (hosted.state === "reading") {
+    return [readingNode("server")];
   }
   if (hosted.state === "problem") {
     return [noteNode("server:hosted:problem", hosted.problem, true)];

@@ -59,8 +59,9 @@ export class Reading<T> implements vscode.Disposable {
     const reading: Promise<T> = this.readNow()
       .then((value) => {
         if (generation !== this.generation) {
-          // Asked before a reset: an answer of what was, never held or shown.
-          return this.current();
+          // Asked before a reset: an answer of what was, never held or
+          // shown. Who asked is answered by a read made since.
+          return this.read();
         }
         this.hold(value);
         return value;

@@ -39,7 +39,7 @@ import {
 
 import type { HostedReady } from "../../products/agentReadyHosted";
 import type { HostedServer, Part } from "../../products/agentServerHosted";
-import { type Hosted, SIGNED_OUT } from "../../products/productNode";
+import { type Hosted, READING, SIGNED_OUT } from "../../products/productNode";
 import { getValidatedSettingsGroup } from "../config/settingsValidator";
 
 /** The sign-in, as this module asks it. */
@@ -175,11 +175,12 @@ async function part<T>(ask: () => Promise<T>): Promise<Part<T>> {
 /** What a reading of Datalayer does when the person signed in changes. */
 export interface HostedReading {
   /**
-   * Forgets what was read, an answer under way included.
+   * Forgets what was read, an answer under way included, and says what
+   * is known at once to everything that draws the reading.
    *
-   * @param value - What is known at once, when something is.
+   * @param value - What is known at once: nobody signed in, or not answered yet.
    */
-  reset(value?: Hosted<never>): void;
+  reset(value: Hosted<never>): void;
   /**
    * Reads now.
    *
@@ -191,8 +192,10 @@ export interface HostedReading {
 /**
  * The sign-in changed: what Datalayer answered for the person before is
  * forgotten at once, an answer still under way included (it is of the
- * person before, and is never shown or held), then Datalayer is asked
- * again for the person now signed in, or no longer.
+ * person before, and is never shown or held): every reading says signed
+ * out, or not answered yet, so the views, the badge, the status bar and
+ * Home's figures clear together. Then Datalayer is asked again for the
+ * person now signed in, or no longer, and they fill from that answer only.
  *
  * @param auth - The sign-in.
  * @param readings - The readings of Datalayer.
@@ -207,7 +210,10 @@ export function identityChanged(
 ): void {
   forget();
   for (const reading of readings) {
-    reading.reset(auth.isAuthenticated() ? undefined : SIGNED_OUT);
+    // Said to everything that draws the reading (the views, the badge, the
+    // status bar, Home's figures): they clear together, at once, whatever
+    // the change (a sign-out, a sign-in, one person in place of another).
+    reading.reset(auth.isAuthenticated() ? READING : SIGNED_OUT);
   }
   redraw();
   for (const reading of readings) {

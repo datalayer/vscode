@@ -4,6 +4,10 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **When one account replaces another, nothing of the first is counted meanwhile**: the status bar, the badge of the Agent Server view, Home's figures and the picker of waiting calls clear at the same instant as the views, at a sign-out, a sign-in or a change of account, and fill again only from what Datalayer answers for the person now signed in. The views say _Asking Datalayer…_ until it does
+
 ## [0.1.6] - 2026-12-15
 
 ### Fixed
