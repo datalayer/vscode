@@ -107,6 +107,42 @@ describe("a reading, reset", () => {
     expect(reading.last).toBe("of the person now");
   });
 
+  it("answers who asked before the reset with the read already made since, asking nothing more", async () => {
+    const answers = [asked<string>(), asked<string>()];
+    let reads = 0;
+    const reading = new Reading(() => {
+      const next = answers[reads];
+      reads += 1;
+      return next ? next.promise : Promise.reject(new Error("a third read"));
+    });
+    const before = reading.read();
+    reading.reset("not answered yet");
+    const after = reading.read();
+    // The read made after the reset is answered first.
+    answers[1]?.answer("of the person now");
+    expect(await after).toBe("of the person now");
+    answers[0]?.answer("of the person before");
+    expect(await before).toBe("of the person now");
+    expect(reads).toBe(2);
+    expect(reading.last).toBe("of the person now");
+  });
+
+  it("answers who asked before the reset with a new read when none was made since, never with what the reset said", async () => {
+    const answers = [asked<string>(), asked<string>()];
+    let reads = 0;
+    const reading = new Reading(() => {
+      const next = answers[reads];
+      reads += 1;
+      return next ? next.promise : Promise.reject(new Error("a third read"));
+    });
+    const before = reading.read();
+    reading.reset("not answered yet");
+    answers[0]?.answer("of the person before");
+    answers[1]?.answer("of the person now");
+    expect(await before).toBe("of the person now");
+    expect(reads).toBe(2);
+  });
+
   it("holds the value it is reset to, and says it changed", () => {
     const reading = new Reading<string>(() => Promise.resolve("read"));
     const changed: string[] = [];

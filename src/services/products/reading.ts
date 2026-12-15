@@ -31,6 +31,8 @@ export class Reading<T> implements vscode.Disposable {
   private reading: Promise<T> | undefined;
   /** Counts the resets: a read asked before one is not held. */
   private generation = 0;
+  /** Whether a read asked since the last reset was answered. */
+  private answered = false;
 
   /**
    * @param readNow - Reads the product now.
@@ -60,10 +62,13 @@ export class Reading<T> implements vscode.Disposable {
       .then((value) => {
         if (generation !== this.generation) {
           // Asked before a reset: an answer of what was, never held or
-          // shown. Who asked is answered by a read made since.
-          return this.read();
+          // shown. Who asked is answered by a read made since: the one
+          // already answered, else the one under way, else a new one;
+          // never by what the reset said meanwhile.
+          return this.answered && this.held ? this.held.value : this.read();
         }
         this.hold(value);
+        this.answered = true;
         return value;
       })
       .finally(() => {
@@ -83,6 +88,7 @@ export class Reading<T> implements vscode.Disposable {
    */
   reset(value?: T): void {
     this.generation += 1;
+    this.answered = false;
     this.reading = undefined;
     if (value === undefined) {
       this.held = undefined;
