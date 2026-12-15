@@ -650,6 +650,84 @@
         "command": "datalayer.apps.openShip",
         "title": "Open this application's Ship tab",
         "category": "Datalayer"
+      },
+      {
+        "command": "datalayer.agentReady.audit",
+        "title": "Audit a Website (Agent Ready)",
+        "category": "Datalayer",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "datalayer.agentReady.refresh",
+        "title": "Refresh Agent Ready",
+        "category": "Datalayer",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datalayer.agentReady.openReport",
+        "title": "Open the Agent Ready Report",
+        "category": "Datalayer",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "datalayer.agentReady.fix",
+        "title": "Write the Prompt That Fixes the Website (Agent Ready)",
+        "category": "Datalayer",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "datalayer.agentReady.generateFiles",
+        "title": "Draft the Files Agents Look For (Agent Ready)",
+        "category": "Datalayer",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "datalayer.agentReady.openSpec",
+        "title": "Open the Specification",
+        "category": "Datalayer",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "datalayer.agentServer.check",
+        "title": "Check agent-server.yaml",
+        "category": "Datalayer",
+        "icon": "$(check)"
+      },
+      {
+        "command": "datalayer.agentServer.start",
+        "title": "Start the Agent Server",
+        "category": "Datalayer",
+        "icon": "$(play)"
+      },
+      {
+        "command": "datalayer.agentServer.refresh",
+        "title": "Refresh Agent Server",
+        "category": "Datalayer",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datalayer.agentServer.openConsole",
+        "title": "Open the Agent Server Console",
+        "category": "Datalayer",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "datalayer.agentServer.approvals.grant",
+        "title": "Grant",
+        "category": "Datalayer",
+        "icon": "$(check)"
+      },
+      {
+        "command": "datalayer.agentServer.approvals.refuse",
+        "title": "Refuse",
+        "category": "Datalayer",
+        "icon": "$(close)"
+      },
+      {
+        "command": "datalayer.agentServer.copyAddress",
+        "title": "Copy the Address",
+        "category": "Datalayer",
+        "icon": "$(copy)"
       }
     ],
     "authentication": [
@@ -682,16 +760,30 @@
           "initialSize": 1
         },
         {
+          "id": "datalayerAgentReady",
+          "name": "Agent Ready",
+          "icon": "$(dashboard)",
+          "contextualTitle": "Datalayer Agent Ready",
+          "visibility": "collapsed"
+        },
+        {
+          "id": "datalayerAgentServer",
+          "name": "Agent Server",
+          "icon": "$(server)",
+          "contextualTitle": "Datalayer Agent Server",
+          "visibility": "collapsed"
+        },
+        {
           "id": "datalayerSessions",
           "name": "Sessions",
           "icon": "$(comment-discussion)",
-          "contextualTitle": "Datalayer Sessions"
+          "contextualTitle": "Datalayer Agent Studio: Sessions"
         },
         {
           "id": "datalayerRuntimes",
           "name": "Agents",
           "icon": "$(vm)",
-          "contextualTitle": "Datalayer Agents"
+          "contextualTitle": "Datalayer Agent Studio: Agents"
         },
         {
           "id": "datalayerSpaces",
@@ -726,6 +818,10 @@
         "view": "datalayerSpaces",
         "contents": "Welcome to Datalayer Spaces.\n[Login to Datalayer](command:datalayer.login) to view your spaces and documents.",
         "when": "!datalayer.authenticated"
+      },
+      {
+        "view": "datalayerAgentReady",
+        "contents": "Agent Ready scores how well an AI agent can find, read, use and pay a website, out of 100, and says what to fix first. The audit runs on this machine.\n[Audit a Website](command:datalayer.agentReady.audit)"
       }
     ],
     "keybindings": [
@@ -899,6 +995,22 @@
         {
           "command": "datalayer.apps.openShip",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
+        },
+        {
+          "command": "datalayer.agentReady.openSpec",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.grant",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.refuse",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentServer.copyAddress",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -991,6 +1103,36 @@
           "command": "datalayer.sessions.startHere",
           "when": "view == datalayerSessions",
           "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady",
+          "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentReady.refresh",
+          "when": "view == datalayerAgentReady",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "view == datalayerAgentServer",
+          "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentServer.refresh",
+          "when": "view == datalayerAgentServer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "view == datalayerAgentServer",
+          "group": "2_config@1"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "view == datalayerAgentServer",
+          "group": "2_config@2"
         }
       ],
       "view/item/context": [
@@ -1193,6 +1335,61 @@
           "command": "datalayer.sessions.open",
           "when": "view == datalayerSessions && viewItem == seat-session",
           "group": "1_verbs@1"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.openReport",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "1_report@1"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "1_report@2"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "2_fix@1"
+        },
+        {
+          "command": "datalayer.agentReady.generateFiles",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "2_fix@2"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady && viewItem == ready-fix",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.openSpec",
+          "when": "view == datalayerAgentReady && viewItem == ready-check-spec",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.grant",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.refuse",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "inline@2"
+        },
+        {
+          "command": "datalayer.agentServer.copyAddress",
+          "when": "view == datalayerAgentServer && viewItem == server-address",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "view == datalayerAgentServer && viewItem == server-site",
+          "group": "inline@1"
         }
       ],
       "explorer/context": [
@@ -1213,6 +1410,16 @@
           "command": "datalayer.sessions.startHere",
           "when": "explorerResourceIsFolder",
           "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@13"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@14"
         }
       ],
       "editor/title": [
@@ -1234,6 +1441,16 @@
           "command": "datalayer.apps.tryHere",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceFilename == app.py",
           "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@4"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@5"
         }
       ],
       "notebook/toolbar": [
@@ -2202,6 +2419,26 @@
           "type": "string",
           "default": "",
           "description": "Where `agent` is (the agent-runtimes command, 1.10.11 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+        },
+        "datalayer.agentReady.url": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "The website this workspace is the source of, for example https://example.com. Agent Ready offers it when you audit, and says its failed checks on the files they are about (robots.txt, llms.txt, sitemap.xml, the .well-known files). Empty, the only website audited in the workspace is taken."
+        },
+        "datalayer.agentServer.port": {
+          "type": "number",
+          "default": 8770,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port the Agent Server listens on when it is started from the editor (`agent server proxy --port`)."
+        },
+        "datalayer.agentServer.consolePort": {
+          "type": "number",
+          "default": 8771,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port of the Agent Server console on this machine (127.0.0.1), which the Agent Server view reads and where a waiting call is granted or refused (`agent server proxy --console-port`)."
         }
       }
     },

@@ -7,6 +7,8 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) under *
 | Area         | Commands                                                                                                                                                       |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Home         | Home                                                                                                                                                           |
+| Agent Ready  | Audit a Website, Refresh Agent Ready, Open the Agent Ready Report, Write the Prompt That Fixes the Website, Draft the Files Agents Look For                    |
+| Agent Server | Check agent-server.yaml, Start the Agent Server, Refresh Agent Server, Open the Agent Server Console; on a waiting call: Grant, Refuse                         |
 | Account      | Login to Datalayer, Logout, Show Authentication Status                                                                                                         |
 | Sessions     | Refresh and filter sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in the Studio |
 | Local agents | Start the Local Runtime, Stop the Local Runtime, Check a Coding Agent on This Machine, Set a Harness Credential, Start a coding agent here                     |
@@ -29,6 +31,12 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 **Agents**
 
 - `datalayer.agentChat.enabled`: list your applications in the Datalayer Chat (default: on).
+
+**Agent Ready and Agent Server**
+
+- `datalayer.agentReady.url`: the website this workspace is the source of; offered when you audit, and the one whose failed checks are said on your files. Empty takes the only website audited in the workspace.
+- `datalayer.agentServer.port`: the port the Agent Server listens on when started from the editor (default: 8770).
+- `datalayer.agentServer.consolePort`: the port of its console on this machine, which the Agent Server view reads (default: 8771).
 
 **Local runtime**
 

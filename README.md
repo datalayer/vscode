@@ -13,6 +13,24 @@
 
 <img src="https://images.datalayer.io/products/vscode/home.png" alt="The Datalayer page in VS Code: your sessions, agents, spaces, outline and settings under tabs, beside the Datalayer sidebar and the Datalayer Chat"/>
 
+## Three products, in the editor
+
+- **Agent Ready** scores how well an AI agent can find, read, use and pay your website, and says what to fix first. [Agent Ready →](guides/agent-ready.md)
+- **Agent Server** stands in front of your website and your API: agents find it, read it and call it, and every call is decided by your policy. [Agent Server →](guides/agent-server.md)
+- **Agent Studio** is where your agents are: talk to them, pick their sessions back up, run a coding agent in your folder. The **Sessions** and **Agents** views and the **Datalayer Chat** are Agent Studio in VS Code, described below.
+
+## Agent Ready
+
+**Datalayer: Audit a Website (Agent Ready)** audits a website from your machine with the open-source engine. The **Agent Ready** view shows its score out of 100, the score it would have with an agent server, the fixes that count most, and the four layers (Discovery, Accessibility, Usability, Payments) with their checks. Failed checks are said on the files they are about (`robots.txt`, `llms.txt`, the `.well-known` files) when your folder holds them. From a website's row: audit again, get the prompt that tells a coding agent what to fix, draft the missing files.
+
+[More about Agent Ready →](guides/agent-ready.md)
+
+## Agent Server
+
+Check your `agent-server.yaml` as you write it (a refused configuration is underlined on its key), start the Agent Server in a terminal, and follow it in the **Agent Server** view: what it serves, the actions agents can call with the decision your policy gives each, the last decisions, and the calls waiting for a person, which you **grant** or **refuse** from the editor.
+
+[More about Agent Server →](guides/agent-server.md)
+
 ## Talk to your agents
 
 Pick an application you deployed in the Datalayer Agent Studio in the **Datalayer Chat** sidebar and talk to it. The conversation is a session of the deployment, in your name.

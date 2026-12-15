@@ -22,7 +22,8 @@ npm run vsix             # Create universal .vsix package
 - **Message Passing**: Structured messages via `postMessage` between extension and webview
 - **Two Custom Editors**: `.ipynb` (Jupyter notebooks) and `.dlex` (Lexical rich text)
 - **Three Kernel Types**: Remote (Datalayer platform), Local (ZMQ via Python extension), Pyodide (WebAssembly)
-- **Sidebar Views** (registered in this order): Outline, Projects, Spaces, Runtimes, Settings
+- **Sidebar Views** (declared in this order): Home, Agent Ready, Agent Server, Sessions, Agents (Sessions and Agents are Agent Studio), Spaces, Outline, Settings
+- **Three products**: Agent Ready (`products/agentReady.ts`, `commands/agentReady.ts`: the open-source engine `agent ready`, its reports read from `agent-ready-reports/`), Agent Server (`products/agentServer.ts`, `commands/agentServer.ts`: `agent server`, `agent-server.yaml`, the proxy's console on 127.0.0.1) and Agent Studio (the Sessions and Agents views, the Datalayer Chat). The two views share `providers/productTreeProvider.ts`, over rows built by the pure modules
 
 Code documentation lives in the source as TSDoc: each file opens with a `@module` comment describing what it is for and how it fits; there are no per-directory README files.
 

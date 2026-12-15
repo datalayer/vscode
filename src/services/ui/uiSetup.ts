@@ -22,10 +22,18 @@ import {
   OPEN_SESSION_COMMAND,
   type OpenSessionRequest,
 } from "../../chat/sessionVerbs";
+import { readReadySites } from "../../commands/agentReady";
+import {
+  attachAgentServerView,
+  readAgentServer,
+} from "../../commands/agentServer";
+import { readyNodes, type ReadySite } from "../../products/agentReady";
+import { serverNodes, type ServerRead } from "../../products/agentServer";
 import { AgentChatViewProvider } from "../../providers/agentChatViewProvider";
 import { LexicalProvider } from "../../providers/lexicalProvider";
 import { NotebookProvider } from "../../providers/notebookProvider";
 import { OutlineTreeProvider } from "../../providers/outlineTreeProvider";
+import { ProductTreeProvider } from "../../providers/productTreeProvider";
 import type { ProjectsTreeProvider } from "../../providers/projectsTreeProvider";
 import { RuntimesTreeProvider } from "../../providers/runtimesTreeProvider";
 import {
@@ -62,6 +70,10 @@ export interface ExtensionUI {
   sessionsTreeProvider: SessionsTreeProvider;
   /** Tree view provider for runtimes */
   runtimesTreeProvider: RuntimesTreeProvider;
+  /** Tree view provider for Agent Ready: the websites audited in the workspace */
+  agentReadyTreeProvider: ProductTreeProvider<ReadySite[]>;
+  /** Tree view provider for Agent Server: the console of the one running on this machine */
+  agentServerTreeProvider: ProductTreeProvider<ServerRead>;
   /** Optional legacy tree view provider for projects */
   projectsTreeProvider?: ProjectsTreeProvider;
   /** Tree view provider for settings (secrets + datasources) */
@@ -214,6 +226,35 @@ export async function initializeUI(
     }),
   );
 
+  // 3b. Agent Ready and Agent Server, beside Agent Studio's two views
+  //     (Sessions and Agents): the websites the open-source engine audited
+  //     in the workspace, and the console of the Agent Server running on
+  //     this machine.
+  const agentReadyTreeProvider = new ProductTreeProvider(
+    readReadySites,
+    readyNodes,
+  );
+  context.subscriptions.push(
+    agentReadyTreeProvider,
+    vscode.window.createTreeView("datalayerAgentReady", {
+      treeDataProvider: agentReadyTreeProvider,
+      showCollapseAll: true,
+    }),
+  );
+  const agentServerTreeProvider = new ProductTreeProvider(
+    readAgentServer,
+    serverNodes,
+  );
+  const agentServerView = vscode.window.createTreeView("datalayerAgentServer", {
+    treeDataProvider: agentServerTreeProvider,
+    showCollapseAll: true,
+  });
+  context.subscriptions.push(
+    agentServerTreeProvider,
+    agentServerView,
+    attachAgentServerView(agentServerView, agentServerTreeProvider),
+  );
+
   // 4. Settings tree provider (FOURTH) - includes Secrets + Datasources sections
   const settingsTreeProvider = new SettingsTreeProvider(authProvider);
   context.subscriptions.push(
@@ -331,6 +372,8 @@ export async function initializeUI(
     spacesTreeProvider,
     sessionsTreeProvider,
     runtimesTreeProvider,
+    agentReadyTreeProvider,
+    agentServerTreeProvider,
     projectsTreeProvider: undefined,
     settingsTreeProvider,
     controllerManager,

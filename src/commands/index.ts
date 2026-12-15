@@ -19,7 +19,10 @@
 import * as vscode from "vscode";
 
 import { getServiceContainer } from "../extension";
+import type { ReadySite } from "../products/agentReady";
+import type { ServerRead } from "../products/agentServer";
 import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
+import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import type { ProjectsTreeProvider } from "../providers/projectsTreeProvider";
 import { RuntimesTreeProvider } from "../providers/runtimesTreeProvider";
 import type { SessionsTreeProvider } from "../providers/sessionsTreeProvider";
@@ -30,6 +33,8 @@ import { DocumentBridge } from "../services/bridges/documentBridge";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import { registerAgentChatCommands } from "./agentChat";
+import { registerAgentReadyCommands } from "./agentReady";
+import { registerAgentServerCommands } from "./agentServer";
 import { registerAppsCommands } from "./apps";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
@@ -65,6 +70,10 @@ export interface CommandServices {
   runtimesTreeProvider: RuntimesTreeProvider;
   /** The Sessions view (VS-04). */
   sessionsTreeProvider: SessionsTreeProvider;
+  /** The Agent Ready view: the websites audited in the workspace. */
+  agentReadyTreeProvider: ProductTreeProvider<ReadySite[]>;
+  /** The Agent Server view: the console of the one running on this machine. */
+  agentServerTreeProvider: ProductTreeProvider<ServerRead>;
   /** The local runtimes (VS-02). */
   localRuntimes: LocalRuntimeService;
   projectsTreeProvider?: ProjectsTreeProvider;
@@ -133,10 +142,24 @@ export function registerAllCommands(
   registerProfileCommands(context, services.authProvider);
 
   // *Datalayer: Home*: the sidebar's blocks as one page, read from the same tree providers,
-  // in the sidebar's order: Sessions, Agents, Spaces, Outline, Settings
+  // in the sidebar's order: Agent Ready, Agent Server, Sessions, Agents, Spaces, Outline, Settings
   registerHomeCommands(context, {
     authProvider: services.authProvider,
     sections: [
+      {
+        id: "datalayerAgentReady",
+        title: "Agent Ready",
+        icon: "dashboard",
+        provider: services.agentReadyTreeProvider,
+        refresh: () => services.agentReadyTreeProvider.refresh(),
+      },
+      {
+        id: "datalayerAgentServer",
+        title: "Agent Server",
+        icon: "server",
+        provider: services.agentServerTreeProvider,
+        refresh: () => services.agentServerTreeProvider.refresh(),
+      },
       {
         id: "datalayerSessions",
         title: "Sessions",
@@ -196,4 +219,14 @@ export function registerAllCommands(
   // A coding agent in the open folder (VS-06), and the Studio's journey from the editor (VS-11).
   registerStartHereCommands(context, services.localRuntimes);
   registerAppsCommands(context, services.localRuntimes);
+
+  // Agent Ready (the audit of a website) and Agent Server (the one in front of it).
+  registerAgentReadyCommands(context, {
+    localRuntimes: services.localRuntimes,
+    provider: services.agentReadyTreeProvider,
+  });
+  registerAgentServerCommands(context, {
+    localRuntimes: services.localRuntimes,
+    provider: services.agentServerTreeProvider,
+  });
 }
