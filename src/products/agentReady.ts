@@ -25,7 +25,7 @@
  * @module products/agentReady
  */
 
-import { noteNode, placedNodes, type ProductNode } from "./productNode";
+import { noteNode, type ProductNode } from "./productNode";
 
 /** The folder the engine writes its reports under, in the folder it runs in. */
 export const READY_REPORTS_DIR = "agent-ready-reports";
@@ -410,7 +410,7 @@ const FILE_WORDS: Record<ReadyFile["state"], string> = {
  *
  * @returns The gain as a row says it.
  */
-function gainSaid(gain: number): string {
+export function gainSaid(gain: number): string {
   return `+${gain} pts`;
 }
 
@@ -603,31 +603,6 @@ export function readyNodes(sites: readonly ReadySite[]): ProductNode[] {
       noteNode(`ready:${site.folder}:problem`, site.problem, true),
     ),
   ];
-}
-
-/** What the Agent Ready view reads: the engine's reports in the workspace. */
-export interface ReadyView {
-  /** The reports the engine wrote in the workspace's folders. */
-  local: ReadySite[];
-}
-
-/**
- * The view's rows, by place: the websites audited on this machine.
- *
- * @param view - What each place holds.
- *
- * @returns The rows; none when no website was audited.
- */
-export function readyViewNodes(view: ReadyView): ProductNode[] {
-  return placedNodes("ready", [
-    {
-      id: "local",
-      label: "This workspace",
-      description: "audited on this machine",
-      icon: "folder",
-      nodes: readyNodes(view.local),
-    },
-  ]);
 }
 
 /**

@@ -167,7 +167,7 @@ export const agentChatSettingsSchema = z.object({
   enabled: z.boolean().default(APP_CHAT_ENABLED_DEFAULT),
 });
 
-/** Schema for the `datalayer.local` settings group (the local runtime, VS-02). */
+/** Schema for the `datalayer.local` settings group (the local runtime). */
 export const localSettingsSchema = z.object({
   /** Whether a local runtime is started when a session or a Try asks for it. */
   enabled: z.boolean().default(true),

@@ -7,10 +7,10 @@
  */
 
 /**
- * A deployed application's agent in VS Code (STUDIO A-18): the picker's
+ * A deployed application's agent in VS Code: the picker's
  * choices from ai-agents' deployments, the session API's address, the
- * deployed version's spec's host terms (D-10, D-21), `host_context`, the transcript's lines
- * (A-06), the approvals (R-05) and what the host signs for the view.
+ * deployed version's spec's host terms, `host_context`, the transcript's lines
+ *, the approvals and what the host signs for the view.
  */
 
 import {
@@ -222,7 +222,7 @@ describe("the deployed version's host terms", () => {
     expect(() => appHostOf({})).toThrow(refusal);
   });
 
-  it("signs a signed user (D-21)", () => {
+  it("signs a signed user", () => {
     const signed = appHostOf(
       item({ deployment: { embedded: { host: { user: "signed" } } } }),
     );
@@ -250,7 +250,7 @@ describe("the deployed version's host terms", () => {
   });
 });
 
-describe("host_context (D-10)", () => {
+describe("host_context", () => {
   const file = {
     path: "src/app.py",
     language: "python",
@@ -351,7 +351,7 @@ describe("host_context (D-10)", () => {
   });
 });
 
-describe("the transcript's lines (A-06)", () => {
+describe("the transcript's lines", () => {
   const host = {
     connections: [
       { server: "odoo-accounting", tools: [] },
@@ -394,7 +394,7 @@ describe("the transcript's lines (A-06)", () => {
   });
 });
 
-describe("approvals (R-05)", () => {
+describe("approvals", () => {
   it("lists the agent's pending approvals, oldest first", () => {
     const body = {
       approvals: [
@@ -697,7 +697,7 @@ describe("an approval read again before a decision from the editor", () => {
   });
 });
 
-describe("a local runtime's loopback address (VS-02)", () => {
+describe("a local runtime's loopback address", () => {
   const running = ["http://127.0.0.1:41231", "http://127.0.0.1:41232/"];
 
   it("lets plain http and ws through to a runtime running on this machine", () => {

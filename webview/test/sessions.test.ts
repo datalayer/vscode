@@ -7,7 +7,7 @@
  */
 
 /**
- * The Sessions view (VS-04, VS-12): the rows of two places merged with
+ * The Sessions view: the rows of two places merged with
  * their applications, lineage and places, the filters, the sentences, and
  * the team runs built from the control plane's executions.
  */
@@ -411,7 +411,7 @@ describe("the team runs", () => {
   });
 });
 
-describe("the sessions as the status bar watches them (VS-10)", () => {
+describe("the sessions as the status bar watches them", () => {
   it("is one row per session listed, none in front", () => {
     const listed = listedSessionsOf({
       sessions: [

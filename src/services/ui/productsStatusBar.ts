@@ -19,11 +19,16 @@ import * as vscode from "vscode";
 import type { ReadySite } from "../../products/agentReady";
 import type { ServerRead } from "../../products/agentServer";
 import {
+  type HostedServer,
+  hostedWaiting,
+} from "../../products/agentServerHosted";
+import {
   lastAudit,
   PRODUCT_VIEWS,
   productsStatus,
   type StatusItem,
 } from "../../products/overview";
+import { type Hosted, SIGNED_OUT } from "../../products/productNode";
 import { getValidatedSettingsGroup } from "../config/settingsValidator";
 import type { Reading } from "../products/reading";
 
@@ -36,10 +41,12 @@ export class ProductsStatusBar implements vscode.Disposable {
   /**
    * @param reports - Agent Ready's reports in the workspace.
    * @param server - The Agent Server's console of this machine.
+   * @param hosted - Agent Server on Datalayer, for the person signed in.
    */
   constructor(
     private readonly reports: Reading<ReadySite[]>,
     private readonly server: Reading<ServerRead>,
+    private readonly hosted: Reading<Hosted<HostedServer>>,
   ) {
     // Left of the sessions' item (99): the score, then the calls waiting.
     this.score = vscode.window.createStatusBarItem(
@@ -61,6 +68,7 @@ export class ProductsStatusBar implements vscode.Disposable {
       this.approvals,
       reports.onDidRead(() => this.draw()),
       server.onDidRead(() => this.draw()),
+      hosted.onDidRead(() => this.draw()),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration("datalayer.agentReady")) {
           this.draw();
@@ -77,6 +85,7 @@ export class ProductsStatusBar implements vscode.Disposable {
         getValidatedSettingsGroup("agentReady").url,
       ),
       this.server.last ?? { problem: "", consoleUrl: "", stopped: true },
+      hostedWaiting(this.hosted.last ?? SIGNED_OUT).length,
     );
     show(this.score, status.score);
     show(this.approvals, status.approvals);

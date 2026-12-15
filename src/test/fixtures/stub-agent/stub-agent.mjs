@@ -1,4 +1,4 @@
-// A stand-in for `agent` in the extension-host suite (VSCODE VS-14): no
+// A stand-in for `agent` in the extension-host suite: no
 // Python, no model, no key. It answers `--version`, serves a local runtime
 // (`serve local:`, the only serve it knows: a bare `serve` is a runtime on
 // Datalayer since agent-runtimes 1.10.11, refused here) with the routes the
@@ -10,8 +10,8 @@
 // `loop.app/v1` among them) with a 422, and `specs run` refuses such a file. Its approvals
 // websocket (`/api/v1/tool-approvals/ws`) raises one approval for each
 // session opened and takes the decision as the real one does
-// (`agent.snapshot` / `tool_approval_decision`, VS-07); a session is
-// described and its messages read by uid (VS-24). Nothing else; a request
+// (`agent.snapshot` / `tool_approval_decision`); a session is
+// described and its messages read by uid. Nothing else; a request
 // it does not know is a 404.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";

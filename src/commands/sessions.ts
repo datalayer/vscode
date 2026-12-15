@@ -5,7 +5,7 @@
  */
 
 /**
- * The Sessions view's commands (VS-04, VS-05, VS-03): refresh, filter and
+ * The Sessions view's commands: refresh, filter and
  * open; the verbs — *Resume*, *Switch agent…*, *Fork…*, *Export…*,
  * *Import…*, *Rename…* and *End* — calling the session's agent's session
  * API (`agentSessionsClient`, under the agent's ULID) from the extension

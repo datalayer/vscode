@@ -43,7 +43,15 @@ import {
   siteUrlOf,
   workspaceAudit,
 } from "../products/agentReady";
-import { type ProductNode, unknownCommand } from "../products/productNode";
+import {
+  hostedAuditRunning,
+  type HostedReady,
+} from "../products/agentReadyHosted";
+import {
+  type Hosted,
+  type ProductNode,
+  unknownCommand,
+} from "../products/productNode";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import {
@@ -53,6 +61,11 @@ import {
   workFolder,
 } from "../services/products/agentCommand";
 import type { Reading } from "../services/products/reading";
+
+/** How often the websites are read again while an audit runs on Datalayer. */
+const HOSTED_AUDIT_EVERY_MS = 10_000;
+/** How many times at most: five minutes. */
+const HOSTED_AUDIT_TRIES = 30;
 
 /** The folders a site's source is never looked for in. */
 const NOT_SOURCE = `**/{node_modules,.git,${READY_REPORTS_DIR},${READY_FILES_DIR}}/**`;
@@ -137,19 +150,26 @@ export interface AgentReadyServices {
   localRuntimes: LocalRuntimeService;
   /** The engine's reports in the workspace, as last read. */
   reports: Reading<ReadySite[]>;
+  /** Agent Ready on Datalayer. */
+  hosted: {
+    /** What Datalayer last answered, shared with the view. */
+    reading: Reading<Hosted<HostedReady>>;
+    /** Starts an audit of a website there, asked by a person. */
+    audit: (siteUid: string) => Promise<void>;
+  };
 }
 
 /**
  * Registers Agent Ready's commands, its diagnostics and the watch on its reports.
  *
  * @param context - The extension context.
- * @param services - Where `agent` is, and the reports' shared reading.
+ * @param services - Where `agent` is, the reports' shared reading and Agent Ready on Datalayer.
  */
 export function registerAgentReadyCommands(
   context: vscode.ExtensionContext,
   services: AgentReadyServices,
 ): void {
-  const { localRuntimes, reports } = services;
+  const { localRuntimes, reports, hosted } = services;
   const output = vscode.window.createOutputChannel("Datalayer: Agent Ready");
   const diagnostics = vscode.languages.createDiagnosticCollection(
     "datalayer-agent-ready",
@@ -264,6 +284,53 @@ export function registerAgentReadyCommands(
         void vscode.window.showErrorMessage(sentence);
       }
     };
+
+  /**
+   * Audits a website on Datalayer: the row's, else the one picked among
+   * those followed there. The websites are read again until it has finished.
+   *
+   * @param node - The row the command was run on, when it was.
+   */
+  const auditOnDatalayer = async (node?: ProductNode): Promise<void> => {
+    let siteUid = node?.target?.siteUid;
+    let domain = node?.target?.domain ?? "";
+    if (!siteUid) {
+      const read = await hosted.reading.read();
+      if (read.state !== "read") {
+        void vscode.window.showInformationMessage(
+          read.state === "problem"
+            ? read.problem
+            : "Sign in to Datalayer to audit a website you follow there.",
+        );
+        return;
+      }
+      const picked = await vscode.window.showQuickPick(
+        read.value.sites.map((site) => ({
+          label: site.domain,
+          description: site.url,
+          uid: site.uid,
+        })),
+        { placeHolder: "Which website, among those you follow on Datalayer?" },
+      );
+      if (!picked) {
+        return;
+      }
+      siteUid = picked.uid;
+      domain = picked.label;
+    }
+    await hosted.audit(siteUid);
+    void vscode.window.showInformationMessage(
+      `Datalayer audits ${domain || "the website"} now: its score shows in Agent Ready when it is done.`,
+    );
+    for (let tried = 0; tried < HOSTED_AUDIT_TRIES; tried += 1) {
+      if (!hostedAuditRunning(await hosted.reading.read())) {
+        return;
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, HOSTED_AUDIT_EVERY_MS),
+      );
+    }
+  };
 
   const audit = async (node?: ProductNode): Promise<void> => {
     let url = node?.target?.url;
@@ -409,8 +476,12 @@ export function registerAgentReadyCommands(
     vscode.commands.registerCommand(
       "datalayer.agentReady.refresh",
       guarded(async () => {
-        await readAgain();
+        await Promise.all([readAgain(), hosted.reading.read()]);
       }),
+    ),
+    vscode.commands.registerCommand(
+      "datalayer.agentReady.auditOnDatalayer",
+      guarded(auditOnDatalayer),
     ),
     vscode.commands.registerCommand(
       "datalayer.agentReady.openReport",

@@ -33,7 +33,7 @@
  * selects it. Like a session opened from the Sessions view (`open-session`),
  * a request made before the page listens is posted on its `ready`.
  *
- * ## A deployed application's agent (STUDIO A-18)
+ * ## A deployed application's agent
  *
  * Beside the runtimes, the provider lists the person's deployments at
  * ai-agents (`GET /api/ai-agents/v1/agents/deployments`, the runtimes plane)
@@ -121,7 +121,7 @@ export interface ChatAgentHandle {
    * to `"default"` instead — see `webview/agentChat/App.tsx`.
    */
   runtimeName: string;
-  /** A Datalayer runtime's uid: what a session's `runsOn` names (VS-24). */
+  /** A Datalayer runtime's uid: what a session's `runsOn` names. */
   uid?: string;
   /** Ingress URL used as the `baseUrl` on `<Chat>`. */
   ingress: string;
@@ -131,7 +131,7 @@ export interface ChatAgentHandle {
   givenName: string;
   /** Environment name (e.g. `ai-agents-env`). */
   environmentName: string;
-  /** Where it runs: `local` for a local runtime of a workspace folder (VS-02), no token lent to it. */
+  /** Where it runs: `local` for a local runtime of a workspace folder, no token lent to it. */
   place?: "datalayer" | "local";
 }
 
@@ -190,16 +190,16 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   /**
    * The URL prefixes the network bridge signs with the person's token:
    * the runtimes of the deployments last listed, Tool Approvals, Spacer's
-   * items (STUDIO A-18). Empty while nobody is signed in.
+   * items. Empty while nobody is signed in.
    */
   private signedPrefixes: string[] = [];
 
-  /** The deployments last listed that can be talked to, by uid (A-18). */
+  /** The deployments last listed that can be talked to, by uid. */
   private talkable = new Map<string, AppChatHandle>();
 
   /**
    * The user tokens ai-agents signed the person with, by deployment, for
-   * the deployments that take only a signed user (D-21): put in their
+   * the deployments that take only a signed user: put in their
    * runs' bodies by the network bridge, never posted to the webview.
    */
   private signedUsers = new Map<string, SignedUser | null>();
@@ -216,7 +216,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
    * @param context - VS Code extension context.
    * @param authProvider - Auth provider for event subscription.
    * @param sdk - Shared extended DatalayerClient instance.
-   * @param localRuntimes - The local runtimes (VS-02), listed as places beside Datalayer's runtimes.
+   * @param localRuntimes - The local runtimes, listed as places beside Datalayer's runtimes.
    */
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -231,7 +231,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
     private readonly surfaces?: {
       attach(webview: vscode.Webview): vscode.Disposable;
     },
-    /** The local runtimes' approvals (VS-07): posted to the chat's banner. */
+    /** The local runtimes' approvals: posted to the chat's banner. */
     private readonly localApprovals?: LocalApprovalSource,
   ) {
     // Forward `extensionMode` so the bridge can include JS stack traces in
@@ -245,7 +245,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
           ? this.authProvider.getToken() || undefined
           : undefined,
       (url, method, body) => this.signedRunBody(url, method, body),
-      // A local runtime's loopback address (VS-02): plain http/ws to a
+      // A local runtime's loopback address: plain http/ws to a
       // runtime running on this machine, and to nothing else.
       (url) =>
         loopbackRuntimeUrl(
@@ -286,7 +286,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
     const bridgeSubscription = this.bridge.attach(webviewView.webview);
     const networkSubscription = this.networkBridge.attach(webviewView.webview);
     const surfacesSubscription = this.surfaces?.attach(webviewView.webview);
-    // A local runtime's approvals as they change (VS-07): the banner's
+    // A local runtime's approvals as they change: the banner's
     // source for a session on this machine; *Show* focuses the chat on one.
     const approvalsSubscription = this.localApprovals?.onDidChange((change) => {
       void webviewView.webview.postMessage({
@@ -587,7 +587,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
 
   /**
    * Lists the person's deployments at ai-agents and posts them to the
-   * webview as `chat-deployments` (STUDIO A-18); their always-on runtimes
+   * webview as `chat-deployments`; their always-on runtimes
    * become the prefixes the bridge signs.
    */
   private async refreshDeployments(): Promise<void> {
@@ -670,7 +670,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * The person's user token for a deployment (D-21), asked of ai-agents with
+   * The person's user token for a deployment, asked of ai-agents with
    * their own token when there is none or it is about to end.
    *
    * @param deploymentUid - The uid of the deployment talked to.
@@ -696,7 +696,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
   }
 
   /**
-   * Answers the view's `user-token-request` (D-21): signs the person for a
+   * Answers the view's `user-token-request`: signs the person for a
    * deployment listed as talked to, and says only whether it was done.
    *
    * @param requestId - The id the view's request is answered under.
@@ -726,7 +726,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
 
   /**
    * The body a run of a signed deployment leaves with: its user token put in
-   * as `forwardedProps.loop.user_token` (D-21); `undefined` for any other
+   * as `forwardedProps.loop.user_token`; `undefined` for any other
    * request, sent as the webview built it.
    *
    * @param url - The request's URL.
@@ -932,7 +932,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
 
   /**
    * Answers the view's `editor-context-request` with the active editor's
-   * file (STUDIO A-18, D-10): asked only when an application's agent calls
+   * file: asked only when an application's agent calls
    * `host_context` and its spec names the page.
    *
    * @param requestId - The id the view's request is answered under.
@@ -1023,7 +1023,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
           });
         }
       }
-      // The local runtimes (VS-02): a place beside Datalayer's, over
+      // The local runtimes: a place beside Datalayer's, over
       // loopback, no token lent (the bridge signs its prefixes alone).
       for (const local of this.localRuntimes?.handles() ?? []) {
         agents.push(local);

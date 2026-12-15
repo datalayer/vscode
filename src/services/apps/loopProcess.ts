@@ -5,10 +5,10 @@
  */
 
 /**
- * Running `loop` as a child of the extension host (VSCODE VS-11): spawning
+ * Running `loop` as a child of the extension host: spawning
  * it with a line reader over its output, and picking a free loopback port.
  * Where `loop` is and whether it answers is `LocalRuntimeService.detect`'s
- * (VS-02). No `vscode` import: the commands own the editor.
+ *. No `vscode` import: the commands own the editor.
  *
  * @module services/apps/loopProcess
  */

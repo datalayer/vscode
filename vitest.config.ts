@@ -5,7 +5,7 @@
  */
 
 /**
- * Two vitest projects (VSCODE VS-14):
+ * Two vitest projects:
  *
  * - `webview`: `webview/test/**` under jsdom, `vscode` aliased to the stub —
  *   the webview's components and the pure modules it imports.

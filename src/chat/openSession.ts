@@ -209,7 +209,7 @@ export function openSessionChoice(
 }
 
 /**
- * The chat's protocol on a session's runtime (VS-24): the AG-UI route of the
+ * The chat's protocol on a session's runtime: the AG-UI route of the
  * session's agent, each thread one of its sessions — as the Studio's chat
  * view speaks to a runtime — with its ui channel, its files and its sessions
  * under its ULID (`/api/v1/agents/<AGENT_ULID>/sessions`), so a session

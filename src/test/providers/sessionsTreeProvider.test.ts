@@ -5,7 +5,7 @@
  */
 
 /**
- * The Sessions view (VS-04, VS-12) in the extension host, with stub
+ * The Sessions view in the extension host, with stub
  * answers: the places, the rows under an application, a place that did not
  * answer in one row, the filter, the team runs with their seats.
  */

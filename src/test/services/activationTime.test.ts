@@ -5,7 +5,7 @@
  */
 
 /**
- * The extension's activation time (VS-14): measured by its own
+ * The extension's activation time: measured by its own
  * `activationTimer`, answered on `extension.exports`, said in the run's log
  * and held under a budget, so a service made eager again shows in CI.
  */
@@ -22,7 +22,7 @@ import type { DatalayerExtensionApi } from "../../extension";
  */
 const ACTIVATION_BUDGET_MS = 15_000;
 
-suite("The extension's activation time (VS-14)", () => {
+suite("The extension's activation time", () => {
   test("is measured, said and under its budget", async () => {
     const extension = vscode.extensions.getExtension<DatalayerExtensionApi>(
       "Datalayer.datalayer-jupyter-vscode",
@@ -36,7 +36,7 @@ suite("The extension's activation time (VS-14)", () => {
       "the activation did not complete, so it measured nothing",
     );
     console.log(
-      `[VS-14] Activation took ${Math.round(measured as number)} ms (budget ${ACTIVATION_BUDGET_MS} ms) on ${process.platform}.`,
+      `Activation took ${Math.round(measured as number)} ms (budget ${ACTIVATION_BUDGET_MS} ms) on ${process.platform}.`,
     );
     assert.ok(
       (measured as number) < ACTIVATION_BUDGET_MS,

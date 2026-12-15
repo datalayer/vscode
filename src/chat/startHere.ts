@@ -5,7 +5,7 @@
  */
 
 /**
- * *Datalayer: Start a coding agent here* (VSCODE VS-06).
+ * *Datalayer: Start a coding agent here*.
  *
  * A coding agent — Claude Code, Codex, any harness of the catalogue — is
  * started in the open workspace folder on the local runtime of that folder:
@@ -18,9 +18,8 @@
  * under its ULID (`POST /api/v1/agents/<AGENT_ULID>/sessions`). The folder's own instructions files
  * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.goosehints`) are kept and said;
  * one that is the harness's own instructions file is refused, since the
- * runtime writes that file read-only for the harness (the seam named in
- * the plan). The open file reaches the agent as `host_context` under A-18's
- * rule: only when the agent spec names `page` and a rule lets it.
+ * runtime writes that file read-only for the harness. The open file reaches the agent as `host_context` under the
+ * same rule as a deployed agent: only when the agent spec names `page` and a rule lets it.
  *
  * Pure: no `vscode`, no React, no network, no file system. The command
  * (`commands/startHere.ts`) does the I/O.
@@ -64,7 +63,7 @@ export const NO_FOLDER_SENTENCE =
 export const NO_HARNESS_SENTENCE =
   "The local runtime lists no harness (`GET /api/v1/harnesses`): update agent-runtimes with `uv tool install 'agent-runtimes[shield]'`.";
 
-/** The command that keeps a harness credential in the secret storage (VS-03's). */
+/** The command that keeps a harness credential in the secret storage. */
 export const SET_CREDENTIAL_COMMAND = "datalayer.sessions.setCredential";
 
 /**
@@ -399,7 +398,7 @@ export interface StartedSession extends OpenSessionRequest {
   url: string;
   /** The application's name. */
   name: string;
-  /** What the agent spec says its host passes (A-18's rule, unchanged). */
+  /** What the agent spec says its host passes (the rule of a deployed agent, unchanged). */
   host: AppHost;
 }
 

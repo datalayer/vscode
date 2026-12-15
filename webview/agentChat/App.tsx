@@ -8,7 +8,7 @@
  * Agent Chat sidebar application component.
  *
  * Renders an agent picker — the person's runtimes, and their deployed
- * always-on applications (STUDIO A-18, talked to by `AppChat`) — then
+ * always-on applications (talked to by `AppChat`) — then
  * lazy-loads the heavy `<Chat>` component from `@datalayer/agent-runtimes`
  * via `React.lazy` + `Suspense`. This keeps the initial bundle small
  * (~3 MiB) so the webview evaluates immediately; the Chat chunk (~16 MiB)
@@ -83,7 +83,7 @@ import {
   setSurfaceContext,
 } from "./sessionSurfaces";
 
-// A deployed application's chat (STUDIO A-18), loaded when one is picked.
+// A deployed application's chat, loaded when one is picked.
 const LazyAppChat = React.lazy(() => import("./AppChat"));
 
 /** The picker's value for a runtime. */
@@ -233,7 +233,7 @@ export interface AppProps {
   openRequest: OpenSessionRequest | null;
   /** The agent the Agents view asked to open (a click on it), or null. */
   agentRequest: OpenAgentRequest | null;
-  /** The local runtimes' pending approvals, by runtime address (VS-07). */
+  /** The local runtimes' pending approvals, by runtime address. */
   localApprovals: Record<string, ApprovalRaised[]>;
   /** Reads the editor's open file, through the extension host. */
   readEditor: () => Promise<EditorContext | undefined>;
@@ -241,7 +241,7 @@ export interface AppProps {
   documentTools: DocumentToolSpec[];
   /** Runs one on the active Datalayer editor, through the extension host. */
   callDocumentTool: CallDocumentTool;
-  /** Asks the extension host to sign the person for a deployment (D-21). */
+  /** Asks the extension host to sign the person for a deployment. */
   signUser: (deploymentUid: string) => Promise<void>;
   /** Asks the extension host for a session's conversation, read-only. */
   readSessionConversation: ReadSessionConversation;
@@ -454,7 +454,7 @@ function AppInner(props: AppProps): React.JSX.Element {
   );
 
   // A session of a deployed application opened from the Sessions view
-  // (VS-24): its conversation read by uid on the always-on runtime.
+  //: its conversation read by uid on the always-on runtime.
   const openedApp =
     opened &&
     opened.place.kind !== "local" &&
@@ -464,7 +464,7 @@ function AppInner(props: AppProps): React.JSX.Element {
       ? opened
       : null;
 
-  // The session opened on the runtime picked (VS-24): the Sessions view's
+  // The session opened on the runtime picked: the Sessions view's
   // request, when it names this local runtime — its conversation read by
   // uid over the session API, the thread's menu drawn.
   const openedLocal =
@@ -633,7 +633,7 @@ function AppInner(props: AppProps): React.JSX.Element {
     return undefined;
   }, [selectedAgent, selectedApp, openedOnRuntime, runtimeAgent]);
 
-  // A local runtime's approvals (VS-07): the banner's source for a session
+  // A local runtime's approvals: the banner's source for a session
   // on this machine — read by the host over the runtime's websocket; the
   // banner listing them is what allows a decision from the notification.
   const localPending = useMemo<ApprovalRaised[]>(
@@ -732,7 +732,7 @@ function AppInner(props: AppProps): React.JSX.Element {
       <Suspense fallback={<LoadingChat />}>
         <AgentRuntimesClientProvider client={client}>
           <LazyChat
-            // A session opened from the Sessions view (VS-24): its
+            // A session opened from the Sessions view: its
             // conversation, over the session API; another open is
             // another chat.
             key={

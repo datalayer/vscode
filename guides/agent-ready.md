@@ -48,6 +48,15 @@ When the folder is the source of the website, the failed checks are said on the 
 
 The findings are those of one website: the one named in `datalayer.agentReady.url`, or, when the setting is empty, the only website audited in the folder. They change when you audit again, not as you type: the audit reads the site as it is published.
 
+## Your websites on Datalayer
+
+Signed in, the view has two parts: **This workspace**, the websites audited on this machine, and **On Datalayer**, the websites you follow there (your own first, then those you compare yours with). Each shows its newest score, the score with an agent server, the score it aims for when you set one, and its **past audits**, the newest first, the weekly ones marked.
+
+- The icon on a website's row, or **Datalayer Agent Ready: Audit a Website on Datalayer**, asks Datalayer to audit it now. The row says _auditing…_ until it is done.
+- Right-click it and choose **Audit a Website** to audit the same address from this machine instead.
+
+Signed out, the view shows this machine's audits only, and one row offers the sign-in. Nothing is asked of Datalayer until you sign in, and nothing is changed there unless you ask for an audit. Datalayer is read when you sign in and when you refresh the view.
+
 ## The score at a glance
 
 The status bar (bottom right) shows the last score, for example _47/100_: the website named in `datalayer.agentReady.url`, else the last one audited. Hover it for the score with an agent server; click it to open the Agent Ready view. The **Datalayer: Home** page shows the same score beside the score with Agent Server.

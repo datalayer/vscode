@@ -24,10 +24,20 @@ import {
   type OpenSessionRequest,
 } from "../../chat/sessionVerbs";
 import { readReadySites } from "../../commands/agentReady";
-import { readAgentServer, watchAgentServer } from "../../commands/agentServer";
-import { type ReadySite, readyViewNodes } from "../../products/agentReady";
-import { type ServerRead, serverViewNodes } from "../../products/agentServer";
+import {
+  type HostedServerAccess,
+  readAgentServer,
+  watchAgentServer,
+} from "../../commands/agentServer";
+import type { ReadySite } from "../../products/agentReady";
+import {
+  type HostedReady,
+  readyViewNodes,
+} from "../../products/agentReadyHosted";
+import type { ServerRead } from "../../products/agentServer";
+import { serverViewNodes } from "../../products/agentServerHosted";
 import { PRODUCT_VIEWS } from "../../products/overview";
+import type { Hosted } from "../../products/productNode";
 import { AgentChatViewProvider } from "../../providers/agentChatViewProvider";
 import { AgentStudioTreeProvider } from "../../providers/agentStudioTreeProvider";
 import { LexicalProvider } from "../../providers/lexicalProvider";
@@ -49,6 +59,12 @@ import type { ExtendedDatalayerClient } from "../core/datalayerAdapter";
 import { LocalApprovalSource } from "../localRuntime/localApprovalSource";
 import type { LocalRuntimeService } from "../localRuntime/localRuntimeService";
 import { ServiceLoggers } from "../logging/loggers";
+import {
+  answerHostedApproval,
+  HostedServerReader,
+  readHostedReady,
+  startHostedAudit,
+} from "../products/hosted";
 import { Reading } from "../products/reading";
 import { ApprovalNotifications } from "./approvalNotifications";
 import { DiffDocuments } from "./diffDocuments";
@@ -68,7 +84,7 @@ export interface ExtensionUI {
   outlineTreeProvider: OutlineTreeProvider;
   /** Tree view provider for spaces */
   spacesTreeProvider: SpacesTreeProvider;
-  /** Tree view provider for the Sessions view (VS-04) */
+  /** Tree view provider for the Sessions view */
   sessionsTreeProvider: SessionsTreeProvider;
   /** Tree view provider for runtimes */
   runtimesTreeProvider: RuntimesTreeProvider;
@@ -78,10 +94,17 @@ export interface ExtensionUI {
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read */
   agentReadyReports: Reading<ReadySite[]>;
+  /** Agent Ready on Datalayer, for the person signed in. */
+  agentReadyHosted: {
+    reading: Reading<Hosted<HostedReady>>;
+    audit: (siteUid: string) => Promise<void>;
+  };
   /** Tree view provider for Agent Server */
   agentServerTreeProvider: ProductTreeProvider;
   /** The console of the Agent Server on this machine, as last read */
   agentServerReading: Reading<ServerRead>;
+  /** Agent Server on Datalayer, for the person signed in. */
+  agentServerHosted: HostedServerAccess;
   /** Optional legacy tree view provider for projects */
   projectsTreeProvider?: ProjectsTreeProvider;
   /** Tree view provider for settings (secrets + datasources) */
@@ -97,7 +120,7 @@ export interface ExtensionUI {
  * @param context - VS Code extension context.
  * @param authProvider - Authentication provider instance.
  * @param datalayer - Datalayer instance.
- * @param localRuntimes - The local runtimes (VS-02), listed as a place in the Sessions view and the chat.
+ * @param localRuntimes - The local runtimes, listed as a place in the Sessions view and the chat.
  *
  * @returns Container with all initialized UI components.
  *
@@ -277,21 +300,41 @@ export async function initializeUI(
   //    notifications all draw. A view's rows are grouped by place: this
   //    machine today, Datalayer beside it for the person signed in.
   const agentReadyReports = new Reading(readReadySites);
+  const agentReadyHosted = {
+    reading: new Reading(() => readHostedReady(authProvider)),
+    audit: (siteUid: string) => startHostedAudit(authProvider, siteUid),
+  };
   const agentReadyTreeProvider = new ProductTreeProvider(async () =>
-    readyViewNodes({ local: await agentReadyReports.current() }),
+    readyViewNodes({
+      local: await agentReadyReports.current(),
+      hosted: await agentReadyHosted.reading.current(),
+    }),
   );
   context.subscriptions.push(
     agentReadyReports,
+    agentReadyHosted.reading,
     agentReadyTreeProvider,
     agentReadyReports.onDidChange(() => agentReadyTreeProvider.refresh()),
+    agentReadyHosted.reading.onDidChange(() =>
+      agentReadyTreeProvider.refresh(),
+    ),
     vscode.window.createTreeView(PRODUCT_VIEWS.ready, {
       treeDataProvider: agentReadyTreeProvider,
       showCollapseAll: true,
     }),
   );
   const agentServerReading = new Reading(readAgentServer);
+  const hostedServerReader = new HostedServerReader(authProvider);
+  const agentServerHosted: HostedServerAccess = {
+    reading: new Reading(() => hostedServerReader.read()),
+    forget: () => hostedServerReader.forget(),
+    answer: (holdId, verb) => answerHostedApproval(authProvider, holdId, verb),
+  };
   const agentServerTreeProvider = new ProductTreeProvider(async () =>
-    serverViewNodes({ local: await agentServerReading.current() }),
+    serverViewNodes({
+      local: await agentServerReading.current(),
+      hosted: await agentServerHosted.reading.current(),
+    }),
   );
   const agentServerView = vscode.window.createTreeView(PRODUCT_VIEWS.server, {
     treeDataProvider: agentServerTreeProvider,
@@ -299,14 +342,26 @@ export async function initializeUI(
   });
   context.subscriptions.push(
     agentServerReading,
+    agentServerHosted.reading,
     agentServerTreeProvider,
     agentServerView,
     watchAgentServer(
       agentServerView,
       agentServerTreeProvider,
       agentServerReading,
+      agentServerHosted,
     ),
-    new ProductsStatusBar(agentReadyReports, agentServerReading),
+    new ProductsStatusBar(
+      agentReadyReports,
+      agentServerReading,
+      agentServerHosted.reading,
+    ),
+    // A sign-in or a sign-out: Datalayer is asked again, or no longer.
+    authProvider.onAuthStateChanged(() => {
+      hostedServerReader.forget();
+      agentReadyHosted.reading.read().catch(() => undefined);
+      agentServerHosted.reading.read().catch(() => undefined);
+    }),
   );
 
   // 4. Settings tree provider (FOURTH) - includes Secrets + Datasources sections
@@ -332,7 +387,7 @@ export async function initializeUI(
   const sessionStatusBar = new SessionStatusBar();
   context.subscriptions.push(diffs, terminals, sessionStatusBar);
   const approvalNotifications = new ApprovalNotifications();
-  // The local runtimes' approvals (VS-07): decided over each runtime's
+  // The local runtimes' approvals: decided over each runtime's
   // websocket, said as notifications and handed to the chat's banner.
   const localApprovals = new LocalApprovalSource(
     localRuntimes,
@@ -429,8 +484,10 @@ export async function initializeUI(
     agentStudioTreeProvider,
     agentReadyTreeProvider,
     agentReadyReports,
+    agentReadyHosted,
     agentServerTreeProvider,
     agentServerReading,
+    agentServerHosted,
     projectsTreeProvider: undefined,
     settingsTreeProvider,
     controllerManager,

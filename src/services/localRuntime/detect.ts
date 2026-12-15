@@ -5,7 +5,7 @@
  */
 
 /**
- * Finding `agent` on this machine and starting a local runtime (VS-02).
+ * Finding `agent` on this machine and starting a local runtime.
  *
  * The pure part is agent-runtimes' `portable/localRuntime.ts`, the one
  * Datalayer Desktop imports too: the candidate paths (`datalayer.local.agentPath`,

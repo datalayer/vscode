@@ -25,7 +25,7 @@ Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**
 - **Agent Studio**: your **Sessions**, your **Agents** and your **Spaces**, as three groups of one tree.
 - **Agent Server**: the calls waiting for you (counted on the view's badge), the actions agents can call, the activity, and your site.
 
-Agent Ready and Agent Server run on your machine and need no account. The **Outline** view shows while the open notebook or document has an outline.
+Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
 
 **Datalayer: Home** opens the three products on one page: your score today beside the score with Agent Server, the steps to get set up, then each product with its figures and its actions.
 

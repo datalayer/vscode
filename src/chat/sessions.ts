@@ -5,7 +5,7 @@
  */
 
 /**
- * The Sessions view's rows (VS-04, VS-12): the person's sessions on
+ * The Sessions view's rows: the person's sessions on
  * Datalayer (through ai-agents) and on this machine (each local runtime's
  * agents, `GET /api/v1/runtime-agents`, and each agent's sessions under its
  * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one tree grouped by
@@ -313,7 +313,7 @@ export const NO_LOCAL_RUNTIME_SENTENCE =
   "No local runtime is running: start a coding agent in a folder, or Datalayer Agent Studio: Start the Local Runtime.";
 
 // ---------------------------------------------------------------------------
-// Teams (VS-12)
+// Teams
 // ---------------------------------------------------------------------------
 
 /** A seat of a team run: its execution, its session when it has one. */
@@ -333,7 +333,7 @@ export interface TeamSeat {
 export interface TeamRun {
   executionId: string;
   team: string;
-  /** The run's state as a session's (MH-22). */
+  /** The run's state as a session's. */
   state: SessionState;
   /** The execution's own state word. */
   status: string;
@@ -358,7 +358,7 @@ const OPEN_WORDS = new Set([
 const ENDED_WORDS = new Set(["completed", "failed", "cancelled", "terminated"]);
 
 /**
- * A team run's state as a session's (MH-22): `created|assigned|running|waiting|retrying`
+ * A team run's state as a session's: `created|assigned|running|waiting|retrying`
  * → `open`, `paused` → `paused`, `completed|failed|cancelled|terminated` → `ended`.
  *
  * @param status - The execution's state word.
@@ -566,7 +566,7 @@ export function teamsProblemSentence(message: string): string {
 }
 
 /**
- * The sessions of a place as the status bar watches them (VS-10): one row
+ * The sessions of a place as the status bar watches them: one row
  * per session listed, by its uid, none in front — the chat says which is.
  *
  * @param listed - The place's sessions as read.

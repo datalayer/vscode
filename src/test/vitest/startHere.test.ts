@@ -5,7 +5,7 @@
  */
 
 /**
- * *Start a coding agent here* (VSCODE VS-06), the pure part: what is kept
+ * *Start a coding agent here*, the pure part: what is kept
  * of the folder's own, what is refused, what is asked of the runtime, and
  * what the chat is handed.
  */
@@ -115,7 +115,7 @@ describe("the folder's own instructions files", () => {
     expect(keptSaid([], codex)).toBe(
       "This folder has no instructions file of its own. Codex is given the agent's instructions as AGENTS.md, written by Datalayer, read-only.",
     );
-    // The folder's own file is the harness's: kept, the application's beside it (VS-23).
+    // The folder's own file is the harness's: kept, the application's beside it.
     const claude = { name: "Claude Code", instructionsFile: "CLAUDE.md" };
     expect(keptSaid(["CLAUDE.md"], claude)).toBe(
       "Your CLAUDE.md is kept as it is. Claude Code reads your CLAUDE.md as its own; the agent's instructions are written beside it, as .datalayer/CLAUDE.md (read-only), and go to Claude Code ahead of the session's first prompt.",

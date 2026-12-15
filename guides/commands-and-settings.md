@@ -6,7 +6,7 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 
 | Category               | Commands                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Datalayer Agent Ready  | Audit a Website, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                                                |
+| Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
 | Datalayer Agent Studio | Refresh Agent Studio, Open the Datalayer Chat, Create an Agent, Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                    |
 |                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
 |                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |

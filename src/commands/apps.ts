@@ -5,12 +5,12 @@
  */
 
 /**
- * The Studio's journey from the editor (VSCODE VS-11): *Datalayer: Try this
+ * The Studio's journey from the editor: *Datalayer: Try this
  * application* runs the agent spec (`agent/v1`) or `app.py` open in the
  * editor on this machine (`agent specs run <file> --web --watch`) and shows
  * its Preview in a panel beside the editor, reloaded when the file is saved;
  * *Open its Validate tab* and *Open its Ship tab* open the agent's tabs in
- * the Studio in the browser (decision O-5), the agent's uid asked once per
+ * the Studio in the browser, the agent's uid asked once per
  * file and kept in the workspace state. A file that is neither is refused
  * in a sentence; `agent` missing is refused with the install line.
  *
@@ -67,7 +67,7 @@ interface Preview {
  * Registers the commands.
  *
  * @param context - The extension context.
- * @param localRuntimes - Where `agent` is (`detect`, VS-02).
+ * @param localRuntimes - Where `agent` is (`detect`).
  */
 export function registerAppsCommands(
   context: vscode.ExtensionContext,

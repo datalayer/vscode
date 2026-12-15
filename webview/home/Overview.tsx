@@ -284,12 +284,19 @@ export interface OverviewProps {
   onAct: (command: string) => void;
   /** Shows a product's view: its tab of the page. */
   onOpen: (view: string) => void;
+  /**
+   * The drawing of the three products around the agent, shown first. It is
+   * the design system's own: the page passes it once it exists, and nothing
+   * is drawn in its place meanwhile.
+   */
+  ring?: React.ReactNode;
 }
 
 /** The three products at a glance. */
-export function Overview({ overview, onAct, onOpen }: OverviewProps) {
+export function Overview({ overview, onAct, onOpen, ring }: OverviewProps) {
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
+      {ring && <Box data-slot="products-ring">{ring}</Box>}
       <Box
         sx={{
           display: "grid",

@@ -5,7 +5,7 @@
  */
 
 /**
- * The approvals of the sessions on this machine (VSCODE VS-07, the local
+ * The approvals of the sessions on this machine (the local
  * place): one websocket per local runtime running
  * (`/api/v1/tool-approvals/ws`), read for its `agent.snapshot` messages —
  * each *ask me first* request pending is said as an editor notification

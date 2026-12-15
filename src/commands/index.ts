@@ -21,6 +21,7 @@ import * as vscode from "vscode";
 import { getServiceContainer } from "../extension";
 import type { ReadySite } from "../products/agentReady";
 import type { ServerRead } from "../products/agentServer";
+import { hostedWaiting } from "../products/agentServerHosted";
 import { PRODUCT_VIEWS } from "../products/overview";
 import type { AgentStudioTreeProvider } from "../providers/agentStudioTreeProvider";
 import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
@@ -37,8 +38,15 @@ import { DatalayerAuthProvider } from "../services/core/authProvider";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import type { Reading } from "../services/products/reading";
 import { registerAgentChatCommands } from "./agentChat";
-import { registerAgentReadyCommands } from "./agentReady";
-import { hasServerConfig, registerAgentServerCommands } from "./agentServer";
+import {
+  type AgentReadyServices,
+  registerAgentReadyCommands,
+} from "./agentReady";
+import {
+  hasServerConfig,
+  type HostedServerAccess,
+  registerAgentServerCommands,
+} from "./agentServer";
 import { registerAppsCommands } from "./apps";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
@@ -72,7 +80,7 @@ export interface CommandServices {
   /** Controller manager for native notebook controller integration */
   controllerManager: SmartDynamicControllerManager;
   runtimesTreeProvider: RuntimesTreeProvider;
-  /** The Sessions view (VS-04). */
+  /** The Sessions view. */
   sessionsTreeProvider: SessionsTreeProvider;
   /** The Agent Studio view: sessions, agents and spaces in one tree. */
   agentStudioTreeProvider: AgentStudioTreeProvider;
@@ -80,11 +88,15 @@ export interface CommandServices {
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read. */
   agentReadyReports: Reading<ReadySite[]>;
+  /** Agent Ready on Datalayer, for the person signed in. */
+  agentReadyHosted: AgentReadyServices["hosted"];
   /** The Agent Server view. */
   agentServerTreeProvider: ProductTreeProvider;
   /** The console of the Agent Server on this machine, as last read. */
   agentServerReading: Reading<ServerRead>;
-  /** The local runtimes (VS-02). */
+  /** Agent Server on Datalayer, for the person signed in. */
+  agentServerHosted: HostedServerAccess;
+  /** The local runtimes. */
   localRuntimes: LocalRuntimeService;
   projectsTreeProvider?: ProjectsTreeProvider;
   settingsTreeProvider: SettingsTreeProvider;
@@ -163,10 +175,14 @@ export function registerAllCommands(
       server: await services.agentServerReading.current(),
       signedIn: services.authProvider.isAuthenticated(),
       configured: await hasServerConfig(),
+      waitingOnDatalayer: hostedWaiting(
+        await services.agentServerHosted.reading.current(),
+      ).length,
     }),
     factsChanged: [
       services.agentReadyReports.onDidChange,
       services.agentServerReading.onDidChange,
+      services.agentServerHosted.reading.onDidChange,
     ],
     sections: [
       {
@@ -220,7 +236,7 @@ export function registerAllCommands(
   // Register Agent Chat commands (focus webview)
   registerAgentChatCommands(context);
 
-  // The local runtime (VS-02) and the Sessions view's verbs (VS-04, VS-05, VS-03)
+  // The local runtime and the Sessions view's verbs
   registerLocalRuntimeCommands(context, services.localRuntimes);
   registerSessionsCommands(context, {
     authProvider: services.authProvider,
@@ -229,7 +245,7 @@ export function registerAllCommands(
     localRuntimes: services.localRuntimes,
   });
 
-  // A coding agent in the open folder (VS-06), and the Studio's journey from the editor (VS-11).
+  // A coding agent in the open folder, and the Studio's journey from the editor.
   registerStartHereCommands(context, services.localRuntimes);
   registerAppsCommands(context, services.localRuntimes);
 
@@ -238,10 +254,12 @@ export function registerAllCommands(
   registerAgentReadyCommands(context, {
     localRuntimes: services.localRuntimes,
     reports: services.agentReadyReports,
+    hosted: services.agentReadyHosted,
   });
   registerAgentServerCommands(context, {
     localRuntimes: services.localRuntimes,
     reading: services.agentServerReading,
+    hosted: services.agentServerHosted,
   });
   context.subscriptions.push(
     vscode.commands.registerCommand("datalayer.agentStudio.refresh", () => {

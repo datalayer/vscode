@@ -17,6 +17,7 @@ import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 import { auditOf, readyNodes } from "../../products/agentReady";
+import { hostedReadyNodes } from "../../products/agentReadyHosted";
 import { serverNodes } from "../../products/agentServer";
 import type { ProductNode } from "../../products/productNode";
 
@@ -50,6 +51,7 @@ const { contributes } = manifest;
 
 const PRODUCT_COMMANDS = [
   "datalayer.agentReady.audit",
+  "datalayer.agentReady.auditOnDatalayer",
   "datalayer.agentReady.refresh",
   "datalayer.agentReady.openReport",
   "datalayer.agentReady.fix",
@@ -128,15 +130,27 @@ describe("the three products in the sidebar", () => {
     expect(welcome?.contents).toContain("(command:datalayer.agentReady.audit)");
   });
 
+  it("offer the sign-in while signed out, for what Datalayer adds", () => {
+    for (const view of ["datalayerAgentReady", "datalayerAgentServer"]) {
+      const welcome = contributes.viewsWelcome.find(
+        (one) => one.view === view && one.when === "!datalayer.authenticated",
+      );
+      expect(welcome?.contents, view).toContain("(command:datalayer.login)");
+    }
+  });
+
   it("offer to start the Agent Server, with the check when the workspace has its file", () => {
     const welcomes = contributes.viewsWelcome.filter(
       (one) => one.view === "datalayerAgentServer",
     );
     expect(welcomes.map((one) => one.when).sort()).toEqual([
       "!datalayer.agentServer.configured",
+      "!datalayer.authenticated",
       "datalayer.agentServer.configured",
     ]);
-    for (const welcome of welcomes) {
+    for (const welcome of welcomes.filter((one) =>
+      (one.when ?? "").includes("configured"),
+    )) {
       expect(welcome.contents).toContain(
         "(command:datalayer.agentServer.start)",
       );
@@ -233,6 +247,26 @@ describe("the products' commands", () => {
 
   it("are placed on rows the views draw", () => {
     const drawn = new Set([
+      ...contextsOf(
+        hostedReadyNodes({
+          state: "read",
+          value: {
+            sites: [
+              {
+                uid: "s1",
+                url: "https://example.com",
+                domain: "example.com",
+                role: "own",
+                target: null,
+                createdAt: "",
+                auditStartedAt: null,
+                latest: null,
+              },
+            ],
+            audits: [],
+          },
+        }),
+      ),
       ...contextsOf(
         readyNodes([
           {
@@ -345,7 +379,7 @@ describe("the products' commands", () => {
     ]);
   });
 
-  it("grant and refuse from the palette while an Agent Server runs", () => {
+  it("grant and refuse from the palette while an Agent Server runs or someone is signed in", () => {
     const palette = new Map(
       (contributes.menus.commandPalette ?? []).map((entry) => [
         entry.command,
@@ -353,10 +387,13 @@ describe("the products' commands", () => {
       ]),
     );
     expect(palette.get("datalayer.agentServer.approvals.grant")).toBe(
-      "datalayer.agentServer.running",
+      "datalayer.agentServer.running || datalayer.authenticated",
     );
     expect(palette.get("datalayer.agentServer.approvals.refuse")).toBe(
-      "datalayer.agentServer.running",
+      "datalayer.agentServer.running || datalayer.authenticated",
+    );
+    expect(palette.get("datalayer.agentReady.auditOnDatalayer")).toBe(
+      "datalayer.authenticated",
     );
   });
 

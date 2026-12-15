@@ -38,11 +38,22 @@ While no Agent Server runs, the view offers to start one, and to check your `age
 
 While an Agent Server answers, it is read again every few seconds, the view open or not, so that a waiting call reaches you. With none running, the extension asks only when the workspace holds an `agent-server.yaml`, twice a minute. **Refresh** reads it now; **Open the Console** opens the same console in your browser.
 
+## Agent Server on Datalayer
+
+Signed in, the view has two parts: **This machine**, the Agent Server running here, and **On Datalayer**:
+
+- **Approvals**: the calls of your agents held for you. **Grant** or **Refuse** one from its row, as for a call of this machine. A call that is not yours to settle is refused by Datalayer, in its own sentence.
+- **Actions**: each tool your agents reach, with the decision the Shield gives it; what asks or is refused comes first.
+- **Traffic**: the requests and sessions of the last 7 days, by agent, by the way they came, and what agents came for.
+- **Websites**: your websites connected to Datalayer, each proven or not. Copy an address from its row.
+
+The view's badge, the status bar and the notifications count the calls waiting on Datalayer with those of this machine. Datalayer is asked for the waiting calls twice a minute while you are signed in, and for the rest every five minutes or when you refresh. Signed out, nothing is asked, and one row offers the sign-in. Nothing is changed on Datalayer unless you grant or refuse a call.
+
 ## When a call waits for you
 
 - A notification says what is asked, its kind and who asks, with **Grant**, **Refuse** and **Open** (the view). When more than three calls arrive together, one notification counts them. Turn the notifications off with `datalayer.agentServer.notifyApprovals`.
 - The status bar (bottom right) counts the calls waiting while an Agent Server runs; a click opens the view.
-- **Datalayer Agent Server: Grant a Waiting Call** and **Refuse a Waiting Call** are in the command palette: with several waiting, you pick one.
+- **Datalayer Agent Server: Grant a Waiting Call** and **Refuse a Waiting Call** are in the command palette: you pick the call, among those of this machine and of Datalayer.
 
 A row shows what a call is (its tool or its path, its kind, who called), never the values it carries.
 

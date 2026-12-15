@@ -82,12 +82,14 @@ export interface ProductsStatus {
  *
  * @param audit - The audit the status bar speaks of, when there is one.
  * @param server - What the Agent Server's console answered.
+ * @param onDatalayer - How many calls wait for the person on Datalayer.
  *
  * @returns The items to show.
  */
 export function productsStatus(
   audit: ReadyAudit | undefined,
   server: ServerRead,
+  onDatalayer = 0,
 ): ProductsStatus {
   const status: ProductsStatus = {};
   if (audit) {
@@ -102,13 +104,20 @@ export function productsStatus(
       attention: false,
     };
   }
-  if ("page" in server) {
-    const waiting = server.page.pending.length;
+  if ("page" in server || onDatalayer > 0) {
+    const here = "page" in server ? server.page.pending.length : 0;
+    const waiting = here + onDatalayer;
+    const said = (count: number, where: string): string =>
+      `${count} call${count === 1 ? "" : "s"} ${where} wait${count === 1 ? "s" : ""} for you`;
+    const parts = [
+      "page" in server && here ? said(here, `of ${server.page.name}`) : "",
+      onDatalayer ? said(onDatalayer, "on Datalayer") : "",
+    ].filter(Boolean);
     status.approvals = {
       text: `$(${waiting ? "bell-dot" : "bell"}) ${waiting}`,
-      tooltip: waiting
-        ? `Agent Server: ${waiting} call${waiting === 1 ? "" : "s"} of ${server.page.name} wait${waiting === 1 ? "s" : ""} for you. Click to grant or refuse.`
-        : `Agent Server: ${server.page.name} is running, no call waits for you. Click to open Agent Server.`,
+      tooltip: parts.length
+        ? `Agent Server: ${parts.join(", ")}. Click to grant or refuse.`
+        : `Agent Server: ${"page" in server ? server.page.name : "your site"} is running, no call waits for you. Click to open Agent Server.`,
       attention: waiting > 0,
     };
   }
@@ -146,6 +155,8 @@ export interface OverviewFacts {
   sessions?: number;
   /** Whether the workspace holds an `agent-server.yaml`. */
   configured: boolean;
+  /** How many calls wait for the person on Datalayer; none when signed out. */
+  waitingOnDatalayer?: number;
 }
 
 /** A figure of a card: a value and what it counts. */
@@ -370,6 +381,7 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
         ],
   };
   const page = "page" in facts.server ? facts.server.page : undefined;
+  const onDatalayer = facts.waitingOnDatalayer ?? 0;
   const server: ProductCard = {
     key: "server",
     name: "Agent Server",
@@ -379,9 +391,9 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
     figures: page
       ? [
           {
-            value: `${page.pending.length}`,
+            value: `${page.pending.length + onDatalayer}`,
             says: noun(
-              page.pending.length,
+              page.pending.length + onDatalayer,
               "call waits for you",
               "calls wait for you",
             ),
@@ -399,7 +411,18 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
             says: "calls decided since it started",
           },
         ]
-      : [],
+      : onDatalayer
+        ? [
+            {
+              value: `${onDatalayer}`,
+              says: noun(
+                onDatalayer,
+                "call waits for you on Datalayer",
+                "calls wait for you on Datalayer",
+              ),
+            },
+          ]
+        : [],
     actions: page
       ? [
           {

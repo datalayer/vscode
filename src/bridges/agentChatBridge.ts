@@ -356,7 +356,7 @@ export class AgentChatBridgeHandler {
  *   the status bar and the finished turns.
  * - `session-ended {sessionKey}` — its terminal disposed.
  * - `local-approval-decide {url, id, approved}` — the banner's decision on
- *   a local session, sent over the runtime's websocket (VS-07); the host
+ *   a local session, sent over the runtime's websocket; the host
  *   posts `local-approvals {url, approvals}` as each runtime's change.
  */
 export type SessionSurfaceMessage =
@@ -398,7 +398,7 @@ export interface SessionSurfaceServices {
   terminals: SessionTerminals;
   approvals: ApprovalNotifications;
   statusBar: SessionStatusBar;
-  /** The local runtimes' approvals, decided over their websockets (VS-07). */
+  /** The local runtimes' approvals, decided over their websockets. */
   localApprovals?: LocalApprovalSource;
 }
 

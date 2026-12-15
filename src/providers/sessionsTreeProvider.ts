@@ -413,7 +413,7 @@ export class SessionsTreeProvider
               .local()
               .find((local) => placeKey(local.place) === placeKey(place))
               ?.list() ?? Promise.reject(new Error("the runtime is gone")));
-      // The place's sessions as the status bar watches them (VS-10): every
+      // The place's sessions as the status bar watches them: every
       // one listed, unfiltered, through the internal command.
       void vscode.commands
         .executeCommand(

@@ -107,6 +107,37 @@ export function placedNodes(
 }
 
 /**
+ * What Datalayer answered for the person signed in: nothing is asked while
+ * nobody is, and a refusal is the service's own sentence.
+ */
+export type Hosted<T> =
+  | { state: "signed-out" }
+  | { state: "read"; value: T }
+  | { state: "problem"; problem: string };
+
+/** Nobody is signed in: Datalayer is not asked. */
+export const SIGNED_OUT: Hosted<never> = { state: "signed-out" };
+
+/**
+ * The row that offers the sign-in, in a view that also reads Datalayer.
+ *
+ * @param view - The view's prefix for the row's id (`ready`, `server`).
+ * @param what - What signing in adds (`the websites you follow on Datalayer`).
+ *
+ * @returns The row; a click signs in.
+ */
+export function signInNode(view: string, what: string): ProductNode {
+  return {
+    id: `${view}:sign-in`,
+    label: `Sign in to see ${what}`,
+    tooltip: "Sign in to Datalayer",
+    icon: "sign-in",
+    context: "product-sign-in",
+    command: { id: "datalayer.login", title: "Sign In" },
+  };
+}
+
+/**
  * The line an `agent` command prints when a product's engine is not
  * installed beside it, read from its output.
  *

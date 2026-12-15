@@ -27,7 +27,7 @@
  * @module products/agentServer
  */
 
-import { noteNode, placedNodes, type ProductNode } from "./productNode";
+import { noteNode, type ProductNode } from "./productNode";
 
 /** The configuration file's name. */
 export const SERVER_CONFIG_FILE = "agent-server.yaml";
@@ -477,13 +477,18 @@ export function refusalOf(
   return { message, line: Math.max(line, 0) };
 }
 
-const VERDICT_ICONS: Record<ServerVerdict, { icon: string; color: string }> = {
+/** The icon and its color for each decision. */
+export const VERDICT_ICONS: Record<
+  ServerVerdict,
+  { icon: string; color: string }
+> = {
   allow: { icon: "pass", color: "testing.iconPassed" },
   ask: { icon: "question", color: "list.warningForeground" },
   deny: { icon: "circle-slash", color: "testing.iconFailed" },
 };
 
-const VERDICT_WORDS: Record<ServerVerdict, string> = {
+/** Each decision, as a row says it. */
+export const VERDICT_WORDS: Record<ServerVerdict, string> = {
   allow: "runs without asking",
   ask: "a person says yes first",
   deny: "refused",
@@ -507,7 +512,7 @@ export function callSaid(call: ServerCall): string {
  *
  * @returns `14:02:09`, or nothing when the moment is not one.
  */
-function timeSaid(iso: string): string {
+export function timeSaid(iso: string): string {
   const at = new Date(iso);
   return Number.isNaN(at.getTime()) ? "" : at.toISOString().slice(11, 19);
 }
@@ -687,31 +692,6 @@ export function serverNodes(read: ServerRead): ProductNode[] {
  */
 export function pendingCount(read: ServerRead): number {
   return "page" in read ? read.page.pending.length : 0;
-}
-
-/** What the Agent Server view reads: the console of this machine. */
-export interface ServerView {
-  /** The Agent Server running on this machine. */
-  local: ServerRead;
-}
-
-/**
- * The view's rows, by place: the Agent Server of this machine.
- *
- * @param view - What each place answered.
- *
- * @returns The rows.
- */
-export function serverViewNodes(view: ServerView): ProductNode[] {
-  return placedNodes("server", [
-    {
-      id: "local",
-      label: "This machine",
-      description: view.local.consoleUrl,
-      icon: "device-desktop",
-      nodes: serverNodes(view.local),
-    },
-  ]);
 }
 
 /** A call that started to wait since the view was last read. */
