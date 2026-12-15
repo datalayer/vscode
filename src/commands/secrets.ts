@@ -326,6 +326,10 @@ export function registerSecretsCommands(
 
               // Fetch the full secret with value first
               const fullSecret = await datalayer.getSecret(secret.uid);
+              if (fullSecret.value === undefined) {
+                // Renaming writes the secret whole: without its value, nothing is written.
+                throw new Error("the secret's value could not be read");
+              }
 
               // Send update with all fields including current value
               await datalayer.updateSecret(secret.uid, {

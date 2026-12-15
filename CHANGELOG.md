@@ -4,8 +4,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-15
+
 ### Fixed
 
+- **The Secrets section of the Settings view lists your secrets again**: in 0.1.6 it was empty for anyone signed in. The list of secrets carries no value (a value comes only with one secret you ask to see), which `@datalayer/core` refused until 1.3.3; the extension needs `^1.3.3`
+- **A section of the Settings view that cannot be read says so**: one row, _The secrets could not be read_ or _The datasources could not be read_, with the reason in its tooltip and in the extension's log, in place of an empty section. Renaming a secret whose value cannot be read writes nothing
 - **When one account replaces another, nothing of the first is counted meanwhile**: the status bar, the badge of the Agent Server view, Home's figures and the picker of waiting calls clear at the same instant as the views, at a sign-out, a sign-in or a change of account, and fill again only from what Datalayer answers for the person now signed in. The views say _Asking Datalayer…_ until it does
 
 ## [0.1.6] - 2026-12-15

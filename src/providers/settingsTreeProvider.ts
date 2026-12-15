@@ -13,16 +13,15 @@
  * @see https://code.visualstudio.com/api/extension-guides/tree-view
  */
 
-import type { SecretJSON } from "@datalayer/core/lib/models/Secret";
 import * as vscode from "vscode";
 
 import { getServiceContainer } from "../extension";
 import { DatasourceTreeItem } from "../models/datasourceTreeItem";
 import { SecretTreeItem } from "../models/secretTreeItem";
+import { SettingsProblemItem } from "../models/settingsProblemItem";
 import type { SettingsTreeItem } from "../models/settingsTreeItem";
 import { TreeSectionItem } from "../models/treeSectionItem";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
-import type { DatasourceJSON } from "../services/datasources";
 import { datasourceConnection, listDatasources } from "../services/datasources";
 import { ServiceLoggers } from "../services/logging/loggers";
 
@@ -41,8 +40,6 @@ export class SettingsTreeProvider implements vscode.TreeDataProvider<SettingsTre
   > = this._onDidChangeTreeData.event;
 
   private authService: DatalayerAuthProvider;
-  private secretsCache: SecretJSON[] = [];
-  private datasourcesCache: DatasourceJSON[] = [];
 
   /**
    * Creates a new SettingsTreeProvider with automatic refresh on auth changes.
@@ -57,11 +54,9 @@ export class SettingsTreeProvider implements vscode.TreeDataProvider<SettingsTre
   }
 
   /**
-   * Refreshes the entire tree view by clearing cache and firing change event.
+   * Refreshes the entire tree view: each section is read again.
    */
   refresh(): void {
-    this.secretsCache = [];
-    this.datasourcesCache = [];
     this._onDidChangeTreeData.fire();
   }
 
@@ -102,13 +97,9 @@ export class SettingsTreeProvider implements vscode.TreeDataProvider<SettingsTre
     // Section level - return items for that section
     if (element instanceof TreeSectionItem) {
       if (element.sectionType === "secrets-section") {
-        await this.loadSecrets();
-        return this.secretsCache.map((secret) => new SecretTreeItem(secret));
+        return this.loadSecrets();
       } else if (element.sectionType === "datasources-section") {
-        await this.loadDatasources();
-        return this.datasourcesCache.map(
-          (datasource) => new DatasourceTreeItem(datasource),
-        );
+        return this.loadDatasources();
       }
     }
 
@@ -117,54 +108,63 @@ export class SettingsTreeProvider implements vscode.TreeDataProvider<SettingsTre
   }
 
   /**
-   * Loads secrets from the Datalayer.
-   * Updates the cache with fresh secret data.
+   * A section's rows: one per item read, or one row that says the list
+   * could not be read, with the reason in its tooltip and in the log. The
+   * section is never left empty without a word.
+   *
+   * @param what - What is read (`secrets`, `datasources`).
+   * @param read - Reads the rows.
+   *
+   * @returns The rows.
    */
-  private async loadSecrets(): Promise<void> {
+  private async section(
+    what: string,
+    read: () => Promise<SettingsTreeItem[]>,
+  ): Promise<SettingsTreeItem[]> {
     if (!this.authService.isAuthenticated()) {
-      this.secretsCache = [];
-      return;
+      return [];
     }
-
     try {
-      const datalayer = getServiceContainer().datalayer;
-      const secrets = (await datalayer.listSecrets()) ?? [];
-      this.secretsCache = secrets.map((secret) => secret.toJSON());
-    } catch (_error) {
-      // Silently fail - tree will be empty
-      this.secretsCache = [];
+      return await read();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      ServiceLoggers.main.error(
+        `[Settings] Failed to load ${what}: ${reason}`,
+        error instanceof Error ? error : undefined,
+      );
+      return [new SettingsProblemItem(what, reason)];
     }
   }
 
   /**
-   * Loads datasources from the Datalayer.
-   * Updates the cache with fresh datasource data.
+   * The secrets of the person signed in, as the list answers them: without
+   * their values, which only one secret read by its id carries.
+   *
+   * @returns One row per secret, or the row that says why there is none.
    */
-  private async loadDatasources(): Promise<void> {
-    if (!this.authService.isAuthenticated()) {
-      this.datasourcesCache = [];
-      return;
-    }
+  private loadSecrets(): Promise<SettingsTreeItem[]> {
+    return this.section("secrets", async () => {
+      const secrets =
+        (await getServiceContainer().datalayer.listSecrets()) ?? [];
+      return secrets.map((secret) => new SecretTreeItem(secret.toJSON()));
+    });
+  }
 
-    try {
-      this.datasourcesCache = await listDatasources(datasourceConnection());
-
+  /**
+   * The datasources of the person signed in.
+   *
+   * @returns One row per datasource, or the row that says why there is none.
+   */
+  private loadDatasources(): Promise<SettingsTreeItem[]> {
+    return this.section("datasources", async () => {
+      const datasources = await listDatasources(datasourceConnection());
       ServiceLoggers.main.debug(
-        `[Settings] Loaded ${this.datasourcesCache.length} datasource(s)`,
+        `[Settings] Loaded ${datasources.length} datasource(s)`,
       );
-      if (this.datasourcesCache.length > 0) {
-        ServiceLoggers.main.debug(
-          `[Settings] First datasource: ${this.datasourcesCache[0]!.name} (${this.datasourcesCache[0]!.type})`,
-        );
-      }
-    } catch (error) {
-      ServiceLoggers.main.error(
-        "[Settings] Failed to load datasources",
-        error instanceof Error ? error : undefined,
+      return datasources.map(
+        (datasource) => new DatasourceTreeItem(datasource),
       );
-      // Silently fail - tree will be empty
-      this.datasourcesCache = [];
-    }
+    });
   }
 
   /**
