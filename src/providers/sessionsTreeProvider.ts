@@ -5,13 +5,13 @@
  */
 
 /**
- * The Sessions view (VS-04, VS-12): the person's sessions on Datalayer
+ * The Sessions group of the Agent Studio view: the person's sessions on Datalayer
  * (through ai-agents, with the token the extension host holds) and on this
  * machine (each local runtime's agents, and each agent's sessions under its
  * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one
  * tree, grouped by place then agent, each row as `agent sessions ls`
  * prints it; a *Teams* group with the person's team runs and their seats;
- * a filter by application, state and title; the archived hidden; refreshed
+ * a filter by agent, state and title; the archived hidden; refreshed
  * on open, on a session's change and by the title's button — never polled.
  * An unreachable place says so in one row. A row opens the session in the
  * Datalayer Chat (`datalayer.sessions.open`).
@@ -33,7 +33,6 @@ import {
   attentionRowsOf,
   contextValueOf,
   executionsUrl,
-  filterSaid,
   filterSessions,
   groupByApplication,
   listedAgentsOf,
@@ -110,13 +109,13 @@ export class PlaceItem extends vscode.TreeItem {
   }
 }
 
-/** An application's row under a place. */
+/** An agent's row under a place. */
 export class ApplicationItem extends vscode.TreeItem {
   readonly kind = "application" as const;
 
   /**
    * @param place - Where the sessions run.
-   * @param application - Which application the sessions belong to.
+   * @param application - Which agent the sessions belong to.
    * @param sessions - Its sessions kept by the filter.
    */
   constructor(
@@ -142,7 +141,7 @@ export class SessionItem extends vscode.TreeItem {
 
   /**
    * @param place - Where the session runs.
-   * @param listed - The session with its application.
+   * @param listed - The session with its agent.
    */
   constructor(
     public readonly place: SessionPlace,
@@ -273,7 +272,6 @@ export class SessionsTreeProvider
   private filter: SessionFilter = NO_FILTER;
   private readonly cache = new Map<string, Promise<SessionsTreeItem[]>>();
   private readonly subscriptions: vscode.Disposable[] = [];
-  private view: vscode.TreeView<SessionsTreeItem> | undefined;
 
   /**
    * @param sources - What the tree reads.
@@ -291,17 +289,6 @@ export class SessionsTreeProvider
     }
   }
 
-  /**
-   * The view, once created: its description says the filter.
-   *
-   * @param view - The Sessions view as VS Code created it.
-   */
-  attach(view: vscode.TreeView<SessionsTreeItem>): void {
-    this.view = view;
-    this.subscriptions.push(view);
-    this.sayFilter();
-  }
-
   /** Forgets what was read and redraws: the title's button, a session's change, a sign-in. */
   refresh(): void {
     this.cache.clear();
@@ -311,11 +298,10 @@ export class SessionsTreeProvider
   /**
    * Narrows the tree.
    *
-   * @param filter - By application, state and title; `NO_FILTER` for all.
+   * @param filter - By agent, state and title; `NO_FILTER` for all.
    */
   setFilter(filter: SessionFilter): void {
     this.filter = filter;
-    this.sayFilter();
     this.changed.fire();
   }
 
@@ -393,7 +379,7 @@ export class SessionsTreeProvider
   }
 
   /**
-   * Reads a place: its sessions grouped by application, or one row saying why not.
+   * Reads a place: its sessions grouped by agent, or one row saying why not.
    *
    * @param place - Which place.
    *
@@ -450,13 +436,6 @@ export class SessionsTreeProvider
         message: message(error),
       });
       return [new NoteItem(placeProblemSentence(place, message(error)), true)];
-    }
-  }
-
-  /** Writes the filter's words in the view's description. */
-  private sayFilter(): void {
-    if (this.view) {
-      this.view.description = filterSaid(this.filter);
     }
   }
 }

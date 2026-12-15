@@ -5,10 +5,12 @@
  */
 
 /**
- * The *Datalayer* home page: the sidebar's blocks — Outline, Spaces,
- * Sessions, Agents, Settings — as sections of one page. The items are the
- * sidebar trees' own, read by the extension host (`ui/home/homeSnapshot`);
- * a click runs the item's own command on the host, as the tree does.
+ * The *Datalayer* home page. Its first tab is the overview of the three
+ * products (`Overview`); the others are the sidebar's views — Agent Ready,
+ * Agent Studio, Agent Server, Outline, Settings — one tab each. The items
+ * are the sidebar trees' own, read by the extension host
+ * (`ui/home/homeSnapshot`); a click runs the item's own command on the
+ * host, as the tree does.
  *
  * @module webview/home/HomePage
  */
@@ -34,11 +36,17 @@ import {
 import {
   AlertIcon,
   ArchiveIcon,
+  BellFillIcon,
+  BellIcon,
   BookIcon,
+  CheckCircleIcon,
+  ChecklistIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  CircleIcon,
   CircleSlashIcon,
   CloudIcon,
+  CreditCardIcon,
   CodeIcon,
   CommentDiscussionIcon,
   CpuIcon,
@@ -51,22 +59,36 @@ import {
   FileIcon,
   FileMediaIcon,
   GearIcon,
+  GlobeIcon,
+  GraphIcon,
+  HomeIcon,
+  HubotIcon,
   InfoIcon,
   KeyIcon,
+  LightBulbIcon,
   ListUnorderedIcon,
   MarkdownIcon,
+  MeterIcon,
   OrganizationIcon,
   PackageIcon,
   PauseIcon,
+  PencilIcon,
   PersonIcon,
   PlayIcon,
+  PlugIcon,
   ProjectIcon,
+  PulseIcon,
   QuestionIcon,
+  SearchIcon,
   ServerIcon,
+  ShieldIcon,
   SignInIcon,
+  SparkleFillIcon,
   SyncIcon,
   TableIcon,
   ThreeBarsIcon,
+  ToolsIcon,
+  ZapIcon,
   XCircleIcon,
   type Icon,
 } from "@primer/octicons-react";
@@ -81,7 +103,9 @@ import {
   type HomeSection,
   type HomeState,
 } from "../../src/ui/home/homeSnapshot";
+import type { HomeOverview } from "../../src/products/overview";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
+import { Overview } from "./Overview";
 
 declare function acquireVsCodeApi(): {
   postMessage: (message: unknown) => void;
@@ -134,6 +158,31 @@ const ICONS: Record<string, Icon> = {
   "debug-pause": PauseIcon,
   "sync~spin": SyncIcon,
   "loading~spin": SyncIcon,
+  // Agent Ready, Agent Studio and Agent Server
+  dashboard: MeterIcon,
+  hubot: HubotIcon,
+  server: ServerIcon,
+  globe: GlobeIcon,
+  lightbulb: LightBulbIcon,
+  wrench: ToolsIcon,
+  tools: ToolsIcon,
+  files: FileDirectoryIcon,
+  checklist: ChecklistIcon,
+  search: SearchIcon,
+  book: BookIcon,
+  "credit-card": CreditCardIcon,
+  pass: CheckCircleIcon,
+  edit: PencilIcon,
+  "circle-large-outline": CircleIcon,
+  bell: BellIcon,
+  "bell-dot": BellFillIcon,
+  "symbol-method": ZapIcon,
+  pulse: PulseIcon,
+  plug: PlugIcon,
+  shield: ShieldIcon,
+  sparkle: SparkleFillIcon,
+  graph: GraphIcon,
+  "sign-in": SignInIcon,
 };
 
 function iconOf(id: string | undefined): Icon {
@@ -151,8 +200,14 @@ const STATE_TONES: Record<SessionState, StatusLabelTone> = {
 const EMPTY: Record<string, string> = {
   datalayerOutline:
     "Open a notebook or a Datalayer document to see its outline here.",
-  datalayerRuntimes: "No runtime or snapshot.",
+  datalayerAgentReady:
+    "No website was audited yet: run Datalayer Agent Ready: Audit a Website.",
+  datalayerAgentServer:
+    "No Agent Server answers on this machine: run Datalayer Agent Server: Start the Agent Server.",
 };
+
+/** The overview's tab. */
+const OVERVIEW = "overview";
 
 /** One visible row: a node at its depth. */
 interface Row {
@@ -377,10 +432,9 @@ export interface HomePageProps {
 export function HomePage({ colorMode }: HomePageProps) {
   const [state, setState] = useState<HomeState | undefined>();
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
-  // The section shown: one at a time, under its tab; the first until picked.
+  // What is shown: the overview until a view's tab is picked, then that view.
   const [tab, setTab] = useState<string | undefined>();
-  const shown =
-    state?.sections.find((section) => section.id === tab) ?? state?.sections[0];
+  const shown = state?.sections.find((section) => section.id === tab);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -388,6 +442,9 @@ export function HomePage({ colorMode }: HomePageProps) {
       if (message?.type === "home-state") {
         setState(message.body as HomeState);
         setRefreshing({});
+      } else if (message?.type === "home-overview") {
+        const overview = message.body as HomeOverview;
+        setState((was) => (was ? { ...was, overview } : was));
       } else if (message?.type === "home-section") {
         const section = message.body as HomeSection;
         setState((was) =>
@@ -429,8 +486,8 @@ export function HomePage({ colorMode }: HomePageProps) {
         </Box>
         <Text as="p" sx={{ color: "fg.muted", mt: 0, mb: 3 }}>
           {state?.signedIn && state.user ? `Signed in as ${state.user}. ` : ""}
-          Your sessions, agents, spaces, outline and settings, as the sidebar
-          shows them.
+          Agent Ready, Agent Studio and Agent Server at a glance, then each as
+          the sidebar shows it.
         </Text>
         {state && !state.signedIn && (
           <Flash
@@ -438,8 +495,9 @@ export function HomePage({ colorMode }: HomePageProps) {
             sx={{ mb: 3, display: "flex", alignItems: "center", gap: 3 }}
           >
             <Text sx={{ flex: 1 }}>
-              You are signed out of Datalayer: sign in to see your spaces,
-              sessions, agents and settings.
+              You are signed out of Datalayer: sign in to see your agents, their
+              sessions, your spaces and your settings. Agent Ready and Agent
+              Server work on this machine either way.
             </Text>
             <Button
               variant="primary"
@@ -454,7 +512,17 @@ export function HomePage({ colorMode }: HomePageProps) {
           <CenteredSpinner message="Reading the sidebar…" />
         ) : (
           <>
-            <UnderlineNav aria-label="The sidebar's blocks">
+            <UnderlineNav aria-label="The overview and the sidebar's views">
+              <UnderlineNav.Item
+                icon={HomeIcon}
+                aria-current={shown ? undefined : "page"}
+                onSelect={(event: React.SyntheticEvent) => {
+                  event.preventDefault();
+                  setTab(OVERVIEW);
+                }}
+              >
+                Overview
+              </UnderlineNav.Item>
               {state.sections.map((section) => (
                 <UnderlineNav.Item
                   key={section.id}
@@ -470,6 +538,15 @@ export function HomePage({ colorMode }: HomePageProps) {
                 </UnderlineNav.Item>
               ))}
             </UnderlineNav>
+            {!shown && (
+              <Box sx={{ mt: 3 }}>
+                <Overview
+                  overview={state.overview}
+                  onAct={(command) => post({ type: "act", command })}
+                  onOpen={(view) => setTab(view)}
+                />
+              </Box>
+            )}
             {shown && (
               <Box sx={{ mt: 3 }}>
                 <SectionCard

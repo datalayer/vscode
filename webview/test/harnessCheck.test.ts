@@ -243,7 +243,7 @@ describe("each check's sentence", () => {
       servedToThirdParties: "organizations_own",
     };
     expect(termsRefusal(facts, { subscriptionLogin: false })).toContain(
-      "organization's own applications only",
+      "organization's own products only",
     );
   });
 

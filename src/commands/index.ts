@@ -21,6 +21,8 @@ import * as vscode from "vscode";
 import { getServiceContainer } from "../extension";
 import type { ReadySite } from "../products/agentReady";
 import type { ServerRead } from "../products/agentServer";
+import { PRODUCT_VIEWS } from "../products/overview";
+import type { AgentStudioTreeProvider } from "../providers/agentStudioTreeProvider";
 import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
 import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import type { ProjectsTreeProvider } from "../providers/projectsTreeProvider";
@@ -30,11 +32,13 @@ import { SettingsTreeProvider } from "../providers/settingsTreeProvider";
 import { SmartDynamicControllerManager } from "../providers/smartDynamicControllerManager";
 import { SpacesTreeProvider } from "../providers/spacesTreeProvider";
 import { DocumentBridge } from "../services/bridges/documentBridge";
+import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
+import type { Reading } from "../services/products/reading";
 import { registerAgentChatCommands } from "./agentChat";
 import { registerAgentReadyCommands } from "./agentReady";
-import { registerAgentServerCommands } from "./agentServer";
+import { hasServerConfig, registerAgentServerCommands } from "./agentServer";
 import { registerAppsCommands } from "./apps";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
@@ -70,10 +74,16 @@ export interface CommandServices {
   runtimesTreeProvider: RuntimesTreeProvider;
   /** The Sessions view (VS-04). */
   sessionsTreeProvider: SessionsTreeProvider;
-  /** The Agent Ready view: the websites audited in the workspace. */
-  agentReadyTreeProvider: ProductTreeProvider<ReadySite[]>;
-  /** The Agent Server view: the console of the one running on this machine. */
-  agentServerTreeProvider: ProductTreeProvider<ServerRead>;
+  /** The Agent Studio view: sessions, agents and spaces in one tree. */
+  agentStudioTreeProvider: AgentStudioTreeProvider;
+  /** The Agent Ready view: the websites audited. */
+  agentReadyTreeProvider: ProductTreeProvider;
+  /** Agent Ready's reports in the workspace, as last read. */
+  agentReadyReports: Reading<ReadySite[]>;
+  /** The Agent Server view. */
+  agentServerTreeProvider: ProductTreeProvider;
+  /** The console of the Agent Server on this machine, as last read. */
+  agentServerReading: Reading<ServerRead>;
   /** The local runtimes (VS-02). */
   localRuntimes: LocalRuntimeService;
   projectsTreeProvider?: ProjectsTreeProvider;
@@ -141,45 +151,48 @@ export function registerAllCommands(
   // The Profile page: the signed-in user, from the Home view's *Profile* row
   registerProfileCommands(context, services.authProvider);
 
-  // *Datalayer: Home*: the sidebar's blocks as one page, read from the same tree providers,
-  // in the sidebar's order: Agent Ready, Agent Server, Sessions, Agents, Spaces, Outline, Settings
+  // *Datalayer: Home*: an overview of the three products (the score today
+  // beside the score with an agent server, the steps to get set up, a card
+  // each), then the sidebar's views as tabs, read from the same tree
+  // providers, in the sidebar's order.
   registerHomeCommands(context, {
     authProvider: services.authProvider,
+    facts: async () => ({
+      sites: await services.agentReadyReports.current(),
+      settingUrl: getValidatedSettingsGroup("agentReady").url,
+      server: await services.agentServerReading.current(),
+      signedIn: services.authProvider.isAuthenticated(),
+      configured: await hasServerConfig(),
+    }),
+    factsChanged: [
+      services.agentReadyReports.onDidChange,
+      services.agentServerReading.onDidChange,
+    ],
     sections: [
       {
-        id: "datalayerAgentReady",
+        id: PRODUCT_VIEWS.ready,
         title: "Agent Ready",
         icon: "dashboard",
         provider: services.agentReadyTreeProvider,
-        refresh: () => services.agentReadyTreeProvider.refresh(),
+        refresh: () => void services.agentReadyReports.read(),
       },
       {
-        id: "datalayerAgentServer",
+        id: PRODUCT_VIEWS.studio,
+        title: "Agent Studio",
+        icon: "hubot",
+        provider: services.agentStudioTreeProvider,
+        refresh: () => {
+          services.sessionsTreeProvider.refresh();
+          services.runtimesTreeProvider.refresh();
+          services.spacesTreeProvider.refresh();
+        },
+      },
+      {
+        id: PRODUCT_VIEWS.server,
         title: "Agent Server",
         icon: "server",
         provider: services.agentServerTreeProvider,
-        refresh: () => services.agentServerTreeProvider.refresh(),
-      },
-      {
-        id: "datalayerSessions",
-        title: "Sessions",
-        icon: "comment-discussion",
-        provider: services.sessionsTreeProvider,
-        refresh: () => services.sessionsTreeProvider.refresh(),
-      },
-      {
-        id: "datalayerRuntimes",
-        title: "Agents",
-        icon: "vm",
-        provider: services.runtimesTreeProvider,
-        refresh: () => services.runtimesTreeProvider.refresh(),
-      },
-      {
-        id: "datalayerSpaces",
-        title: "Spaces",
-        icon: "cloud",
-        provider: services.spacesTreeProvider,
-        refresh: () => services.spacesTreeProvider.refresh(),
+        refresh: () => void services.agentServerReading.read(),
       },
       {
         id: "datalayerOutline",
@@ -220,13 +233,21 @@ export function registerAllCommands(
   registerStartHereCommands(context, services.localRuntimes);
   registerAppsCommands(context, services.localRuntimes);
 
-  // Agent Ready (the audit of a website) and Agent Server (the one in front of it).
+  // Agent Ready (the audit of a website), Agent Server (the one in front of
+  // it) and Agent Studio's own view commands.
   registerAgentReadyCommands(context, {
     localRuntimes: services.localRuntimes,
-    provider: services.agentReadyTreeProvider,
+    reports: services.agentReadyReports,
   });
   registerAgentServerCommands(context, {
     localRuntimes: services.localRuntimes,
-    provider: services.agentServerTreeProvider,
+    reading: services.agentServerReading,
   });
+  context.subscriptions.push(
+    vscode.commands.registerCommand("datalayer.agentStudio.refresh", () => {
+      services.sessionsTreeProvider.refresh();
+      services.runtimesTreeProvider.refresh();
+      services.spacesTreeProvider.refresh();
+    }),
+  );
 }

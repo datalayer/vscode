@@ -639,7 +639,7 @@ export class SessionSurfacesHandler {
   ): void {
     const listed = Array.isArray(raw.approvals) ? raw.approvals : [];
     this.services.approvals.raised(
-      typeof raw.app === "string" && raw.app ? raw.app : "The application",
+      typeof raw.app === "string" && raw.app ? raw.app : "The agent",
       listed.filter(
         (approval) =>
           approval &&

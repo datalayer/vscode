@@ -61,6 +61,52 @@ export function noteNode(
 }
 
 /**
+ * Where a product's rows come from: this machine (the open-source engine's
+ * reports, the Agent Server's console) or Datalayer (the hosted product,
+ * for the person signed in).
+ */
+export interface ProductPlace {
+  /** Unique in the view (`local`, `datalayer`). */
+  id: string;
+  label: string;
+  description?: string;
+  tooltip?: string;
+  /** A codicon id. */
+  icon: string;
+  /** What the place holds, as rows. */
+  nodes: ProductNode[];
+}
+
+/**
+ * A view's rows from its places: one place shows its rows at the top; with
+ * several, each is a row with its own under it, so a site audited here and
+ * one followed on Datalayer are never mixed up.
+ *
+ * @param view - The view's prefix for the places' ids (`ready`, `server`).
+ * @param places - The places read, in the order they are shown.
+ *
+ * @returns The rows.
+ */
+export function placedNodes(
+  view: string,
+  places: readonly ProductPlace[],
+): ProductNode[] {
+  if (places.length === 1) {
+    return places[0]?.nodes ?? [];
+  }
+  return places.map((place) => ({
+    id: `${view}:place:${place.id}`,
+    label: place.label,
+    description: place.description,
+    tooltip: place.tooltip,
+    icon: place.icon,
+    context: `place-${place.id}`,
+    expanded: true,
+    children: place.nodes,
+  }));
+}
+
+/**
  * The line an `agent` command prints when a product's engine is not
  * installed beside it, read from its output.
  *

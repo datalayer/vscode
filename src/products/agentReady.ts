@@ -25,7 +25,7 @@
  * @module products/agentReady
  */
 
-import { noteNode, type ProductNode } from "./productNode";
+import { noteNode, placedNodes, type ProductNode } from "./productNode";
 
 /** The folder the engine writes its reports under, in the folder it runs in. */
 export const READY_REPORTS_DIR = "agent-ready-reports";
@@ -389,6 +389,14 @@ const STATUS_WORDS: Record<ReadyCheckStatus, string> = {
   error: "not run",
 };
 
+/** A layer's question, as a codicon: find, read, use, pay. */
+const LAYER_ICONS: Record<ReadyLayerId, string> = {
+  discovery: "search",
+  accessibility: "book",
+  usability: "tools",
+  payments: "credit-card",
+};
+
 const FILE_WORDS: Record<ReadyFile["state"], string> = {
   drafted: "drafted",
   published: "published",
@@ -460,7 +468,7 @@ function siteNode(site: { folder: string; audit: ReadyAudit }): ProductNode {
     children.push({
       id: `ready:${folder}:with-agent-server`,
       label: "With an agent server",
-      description: `${audit.scoreWithAgentServer}/${audit.scoreMax}`,
+      description: `${audit.scoreWithAgentServer}/${audit.scoreMax} · ${gainSaid(audit.scoreWithAgentServer - audit.score)}`,
       tooltip:
         "The score the site would have with an agent server in front of it: every open fix an agent server closes, passing.",
       icon: "server",
@@ -470,9 +478,11 @@ function siteNode(site: { folder: string; audit: ReadyAudit }): ProductNode {
     children.push({
       id: `ready:${folder}:fixes`,
       label: "Fix first",
-      description: `${audit.topFixes.length}`,
-      icon: "tools",
+      description: `${audit.topFixes.length} · ${gainSaid(Math.round(audit.topFixes.reduce((sum, fix) => sum + fix.estScoreGain, 0) * 10) / 10)}`,
+      icon: "lightbulb",
       expanded: true,
+      context: "ready-fixes",
+      target: { folder },
       children: audit.topFixes.map((fix) => ({
         id: `ready:${folder}:fix:${fix.id}`,
         label: fix.name,
@@ -490,32 +500,55 @@ function siteNode(site: { folder: string; audit: ReadyAudit }): ProductNode {
       })),
     });
   }
-  for (const layer of audit.layers) {
-    const applying = layer.checks.filter((check) => check.status !== "na");
-    children.push({
-      id: `ready:${folder}:layer:${layer.id}`,
-      label: layer.name,
-      description:
-        layer.percent === null
-          ? "does not apply"
-          : `${layer.percent}% · weight ${layer.weight}`,
-      tooltip: layer.question,
-      icon: "layers",
-      children: applying.map((check) => checkNode(site, check)),
-    });
-  }
   if (audit.files.length) {
+    const missing = audit.files.filter((file) => file.state !== "published");
     children.push({
       id: `ready:${folder}:files`,
       label: "Files agents look for",
-      description: `${audit.files.length}`,
+      description: missing.length
+        ? `${missing.length} of ${audit.files.length} to publish`
+        : `${audit.files.length} published`,
       icon: "files",
+      context: "ready-files",
+      target: { folder },
       children: audit.files.map((file) => ({
         id: `ready:${folder}:file:${file.path}`,
         label: file.path,
         description: FILE_WORDS[file.state],
         tooltip: file.reason,
-        icon: file.state === "published" ? "pass" : "file",
+        icon:
+          file.state === "published"
+            ? "pass"
+            : file.state === "drafted"
+              ? "edit"
+              : "circle-large-outline",
+        color: file.state === "published" ? "testing.iconPassed" : undefined,
+      })),
+    });
+  }
+  const applying = audit.layers.flatMap((layer) =>
+    layer.checks.filter((check) => check.status !== "na"),
+  );
+  if (audit.layers.length) {
+    children.push({
+      id: `ready:${folder}:checks`,
+      label: "Checks",
+      description: `${applying.filter((check) => check.status === "pass").length} of ${applying.length} passed`,
+      tooltip:
+        "Every check of the audit, by layer: can an agent find you, read you, use you, pay you.",
+      icon: "checklist",
+      children: audit.layers.map((layer) => ({
+        id: `ready:${folder}:layer:${layer.id}`,
+        label: layer.name,
+        description:
+          layer.percent === null
+            ? "does not apply"
+            : `${layer.percent}% · weight ${layer.weight}`,
+        tooltip: layer.question,
+        icon: LAYER_ICONS[layer.id],
+        children: layer.checks
+          .filter((check) => check.status !== "na")
+          .map((check) => checkNode(site, check)),
       })),
     });
   }
@@ -543,7 +576,7 @@ function siteNode(site: { folder: string; audit: ReadyAudit }): ProductNode {
 }
 
 /**
- * The view's rows: each audited site, best score last so the one to work on
+ * A place's rows: each audited site, best score last so the one to work on
  * comes first; a report that could not be read says so in one row. No report
  * is no row: the view then shows its welcome, which offers the audit.
  *
@@ -570,6 +603,31 @@ export function readyNodes(sites: readonly ReadySite[]): ProductNode[] {
       noteNode(`ready:${site.folder}:problem`, site.problem, true),
     ),
   ];
+}
+
+/** What the Agent Ready view reads: the engine's reports in the workspace. */
+export interface ReadyView {
+  /** The reports the engine wrote in the workspace's folders. */
+  local: ReadySite[];
+}
+
+/**
+ * The view's rows, by place: the websites audited on this machine.
+ *
+ * @param view - What each place holds.
+ *
+ * @returns The rows; none when no website was audited.
+ */
+export function readyViewNodes(view: ReadyView): ProductNode[] {
+  return placedNodes("ready", [
+    {
+      id: "local",
+      label: "This workspace",
+      description: "audited on this machine",
+      icon: "folder",
+      nodes: readyNodes(view.local),
+    },
+  ]);
 }
 
 /**

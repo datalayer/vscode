@@ -27,7 +27,7 @@
  * @module products/agentServer
  */
 
-import { noteNode, type ProductNode } from "./productNode";
+import { noteNode, placedNodes, type ProductNode } from "./productNode";
 
 /** The configuration file's name. */
 export const SERVER_CONFIG_FILE = "agent-server.yaml";
@@ -103,7 +103,7 @@ export interface ServerPage {
   activity: ServerActivityEntry[];
 }
 
-/** What the view reads: the console's page, or the sentence why there is none. */
+/** What a console answered: its page, or the sentence why there is none. */
 export type ServerRead =
   | { page: ServerPage; consoleUrl: string }
   | {
@@ -322,7 +322,7 @@ export function consoleRefusalOf(status: number, body: unknown): string {
  * @returns What to do to have one.
  */
 export function noConsoleSentence(consoleUrl: string): string {
-  return `No Agent Server answers on ${consoleUrl}: start one from ${SERVER_CONFIG_FILE} (Datalayer: Start the Agent Server), then refresh.`;
+  return `No Agent Server answers on ${consoleUrl}: start one from ${SERVER_CONFIG_FILE} (Datalayer Agent Server: Start the Agent Server), then refresh.`;
 }
 
 /** How the console is asked: a path and a method, answered with a status and a parsed body. */
@@ -513,10 +513,11 @@ function timeSaid(iso: string): string {
 }
 
 /**
- * The view's rows: the site and what it serves, the calls waiting for a
- * person (each granted or refused from its row), the actions with the
- * decision the policy gives each, and the last decisions. No console is one
- * row saying how to start one.
+ * A console's rows: the calls waiting for a person first (each granted or
+ * refused from its row), then the actions with the decision the policy gives
+ * each, the last decisions, and the site with what it serves. No console is
+ * no row (the view's welcome says how to start one); a console that refuses
+ * says why in one row.
  *
  * @param read - What the console answered, or why it did not.
  *
@@ -524,7 +525,8 @@ function timeSaid(iso: string): string {
  */
 export function serverNodes(read: ServerRead): ProductNode[] {
   if ("problem" in read) {
-    return [noteNode("server:problem", read.problem, !read.stopped)];
+    // No Agent Server runs: the view's welcome says how to start one.
+    return read.stopped ? [] : [noteNode("server:problem", read.problem, true)];
   }
   const { page, consoleUrl } = read;
   const serves: ProductNode[] = [
@@ -571,29 +573,13 @@ export function serverNodes(read: ServerRead): ProductNode[] {
   ];
   return [
     {
-      id: "server:site",
-      label: page.name,
-      description: page.upstream
-        ? `${page.origin} in front of ${page.upstream}`
-        : page.origin,
-      tooltip: [
-        page.description,
-        `Agent Server ${page.version}`.trim(),
-        `Console: ${consoleUrl}`,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      icon: "server",
-      context: "server-site",
-      children: serves,
-    },
-    {
       id: "server:approvals",
       label: "Approvals",
       description: page.pending.length
-        ? `${page.pending.length} waiting`
+        ? `${page.pending.length} waiting for you`
         : "none waiting",
-      icon: "bell",
+      icon: page.pending.length ? "bell-dot" : "bell",
+      color: page.pending.length ? "list.warningForeground" : undefined,
       expanded: true,
       children: [
         ...page.pending.map((approval) => ({
@@ -672,6 +658,23 @@ export function serverNodes(read: ServerRead): ProductNode[] {
         context: "server-activity",
       })),
     },
+    {
+      id: "server:site",
+      label: page.name,
+      description: page.upstream
+        ? `${page.origin} in front of ${page.upstream}`
+        : page.origin,
+      tooltip: [
+        page.description,
+        `Agent Server ${page.version}`.trim(),
+        `Console: ${consoleUrl}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      icon: "globe",
+      context: "server-site",
+      children: serves,
+    },
   ];
 }
 
@@ -684,4 +687,74 @@ export function serverNodes(read: ServerRead): ProductNode[] {
  */
 export function pendingCount(read: ServerRead): number {
   return "page" in read ? read.page.pending.length : 0;
+}
+
+/** What the Agent Server view reads: the console of this machine. */
+export interface ServerView {
+  /** The Agent Server running on this machine. */
+  local: ServerRead;
+}
+
+/**
+ * The view's rows, by place: the Agent Server of this machine.
+ *
+ * @param view - What each place answered.
+ *
+ * @returns The rows.
+ */
+export function serverViewNodes(view: ServerView): ProductNode[] {
+  return placedNodes("server", [
+    {
+      id: "local",
+      label: "This machine",
+      description: view.local.consoleUrl,
+      icon: "device-desktop",
+      nodes: serverNodes(view.local),
+    },
+  ]);
+}
+
+/** A call that started to wait since the view was last read. */
+export interface ArrivedApproval {
+  id: string;
+  /** What the notification says. */
+  sentence: string;
+}
+
+/**
+ * The calls that wait now and did not at the last read, each with the
+ * sentence its notification says: what is asked, its kind and who asks,
+ * never the values it carries.
+ *
+ * @param known - The ids of the approvals already seen, waiting or decided.
+ * @param read - What the console answers now.
+ *
+ * @returns The calls that arrived, oldest first, and every id now seen.
+ */
+export function arrivedApprovals(
+  known: ReadonlySet<string>,
+  read: ServerRead,
+): { arrived: ArrivedApproval[]; seen: Set<string> } {
+  if (!("page" in read)) {
+    return { arrived: [], seen: new Set(known) };
+  }
+  const { page } = read;
+  const seen = new Set([
+    ...page.pending.map((approval) => approval.id),
+    ...page.recent.map((approval) => approval.id),
+  ]);
+  const arrived = page.pending
+    .filter((approval) => !known.has(approval.id))
+    .sort((a, b) => a.created.localeCompare(b.created))
+    .map((approval) => {
+      const { request } = approval;
+      const who = request.subject ? ` for ${request.subject}` : "";
+      const kind = request.actionClass ? ` (${request.actionClass})` : "";
+      return {
+        id: approval.id,
+        sentence:
+          `${page.name}: an agent asks to run ${callSaid(request)}${kind}${who}. ${approval.reason}`.trim(),
+      };
+    });
+  return { arrived, seen };
 }

@@ -18,18 +18,18 @@ import {
   SessionSurfacesHandler,
 } from "../../bridges/agentChatBridge";
 import { OPEN_AGENT_COMMAND, openAgentRequestOf } from "../../chat/openSession";
+import { filterSaid } from "../../chat/sessions";
 import {
   OPEN_SESSION_COMMAND,
   type OpenSessionRequest,
 } from "../../chat/sessionVerbs";
 import { readReadySites } from "../../commands/agentReady";
-import {
-  attachAgentServerView,
-  readAgentServer,
-} from "../../commands/agentServer";
-import { readyNodes, type ReadySite } from "../../products/agentReady";
-import { serverNodes, type ServerRead } from "../../products/agentServer";
+import { readAgentServer, watchAgentServer } from "../../commands/agentServer";
+import { type ReadySite, readyViewNodes } from "../../products/agentReady";
+import { type ServerRead, serverViewNodes } from "../../products/agentServer";
+import { PRODUCT_VIEWS } from "../../products/overview";
 import { AgentChatViewProvider } from "../../providers/agentChatViewProvider";
+import { AgentStudioTreeProvider } from "../../providers/agentStudioTreeProvider";
 import { LexicalProvider } from "../../providers/lexicalProvider";
 import { NotebookProvider } from "../../providers/notebookProvider";
 import { OutlineTreeProvider } from "../../providers/outlineTreeProvider";
@@ -49,8 +49,10 @@ import type { ExtendedDatalayerClient } from "../core/datalayerAdapter";
 import { LocalApprovalSource } from "../localRuntime/localApprovalSource";
 import type { LocalRuntimeService } from "../localRuntime/localRuntimeService";
 import { ServiceLoggers } from "../logging/loggers";
+import { Reading } from "../products/reading";
 import { ApprovalNotifications } from "./approvalNotifications";
 import { DiffDocuments } from "./diffDocuments";
+import { ProductsStatusBar } from "./productsStatusBar";
 import { SessionStatusBar } from "./sessionStatusBar";
 import { SessionTerminals } from "./sessionTerminal";
 import { DatalayerStatusBar } from "./statusBar";
@@ -70,10 +72,16 @@ export interface ExtensionUI {
   sessionsTreeProvider: SessionsTreeProvider;
   /** Tree view provider for runtimes */
   runtimesTreeProvider: RuntimesTreeProvider;
-  /** Tree view provider for Agent Ready: the websites audited in the workspace */
-  agentReadyTreeProvider: ProductTreeProvider<ReadySite[]>;
-  /** Tree view provider for Agent Server: the console of the one running on this machine */
-  agentServerTreeProvider: ProductTreeProvider<ServerRead>;
+  /** Tree view provider for Agent Studio: sessions, agents and spaces in one tree */
+  agentStudioTreeProvider: AgentStudioTreeProvider;
+  /** Tree view provider for Agent Ready: the websites audited */
+  agentReadyTreeProvider: ProductTreeProvider;
+  /** Agent Ready's reports in the workspace, as last read */
+  agentReadyReports: Reading<ReadySite[]>;
+  /** Tree view provider for Agent Server */
+  agentServerTreeProvider: ProductTreeProvider;
+  /** The console of the Agent Server on this machine, as last read */
+  agentServerReading: Reading<ServerRead>;
   /** Optional legacy tree view provider for projects */
   projectsTreeProvider?: ProjectsTreeProvider;
   /** Tree view provider for settings (secrets + datasources) */
@@ -132,9 +140,10 @@ export async function initializeUI(
   );
   context.subscriptions.push(controllerManager);
 
-  // Create all tree providers in display order (outline, spaces, agents, settings)
+  // The sidebar: Home, Agent Ready, Agent Studio, Agent Server, the Outline
+  // of the open document, Settings.
 
-  // 1. Outline tree provider (FIRST)
+  // 1. Outline tree provider
   const outlineTreeProvider = new OutlineTreeProvider();
   context.subscriptions.push(
     vscode.window.createTreeView("datalayerOutline", {
@@ -194,65 +203,110 @@ export async function initializeUI(
     }),
   );
 
-  // 2. Spaces tree provider (SECOND)
-  const spacesTreeProvider = new SpacesTreeProvider(authProvider);
+  // The Outline belongs to a document: its view is shown only while a
+  // notebook or a Datalayer document is the active editor.
+  const sayOutline = (): void => {
+    void vscode.commands.executeCommand(
+      "setContext",
+      "datalayer.outline.available",
+      outlineTreeProvider.hasActiveDocument(),
+    );
+  };
   context.subscriptions.push(
-    vscode.window.createTreeView("datalayerSpaces", {
-      treeDataProvider: spacesTreeProvider,
-      showCollapseAll: true,
-    }),
+    outlineTreeProvider.onDidChangeTreeData(sayOutline),
   );
+  sayOutline();
 
-  // 2b. Sessions tree provider (between Spaces and Agents): the person's
-  //     sessions on Datalayer and on this machine, and their team runs.
+  // 2. Agent Studio: the person's sessions, agents and spaces, three groups
+  //    of one view, each read by its own provider.
+  const spacesTreeProvider = new SpacesTreeProvider(authProvider);
   const sessionsTreeProvider = new SessionsTreeProvider(
     sessionSourcesOf(authProvider, localRuntimes),
     authProvider.onAuthStateChanged,
   );
-  sessionsTreeProvider.attach(
-    vscode.window.createTreeView("datalayerSessions", {
-      treeDataProvider: sessionsTreeProvider,
-      showCollapseAll: true,
-    }),
-  );
-  context.subscriptions.push(sessionsTreeProvider);
-
-  // 3. Runtimes tree provider (THIRD) - shown as "Agents" and includes sections
   const runtimesTreeProvider = new RuntimesTreeProvider(authProvider);
+  const agentStudioTreeProvider = new AgentStudioTreeProvider(
+    [
+      {
+        key: "sessions",
+        label: "Sessions",
+        icon: "comment-discussion",
+        tooltip:
+          "Your conversations with agents, on Datalayer and on this machine, and your team runs.",
+        provider: sessionsTreeProvider,
+        description: () => filterSaid(sessionsTreeProvider.getFilter()),
+        needsSignIn: false,
+        what: "your sessions",
+      },
+      {
+        key: "agents",
+        label: "Agents",
+        icon: "hubot",
+        tooltip: "Your agents running on Datalayer, and their snapshots.",
+        provider: runtimesTreeProvider,
+        needsSignIn: true,
+        what: "your agents",
+      },
+      {
+        key: "spaces",
+        label: "Spaces",
+        icon: "cloud",
+        tooltip: "Your spaces on Datalayer and the artifacts they hold.",
+        provider: spacesTreeProvider,
+        needsSignIn: true,
+        what: "your spaces",
+        // The provider's one root names the account: its spaces are the group's rows.
+        wraps: (item) => item.contextValue === "root",
+      },
+    ],
+    () => authProvider.isAuthenticated(),
+  );
   context.subscriptions.push(
-    vscode.window.createTreeView("datalayerRuntimes", {
-      treeDataProvider: runtimesTreeProvider,
+    sessionsTreeProvider,
+    agentStudioTreeProvider,
+    authProvider.onAuthStateChanged(() => agentStudioTreeProvider.refresh()),
+    vscode.window.createTreeView(PRODUCT_VIEWS.studio, {
+      treeDataProvider: agentStudioTreeProvider,
       showCollapseAll: true,
     }),
   );
 
-  // 3b. Agent Ready and Agent Server, beside Agent Studio's two views
-  //     (Sessions and Agents): the websites the open-source engine audited
-  //     in the workspace, and the console of the Agent Server running on
-  //     this machine.
-  const agentReadyTreeProvider = new ProductTreeProvider(
-    readReadySites,
-    readyNodes,
+  // 3. Agent Ready and Agent Server. Each has one shared reading (the
+  //    engine's reports in the workspace, the console of the Agent Server on
+  //    this machine) that its view, the status bar, the Home page and the
+  //    notifications all draw. A view's rows are grouped by place: this
+  //    machine today, Datalayer beside it for the person signed in.
+  const agentReadyReports = new Reading(readReadySites);
+  const agentReadyTreeProvider = new ProductTreeProvider(async () =>
+    readyViewNodes({ local: await agentReadyReports.current() }),
   );
   context.subscriptions.push(
+    agentReadyReports,
     agentReadyTreeProvider,
-    vscode.window.createTreeView("datalayerAgentReady", {
+    agentReadyReports.onDidChange(() => agentReadyTreeProvider.refresh()),
+    vscode.window.createTreeView(PRODUCT_VIEWS.ready, {
       treeDataProvider: agentReadyTreeProvider,
       showCollapseAll: true,
     }),
   );
-  const agentServerTreeProvider = new ProductTreeProvider(
-    readAgentServer,
-    serverNodes,
+  const agentServerReading = new Reading(readAgentServer);
+  const agentServerTreeProvider = new ProductTreeProvider(async () =>
+    serverViewNodes({ local: await agentServerReading.current() }),
   );
-  const agentServerView = vscode.window.createTreeView("datalayerAgentServer", {
+  const agentServerView = vscode.window.createTreeView(PRODUCT_VIEWS.server, {
     treeDataProvider: agentServerTreeProvider,
     showCollapseAll: true,
   });
   context.subscriptions.push(
+    agentServerReading,
     agentServerTreeProvider,
     agentServerView,
-    attachAgentServerView(agentServerView, agentServerTreeProvider),
+    watchAgentServer(
+      agentServerView,
+      agentServerTreeProvider,
+      agentServerReading,
+    ),
+    new ProductsStatusBar(agentReadyReports, agentServerReading),
   );
 
   // 4. Settings tree provider (FOURTH) - includes Secrets + Datasources sections
@@ -372,8 +426,11 @@ export async function initializeUI(
     spacesTreeProvider,
     sessionsTreeProvider,
     runtimesTreeProvider,
+    agentStudioTreeProvider,
     agentReadyTreeProvider,
+    agentReadyReports,
     agentServerTreeProvider,
+    agentServerReading,
     projectsTreeProvider: undefined,
     settingsTreeProvider,
     controllerManager,

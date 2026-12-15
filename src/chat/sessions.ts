@@ -171,11 +171,11 @@ export function filterSessions(
  *
  * @param filter - What narrows the tree.
  *
- * @returns The filter's words, *application: x · state: open · title: y*, or empty when nothing is narrowed.
+ * @returns The filter's words, *agent: x · state: open · title: y*, or empty when nothing is narrowed.
  */
 export function filterSaid(filter: SessionFilter): string {
   return [
-    filter.app.trim() ? `application: ${filter.app.trim()}` : "",
+    filter.app.trim() ? `agent: ${filter.app.trim()}` : "",
     filter.state ? `state: ${filter.state}` : "",
     filter.title.trim() ? `title: ${filter.title.trim()}` : "",
   ]
@@ -310,7 +310,7 @@ export const SIGNED_OUT_SENTENCE =
 
 /** The sentence under *On this machine* while no local runtime runs. */
 export const NO_LOCAL_RUNTIME_SENTENCE =
-  "No local runtime is running: start a coding agent in a folder, or Datalayer: Start the local runtime.";
+  "No local runtime is running: start a coding agent in a folder, or Datalayer Agent Studio: Start the Local Runtime.";
 
 // ---------------------------------------------------------------------------
 // Teams (VS-12)

@@ -684,7 +684,7 @@ export class AgentChatViewProvider implements vscode.WebviewViewProvider {
     }
     const token = this.authProvider.getToken();
     if (!this.authProvider.isAuthenticated() || !token) {
-      throw new Error("Sign in to Datalayer to talk to your applications.");
+      throw new Error("Sign in to Datalayer to talk to your agents.");
     }
     const signed = await fetchUserToken(
       getValidatedSettingsGroup("services").aiAgentsUrl,

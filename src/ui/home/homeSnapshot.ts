@@ -23,6 +23,8 @@ import {
   type SessionState,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
 
+import type { HomeOverview } from "../../products/overview";
+
 /** A command as a tree item carries it. */
 export interface TreeCommandLike {
   command: string;
@@ -101,6 +103,8 @@ export interface HomeState {
   signedIn: boolean;
   /** The person's name or email when signed in. */
   user?: string;
+  /** The three products at a glance: the page's first tab. */
+  overview: HomeOverview;
   sections: HomeSection[];
 }
 
@@ -109,12 +113,15 @@ export type HomePageMessage =
   | { type: "ready" }
   | { type: "run"; key: string }
   | { type: "refresh"; section: string }
+  /** A button of the overview: one of the commands the overview itself names. */
+  | { type: "act"; command: string }
   | { type: "login" };
 
 /** Messages from the host to the page. */
 export type HomeHostMessage =
   | { type: "theme-changed"; theme: "light" | "dark" }
   | { type: "home-state"; body: HomeState }
+  | { type: "home-overview"; body: HomeOverview }
   | { type: "home-section"; body: HomeSection };
 
 /** How deep and how wide a snapshot reads. */
@@ -125,9 +132,9 @@ export interface SnapshotOptions {
   maxItems: number;
 }
 
-/** Three levels: Sessions' place → application → session, Spaces' root → space → document. */
+/** Four levels: Agent Studio's group → place → agent → session, Agent Ready's site → checks → layer → check. */
 export const DEFAULT_SNAPSHOT_OPTIONS: SnapshotOptions = {
-  depth: 3,
+  depth: 4,
   maxItems: 100,
 };
 
@@ -368,6 +375,10 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
       return typeof raw.section === "string"
         ? { type: "refresh", section: raw.section }
         : undefined;
+    case "act":
+      return typeof raw.command === "string"
+        ? { type: "act", command: raw.command }
+        : undefined;
     default:
       return undefined;
   }
@@ -389,4 +400,25 @@ export function sessionStateOf(
   return (SESSION_STATES as readonly string[]).includes(state ?? "")
     ? (state as SessionState)
     : undefined;
+}
+
+/**
+ * How many rows of a section match, at any depth read.
+ *
+ * @param nodes - The section's rows.
+ * @param matches - Whether a row's `contextValue` counts.
+ *
+ * @returns How many rows match.
+ */
+export function countNodes(
+  nodes: readonly HomeNode[],
+  matches: (contextValue: string) => boolean,
+): number {
+  return nodes.reduce(
+    (count, node) =>
+      count +
+      (matches(node.contextValue ?? "") ? 1 : 0) +
+      countNodes(node.children, matches),
+    0,
+  );
 }

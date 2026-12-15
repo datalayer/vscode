@@ -213,6 +213,13 @@ describe("the Home view", () => {
     registerHomeCommands({ subscriptions: [] } as never, {
       authProvider: auth as never,
       sections: [],
+      facts: async () => ({
+        sites: [],
+        settingUrl: "",
+        server: { problem: "", consoleUrl: "", stopped: true },
+        signedIn: false,
+        configured: false,
+      }),
     });
     const tree = host.trees.get(HOME_BUTTON_VIEW)!;
     let changes = 0;

@@ -187,6 +187,8 @@ export const agentServerSettingsSchema = z.object({
   port: z.number().int().min(1).max(65535).default(8770),
   /** The port its console listens on, on 127.0.0.1. */
   consolePort: z.number().int().min(1).max(65535).default(8771),
+  /** Whether a call that starts to wait is said in a notification. */
+  notifyApprovals: z.boolean().default(true),
 });
 
 /** Schema for the `datalayer.completion.inlinellm` settings group. */

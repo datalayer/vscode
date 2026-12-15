@@ -6,10 +6,10 @@
 
 /**
  * The three products as the extension declares them (`package.json`): Agent
- * Ready and Agent Server each a view of the Datalayer sidebar beside Agent
- * Studio's two, every command of theirs declared, placed in a menu on a row
- * the views draw, and its settings declared with the defaults the extension
- * reads.
+ * Ready, Agent Studio and Agent Server each one view of the Datalayer
+ * sidebar, every command of theirs declared under its product's category,
+ * placed in a menu on a row the views draw, and its settings declared with
+ * the defaults the extension reads.
  */
 
 import { readFileSync } from "fs";
@@ -23,6 +23,7 @@ import type { ProductNode } from "../../products/productNode";
 interface Menu {
   command: string;
   when?: string;
+  group?: string;
 }
 
 const manifest = JSON.parse(
@@ -30,9 +31,14 @@ const manifest = JSON.parse(
 ) as {
   contributes: {
     views: {
-      datalayer: { id: string; name: string; contextualTitle: string }[];
+      datalayer: {
+        id: string;
+        name: string;
+        contextualTitle: string;
+        when?: string;
+      }[];
     };
-    viewsWelcome: { view: string; contents: string }[];
+    viewsWelcome: { view: string; contents: string; when?: string }[];
     commands: { command: string; title: string; category: string }[];
     menus: Record<string, Menu[]>;
     configuration: {
@@ -74,23 +80,45 @@ function contextsOf(nodes: readonly ProductNode[]): Set<string> {
 }
 
 describe("the three products in the sidebar", () => {
-  it("are Agent Ready, Agent Server, then Agent Studio's Sessions and Agents", () => {
+  it("are one view each, between Home and Settings", () => {
     const views = contributes.views.datalayer;
-    expect(views.map((view) => view.id).slice(0, 5)).toEqual([
-      "datalayerHome",
-      "datalayerAgentReady",
-      "datalayerAgentServer",
+    expect(views.map((view) => [view.id, view.name])).toEqual([
+      ["datalayerHome", "Home"],
+      ["datalayerAgentReady", "Agent Ready"],
+      ["datalayerAgentStudio", "Agent Studio"],
+      ["datalayerAgentServer", "Agent Server"],
+      ["datalayerOutline", "Outline"],
+      ["datalayerSettings", "Settings"],
+    ]);
+    expect(views.slice(1, 4).map((view) => view.contextualTitle)).toEqual([
+      "Datalayer Agent Ready",
+      "Datalayer Agent Studio",
+      "Datalayer Agent Server",
+    ]);
+  });
+
+  it("show to everyone: no product view is behind a condition", () => {
+    for (const view of contributes.views.datalayer.slice(0, 4)) {
+      expect(view.when, view.id).toBeUndefined();
+    }
+  });
+
+  it("show the Outline only while a document has one", () => {
+    expect(
+      contributes.views.datalayer.find((view) => view.id === "datalayerOutline")
+        ?.when,
+    ).toBe("datalayer.outline.available");
+  });
+
+  it("name no view that is gone, in any menu or welcome", () => {
+    const text = JSON.stringify([contributes.menus, contributes.viewsWelcome]);
+    for (const gone of [
       "datalayerSessions",
       "datalayerRuntimes",
-    ]);
-    expect(
-      views.slice(1, 5).map((view) => [view.name, view.contextualTitle]),
-    ).toEqual([
-      ["Agent Ready", "Datalayer Agent Ready"],
-      ["Agent Server", "Datalayer Agent Server"],
-      ["Sessions", "Datalayer Agent Studio: Sessions"],
-      ["Agents", "Datalayer Agent Studio: Agents"],
-    ]);
+      "datalayerSpaces",
+    ]) {
+      expect(text.includes(gone), gone).toBe(false);
+    }
   });
 
   it("offer the audit when no website was audited yet", () => {
@@ -99,12 +127,31 @@ describe("the three products in the sidebar", () => {
     );
     expect(welcome?.contents).toContain("(command:datalayer.agentReady.audit)");
   });
+
+  it("offer to start the Agent Server, with the check when the workspace has its file", () => {
+    const welcomes = contributes.viewsWelcome.filter(
+      (one) => one.view === "datalayerAgentServer",
+    );
+    expect(welcomes.map((one) => one.when).sort()).toEqual([
+      "!datalayer.agentServer.configured",
+      "datalayer.agentServer.configured",
+    ]);
+    for (const welcome of welcomes) {
+      expect(welcome.contents).toContain(
+        "(command:datalayer.agentServer.start)",
+      );
+    }
+    expect(
+      welcomes.find((one) => one.when === "datalayer.agentServer.configured")
+        ?.contents,
+    ).toContain("(command:datalayer.agentServer.check)");
+  });
 });
 
 describe("the products' commands", () => {
   const declared = new Set(contributes.commands.map((one) => one.command));
 
-  it("are each declared, under the Datalayer category", () => {
+  it("are each declared, under their product's category", () => {
     for (const command of PRODUCT_COMMANDS) {
       expect(declared.has(command), command).toBe(true);
     }
@@ -114,17 +161,72 @@ describe("the products' commands", () => {
     expect(ours.map((one) => one.command).sort()).toEqual(
       [...PRODUCT_COMMANDS].sort(),
     );
-    expect(ours.every((one) => one.category === "Datalayer")).toBe(true);
+    for (const one of ours) {
+      expect(one.category, one.command).toBe(
+        one.command.startsWith("datalayer.agentReady.")
+          ? "Datalayer Agent Ready"
+          : "Datalayer Agent Server",
+      );
+    }
+  });
+
+  it("are under Datalayer Agent Studio for sessions, agents and spaces", () => {
+    const studio = contributes.commands.filter(
+      (one) => one.category === "Datalayer Agent Studio",
+    );
+    const ids = new Set(studio.map((one) => one.command));
+    for (const command of [
+      "datalayer.agentStudio.refresh",
+      "datalayer.sessions.startHere",
+      "datalayer.sessions.filter",
+      "datalayer.createAgent",
+      "datalayer.runtimes.create",
+      "datalayer.spaces.create",
+      "datalayer.apps.tryHere",
+      "datalayer.local.start",
+      "datalayer.agentChat.focus",
+    ]) {
+      expect(ids.has(command), command).toBe(true);
+    }
+    for (const one of contributes.commands) {
+      if (
+        /^datalayer\.(sessions|runtimes|snapshots|spaces|projects|apps|local|agentStudio)\./.test(
+          one.command,
+        )
+      ) {
+        expect(one.category, one.command).toBe("Datalayer Agent Studio");
+      }
+    }
+  });
+
+  it("have a category each, one of the four", () => {
+    for (const one of contributes.commands) {
+      expect(
+        [
+          "Datalayer",
+          "Datalayer Agent Ready",
+          "Datalayer Agent Studio",
+          "Datalayer Agent Server",
+        ],
+        one.command,
+      ).toContain(one.category);
+    }
+  });
+
+  it("are titled as an agent's, never an application's, and never repeat the category", () => {
+    for (const one of contributes.commands) {
+      expect(/application/i.test(one.title), one.title).toBe(false);
+      expect(one.title.startsWith("Datalayer:"), one.title).toBe(false);
+      expect(one.title.endsWith("..."), one.title).toBe(false);
+    }
   });
 
   it("are placed in menus that name declared commands only", () => {
     for (const [menu, entries] of Object.entries(contributes.menus)) {
       for (const entry of entries) {
-        if (/agent(Ready|Server)/.test(entry.command)) {
-          expect(declared.has(entry.command), `${menu}: ${entry.command}`).toBe(
-            true,
-          );
-        }
+        expect(declared.has(entry.command), `${menu}: ${entry.command}`).toBe(
+          true,
+        );
       }
     }
   });
@@ -138,6 +240,7 @@ describe("the products' commands", () => {
             audit: auditOf({
               url: "https://example.com",
               domain: "example.com",
+              files: [{ path: "/llms.txt", state: "not_drafted" }],
               reports: [
                 {
                   score: 10,
@@ -212,6 +315,51 @@ describe("the products' commands", () => {
     }
   });
 
+  it("place Agent Studio's actions on its three groups", () => {
+    const rows = contributes.menus["view/item/context"] ?? [];
+    for (const group of ["studio-sessions", "studio-agents", "studio-spaces"]) {
+      const inline = rows.filter(
+        (entry) =>
+          (entry.when ?? "").includes(`viewItem == ${group}`) &&
+          (entry.group ?? "").startsWith("inline"),
+      );
+      expect(inline.length, group).toBeGreaterThan(0);
+    }
+  });
+
+  it("offer Start while no Agent Server runs, and its console once one does", () => {
+    const title = (contributes.menus["view/title"] ?? []).filter(
+      (entry) =>
+        (entry.when ?? "").startsWith("view == datalayerAgentServer") &&
+        entry.group === "navigation@0",
+    );
+    expect(title.map((entry) => [entry.command, entry.when])).toEqual([
+      [
+        "datalayer.agentServer.start",
+        "view == datalayerAgentServer && !datalayer.agentServer.running",
+      ],
+      [
+        "datalayer.agentServer.openConsole",
+        "view == datalayerAgentServer && datalayer.agentServer.running",
+      ],
+    ]);
+  });
+
+  it("grant and refuse from the palette while an Agent Server runs", () => {
+    const palette = new Map(
+      (contributes.menus.commandPalette ?? []).map((entry) => [
+        entry.command,
+        entry.when,
+      ]),
+    );
+    expect(palette.get("datalayer.agentServer.approvals.grant")).toBe(
+      "datalayer.agentServer.running",
+    );
+    expect(palette.get("datalayer.agentServer.approvals.refuse")).toBe(
+      "datalayer.agentServer.running",
+    );
+  });
+
   it("keep the commands that need a row out of the palette", () => {
     const hidden = new Set(
       (contributes.menus.commandPalette ?? [])
@@ -220,9 +368,9 @@ describe("the products' commands", () => {
     );
     for (const command of [
       "datalayer.agentReady.openSpec",
-      "datalayer.agentServer.approvals.grant",
-      "datalayer.agentServer.approvals.refuse",
       "datalayer.agentServer.copyAddress",
+      "datalayer.sessions.resume",
+      "datalayer.runtimes.terminate",
     ]) {
       expect(hidden.has(command), command).toBe(true);
     }
@@ -243,6 +391,10 @@ describe("the products' settings", () => {
     expect(properties["datalayer.agentServer.consolePort"]).toMatchObject({
       type: "number",
       default: 8771,
+    });
+    expect(properties["datalayer.agentServer.notifyApprovals"]).toMatchObject({
+      type: "boolean",
+      default: true,
     });
   });
 });

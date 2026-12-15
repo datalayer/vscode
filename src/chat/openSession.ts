@@ -278,7 +278,7 @@ export const OPEN_AGENT_WORDS = {
    * @returns The sentence.
    */
   notListed: (name: string): string =>
-    `${name || "This agent"} is not listed in the chat: it may still be starting (refresh), or it runs a deployed application, listed under its application.`,
+    `${name || "This agent"} is not listed in the chat: it may still be starting (refresh), or it is a deployed agent, listed under its own name.`,
 } as const;
 
 /**

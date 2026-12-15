@@ -249,7 +249,7 @@ async function startHere(
   const appPick = await vscode.window.showQuickPick(
     appPicks(harness, folder.name, await workspaceAgentSpecs(folder)),
     {
-      placeHolder: "Which application does it run as?",
+      placeHolder: "Which agent does it run as?",
       matchOnDescription: true,
     },
   );
@@ -266,7 +266,7 @@ async function startHere(
   if (!configured.ok) {
     throw new Error(
       runtimeRefusal(
-        "Configuring the application",
+        "Configuring the agent",
         configured.status,
         await configured.text(),
       ),
@@ -336,7 +336,7 @@ async function agentUidOn(url: string, agentId: string): Promise<string> {
   );
   if (!agent) {
     throw new Error(
-      `The local runtime lists no agent ${agentId} that keeps sessions: the application was configured, but no session can be opened on it.`,
+      `The local runtime lists no agent ${agentId} that keeps sessions: the agent was configured, but no session can be opened on it.`,
     );
   }
   return agent.agentUid;

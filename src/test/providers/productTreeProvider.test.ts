@@ -7,7 +7,7 @@
 /**
  * The tree behind Agent Ready's and Agent Server's views, in the extension
  * host, over stub reads: the rows drawn as tree items, one read for the
- * whole tree, read again on a refresh, and what was read told to listeners.
+ * whole tree, and read again on a refresh.
  */
 
 import * as assert from "assert";
@@ -87,13 +87,10 @@ suite("Product tree provider", () => {
 
   test("reads once for the whole tree, and again on a refresh", async () => {
     let reads = 0;
-    const provider = new ProductTreeProvider(
-      async () => {
-        reads += 1;
-        return reads;
-      },
-      (count) => [{ ...SITE, description: `read ${count}` }],
-    );
+    const provider = new ProductTreeProvider(async () => {
+      reads += 1;
+      return [{ ...SITE, description: `read ${reads}` }];
+    });
     let fired = 0;
     provider.onDidChangeTreeData(() => {
       fired += 1;
@@ -123,15 +120,11 @@ suite("Product tree provider", () => {
     provider.dispose();
   });
 
-  test("tells its listeners what each read found", async () => {
-    const provider = new ProductTreeProvider(
-      async () => ({ waiting: 2 }),
-      () => [noteNode("note", "Nothing here.")],
-    );
-    const told: number[] = [];
-    provider.onDidRead((found) => told.push(found.waiting));
+  test("draws a note as a row of its own kind", async () => {
+    const provider = new ProductTreeProvider(async () => [
+      noteNode("note", "Nothing here."),
+    ]);
     const rows = await provider.getChildren();
-    assert.deepStrictEqual(told, [2]);
     assert.strictEqual(
       productTreeItem(rows[0] as ProductNode).contextValue,
       "note",

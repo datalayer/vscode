@@ -115,6 +115,15 @@ export class OutlineTreeProvider implements vscode.TreeDataProvider<OutlineTreeI
   }
 
   /**
+   * Whether a notebook or a Datalayer document is the one outlined now.
+   *
+   * @returns True while the outline belongs to an open document.
+   */
+  public hasActiveDocument(): boolean {
+    return this.activeDocumentUri !== undefined;
+  }
+
+  /**
    * Sets the active document for outline display.
    * Called when the user switches between editors.
    * @param uri - URI of the document to set as active.

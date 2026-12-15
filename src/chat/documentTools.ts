@@ -197,7 +197,7 @@ export const DOCUMENT_TOOL_WORDS = {
    * @returns The sentence.
    */
   leftToPerson: (tool: string) =>
-    `A rule of this application leaves ${tool} to the person: VS Code did not run it.`,
+    `A rule of this agent leaves ${tool} to the person: VS Code did not run it.`,
   /**
    * A call of a tool that is not one of the editors'.
    *

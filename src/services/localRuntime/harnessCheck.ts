@@ -267,7 +267,7 @@ export function termsRefusal(
   machine: Pick<HarnessMachine, "subscriptionLogin">,
 ): string | null {
   if (facts.servedToThirdParties === "organizations_own") {
-    return `${facts.name} is served to an organization's own applications only (${facts.servedToThirdParties.replace(/_/g, " ")}): it does not run from this extension.`;
+    return `${facts.name} is served to an organization's own products only (${facts.servedToThirdParties.replace(/_/g, " ")}): it does not run from this extension.`;
   }
   if (
     facts.servedToThirdParties === "api_key_only" &&
@@ -352,7 +352,7 @@ export function harnessCheck(
     }
     parts.push({
       part: "credential",
-      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer: Set a harness credential) — it is kept in VS Code's secret storage, never in settings, and never shown.`,
+      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer Agent Studio: Set a Harness Credential) — it is stored in VS Code's secret storage, never in settings, and never shown.`,
       setup: false,
       blocking: true,
     });

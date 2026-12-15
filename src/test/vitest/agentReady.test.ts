@@ -255,9 +255,14 @@ describe("the view's rows", () => {
     const [withServer, fixes] = rows[0]?.children ?? [];
     expect(withServer).toMatchObject({
       label: "With an agent server",
-      description: "63/100",
+      description: "63/100 · +16 pts",
     });
-    expect(fixes?.label).toBe("Fix first");
+    expect(fixes).toMatchObject({
+      label: "Fix first",
+      description: "2 · +14.8 pts",
+      context: "ready-fixes",
+      target: { folder },
+    });
     expect(fixes?.children?.map((fix) => fix.description)).toEqual([
       "+8.8 pts · an agent server closes it",
       "+6 pts",
@@ -265,9 +270,21 @@ describe("the view's rows", () => {
   });
 
   it("list the four layers, each with the checks that apply", () => {
-    const layers = (rows[0]?.children ?? []).filter((row) =>
-      row.id.includes(":layer:"),
+    const checks = (rows[0]?.children ?? []).find((row) =>
+      row.id.endsWith(":checks"),
     );
+    expect(checks).toMatchObject({
+      label: "Checks",
+      description: "1 of 5 passed",
+      icon: "checklist",
+    });
+    const layers = checks?.children ?? [];
+    expect(layers.map((layer) => layer.icon)).toEqual([
+      "search",
+      "book",
+      "tools",
+      "credit-card",
+    ]);
     expect(layers.map((layer) => [layer.label, layer.description])).toEqual([
       ["Discovery", "45% · weight 20"],
       ["Accessibility", "40% · weight 30"],
@@ -297,6 +314,17 @@ describe("the view's rows", () => {
     const files = (rows[0]?.children ?? []).find((row) =>
       row.id.endsWith(":files"),
     );
+    expect(files).toMatchObject({
+      label: "Files agents look for",
+      description: "1 of 2 to publish",
+      context: "ready-files",
+    });
+    expect((rows[0]?.children ?? []).map((row) => row.label)).toEqual([
+      "With an agent server",
+      "Fix first",
+      "Files agents look for",
+      "Checks",
+    ]);
     expect(files?.children?.map((row) => [row.label, row.description])).toEqual(
       [
         ["/llms.txt", "published"],

@@ -7,9 +7,9 @@
 /**
  * The tree behind a product's view (Agent Ready, Agent Server): it draws the
  * rows a pure module built (`products/productNode.ts`) and reads them again
- * when asked. One read serves the whole tree; what the read found is told to
- * whoever listens ({@link ProductTreeProvider.onDidRead}), which is how
- * Agent Server's view shows the calls waiting as its badge.
+ * when asked. One read serves the whole tree. What is read is a product's
+ * shared reading (`services/products/reading.ts`), which the status bar,
+ * the Home page and the notifications draw too.
  *
  * @module providers/productTreeProvider
  */
@@ -53,7 +53,7 @@ export function productTreeItem(node: ProductNode): vscode.TreeItem {
 }
 
 /** The tree of a product's view, over rows read by a function. */
-export class ProductTreeProvider<R>
+export class ProductTreeProvider
   implements vscode.TreeDataProvider<ProductNode>, vscode.Disposable
 {
   private readonly changed = new vscode.EventEmitter<
@@ -63,20 +63,12 @@ export class ProductTreeProvider<R>
   readonly onDidChangeTreeData: vscode.Event<ProductNode | undefined | void> =
     this.changed.event;
 
-  private readonly wasRead = new vscode.EventEmitter<R>();
-  /** Fires with what a read found, each time the roots are read. */
-  readonly onDidRead: vscode.Event<R> = this.wasRead.event;
-
   private roots: Promise<ProductNode[]> | undefined;
 
   /**
-   * @param read - Reads what the view shows.
-   * @param nodes - Builds the rows from what was read.
+   * @param read - Reads the view's rows.
    */
-  constructor(
-    private readonly read: () => Promise<R>,
-    private readonly nodes: (found: R) => ProductNode[],
-  ) {}
+  constructor(private readonly read: () => Promise<ProductNode[]>) {}
 
   /** Reads the rows again. */
   refresh(): void {
@@ -106,16 +98,12 @@ export class ProductTreeProvider<R>
     if (node) {
       return Promise.resolve(node.children ?? []);
     }
-    this.roots ??= this.read().then((found) => {
-      this.wasRead.fire(found);
-      return this.nodes(found);
-    });
+    this.roots ??= this.read();
     return this.roots;
   }
 
-  /** Releases the provider's emitters. */
+  /** Releases the provider's emitter. */
   dispose(): void {
     this.changed.dispose();
-    this.wasRead.dispose();
   }
 }

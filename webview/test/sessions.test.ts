@@ -269,7 +269,7 @@ describe("the filters", () => {
       ),
     ).toEqual(["e67a52b2", "c1a9f0e3"]);
     expect(filterSaid({ app: "app-1", state: "paused", title: "" })).toBe(
-      "application: app-1 · state: paused",
+      "agent: app-1 · state: paused",
     );
     expect(filterSaid({ app: "", state: "", title: "" })).toBe("");
   });

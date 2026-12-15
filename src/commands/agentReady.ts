@@ -5,7 +5,7 @@
  */
 
 /**
- * Agent Ready from the editor: *Datalayer: Audit a Website* runs the
+ * Agent Ready from the editor: *Datalayer Agent Ready: Audit a Website* runs the
  * open-source engine on this machine (`agent ready audit <url>`), which
  * reads the site's public pages as an agent does and writes its report under
  * `agent-ready-reports/<domain>/` of the workspace folder. The Agent Ready
@@ -44,7 +44,6 @@ import {
   workspaceAudit,
 } from "../products/agentReady";
 import { type ProductNode, unknownCommand } from "../products/productNode";
-import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import {
@@ -53,6 +52,7 @@ import {
   runAgent,
   workFolder,
 } from "../services/products/agentCommand";
+import type { Reading } from "../services/products/reading";
 
 /** The folders a site's source is never looked for in. */
 const NOT_SOURCE = `**/{node_modules,.git,${READY_REPORTS_DIR},${READY_FILES_DIR}}/**`;
@@ -135,21 +135,21 @@ export async function sayFindings(
 export interface AgentReadyServices {
   /** Where `agent` is. */
   localRuntimes: LocalRuntimeService;
-  /** The Agent Ready view's tree. */
-  provider: ProductTreeProvider<ReadySite[]>;
+  /** The engine's reports in the workspace, as last read. */
+  reports: Reading<ReadySite[]>;
 }
 
 /**
  * Registers Agent Ready's commands, its diagnostics and the watch on its reports.
  *
  * @param context - The extension context.
- * @param services - Where `agent` is, and the view's tree.
+ * @param services - Where `agent` is, and the reports' shared reading.
  */
 export function registerAgentReadyCommands(
   context: vscode.ExtensionContext,
   services: AgentReadyServices,
 ): void {
-  const { localRuntimes, provider } = services;
+  const { localRuntimes, reports } = services;
   const output = vscode.window.createOutputChannel("Datalayer: Agent Ready");
   const diagnostics = vscode.languages.createDiagnosticCollection(
     "datalayer-agent-ready",
@@ -158,14 +158,14 @@ export function registerAgentReadyCommands(
     `**/${READY_REPORTS_DIR}/*/report.json`,
   );
 
-  const readAgain = async (): Promise<ReadySite[]> => {
-    provider.refresh();
-    const sites = await readReadySites();
-    await sayFindings(diagnostics, sites);
-    return sites;
-  };
+  const readAgain = (): Promise<ReadySite[]> => reports.read();
   const readQuietly = (): void => {
     readAgain().catch((error: unknown) => {
+      output.appendLine(error instanceof Error ? error.message : String(error));
+    });
+  };
+  const sayQuietly = (sites: readonly ReadySite[]): void => {
+    sayFindings(diagnostics, sites).catch((error: unknown) => {
       output.appendLine(error instanceof Error ? error.message : String(error));
     });
   };
@@ -216,7 +216,7 @@ export function registerAgentReadyCommands(
   const siteOf = async (
     node?: ProductNode,
   ): Promise<{ folder: string; audit: ReadyAudit } | undefined> => {
-    const read = (await readReadySites()).flatMap((site) =>
+    const read = (await reports.current()).flatMap((site) =>
       "audit" in site ? [site] : [],
     );
     const named = read.find((site) => site.folder === node?.target?.folder);
@@ -225,7 +225,7 @@ export function registerAgentReadyCommands(
     }
     if (read.length === 0) {
       void vscode.window.showInformationMessage(
-        "No website was audited in this workspace yet: run Datalayer: Audit a Website first.",
+        "No website was audited in this workspace yet: run Datalayer Agent Ready: Audit a Website first.",
       );
       return undefined;
     }
@@ -396,9 +396,10 @@ export function registerAgentReadyCommands(
     watcher.onDidCreate(readQuietly),
     watcher.onDidChange(readQuietly),
     watcher.onDidDelete(readQuietly),
+    reports.onDidRead(sayQuietly),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("datalayer.agentReady")) {
-        readQuietly();
+        sayQuietly(reports.last ?? []);
       }
     }),
     vscode.commands.registerCommand(

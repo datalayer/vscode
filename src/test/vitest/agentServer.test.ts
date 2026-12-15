@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   answerApproval,
+  arrivedApprovals,
   callSaid,
   checkArguments,
   type ConsoleAsk,
@@ -205,14 +206,12 @@ describe("the console read", () => {
     });
     expect(read).toEqual({
       problem:
-        "No Agent Server answers on http://127.0.0.1:8771: start one from agent-server.yaml (Datalayer: Start the Agent Server), then refresh.",
+        "No Agent Server answers on http://127.0.0.1:8771: start one from agent-server.yaml (Datalayer Agent Server: Start the Agent Server), then refresh.",
       consoleUrl: CONSOLE,
       stopped: true,
     });
     expect(pendingCount(read)).toBe(0);
-    expect(serverNodes(read)).toMatchObject([
-      { icon: "info", context: "note" },
-    ]);
+    expect(serverNodes(read)).toEqual([]);
   });
 
   it("says the console's reason when it refuses", async () => {
@@ -254,20 +253,35 @@ describe("the view's rows", () => {
   const rows = async (): Promise<ReturnType<typeof serverNodes>> =>
     serverNodes(await readConsole(CONSOLE, fakeConsole()));
 
-  it("are the site, the approvals, the actions and the activity", async () => {
+  it("are the approvals first, then the actions, the activity and the site", async () => {
     expect((await rows()).map((row) => [row.label, row.description])).toEqual([
+      ["Approvals", "1 waiting for you"],
+      ["Actions", "3"],
+      ["Activity", "12 allowed · 2 asked · 1 refused"],
       [
         "Acme Shop",
         "https://shop.example.com in front of http://127.0.0.1:8000",
       ],
-      ["Approvals", "1 waiting"],
-      ["Actions", "3"],
-      ["Activity", "12 allowed · 2 asked · 1 refused"],
+    ]);
+    expect((await rows())[0]).toMatchObject({
+      icon: "bell-dot",
+      expanded: true,
+    });
+  });
+
+  it("are none while no Agent Server runs: the view then offers to start one", () => {
+    expect(
+      serverNodes({ problem: "nothing", consoleUrl: CONSOLE, stopped: true }),
+    ).toEqual([]);
+    expect(
+      serverNodes({ problem: "The console refused.", consoleUrl: CONSOLE }),
+    ).toMatchObject([
+      { label: "The console refused.", context: "note-problem" },
     ]);
   });
 
   it("say what the site serves, agent enrichment included", async () => {
-    const serves = (await rows())[0]?.children ?? [];
+    const serves = (await rows())[3]?.children ?? [];
     expect(serves.map((row) => [row.label, row.description])).toEqual([
       ["MCP endpoint", "https://shop.example.com/mcp"],
       ["API, behind the Gate", "https://shop.example.com/api"],
@@ -284,7 +298,7 @@ describe("the view's rows", () => {
   });
 
   it("put the calls waiting first, each with what its row grants or refuses", async () => {
-    const approvals = (await rows())[1]?.children ?? [];
+    const approvals = (await rows())[0]?.children ?? [];
     expect(approvals).toHaveLength(2);
     expect(approvals[0]).toMatchObject({
       label: "placeOrder",
@@ -302,7 +316,7 @@ describe("the view's rows", () => {
   });
 
   it("give each action the decision the policy gives it", async () => {
-    const actions = (await rows())[2]?.children ?? [];
+    const actions = (await rows())[1]?.children ?? [];
     expect(
       actions.map((row) => [row.label, row.description, row.icon]),
     ).toEqual([
@@ -325,7 +339,7 @@ describe("the view's rows", () => {
   });
 
   it("list the last decisions, the last first", async () => {
-    const activity = (await rows())[3]?.children ?? [];
+    const activity = (await rows())[2]?.children ?? [];
     expect(activity.map((row) => [row.label, row.description])).toEqual([
       ["placeOrder", "ask · mcp · ChatGPT-User · 09:59:30"],
       ["GET /api/products", "allow · api · 09:58:00"],
@@ -349,6 +363,30 @@ describe("the view's rows", () => {
       problem:
         'The console answered the decision "maybe", which is none of allow, ask and deny.',
     });
+  });
+});
+
+describe("a call that starts waiting", () => {
+  it("is said once, with what is asked, its kind and who asks", async () => {
+    const read = await readConsole(CONSOLE, fakeConsole());
+    const first = arrivedApprovals(new Set(), read);
+    expect(first.arrived).toHaveLength(1);
+    expect(first.arrived[0]?.id).toBe("apr_1");
+    expect(first.arrived[0]?.sentence).toMatch(
+      /^Acme Shop: an agent asks to run placeOrder \(buy\) for ChatGPT-User\./,
+    );
+    expect(arrivedApprovals(first.seen, read).arrived).toEqual([]);
+  });
+
+  it("is none while no console answers, and what was seen stays seen", () => {
+    const known = new Set(["apr_1"]);
+    const { arrived, seen } = arrivedApprovals(known, {
+      problem: "nothing",
+      consoleUrl: CONSOLE,
+      stopped: true,
+    });
+    expect(arrived).toEqual([]);
+    expect([...seen]).toEqual(["apr_1"]);
   });
 });
 

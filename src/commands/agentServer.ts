@@ -9,18 +9,18 @@
  * the website and the API of the open folder, configured by
  * `agent-server.yaml`.
  *
- * - *Datalayer: Check agent-server.yaml* runs `agent server site check`,
+ * - *Datalayer Agent Server: Check agent-server.yaml* runs `agent server site check`,
  *   which says what the configuration yields; a configuration it refuses is
  *   said on the line of the key it names. The file is checked again each
  *   time it is saved.
- * - *Datalayer: Start the Agent Server* runs `agent server proxy` in a
+ * - *Datalayer Agent Server: Start the Agent Server* runs `agent server proxy` in a
  *   terminal, with its console on this machine
  *   (`datalayer.agentServer.consolePort`).
  * - The Agent Server view reads that console: the site and what it serves,
  *   the calls waiting for a person, the actions with the decision the policy
  *   gives each, and the last decisions. A waiting call is granted or refused
- *   from its row; the view's badge counts the calls waiting, read again every
- *   few seconds while the view is open and a console answers.
+ *   from its row, from its notification or from the command palette; the
+ *   view's badge and the status bar count the calls waiting.
  *
  * The console is asked on 127.0.0.1 only, without a token: a console bound
  * elsewhere is opened in the browser.
@@ -33,6 +33,9 @@ import * as vscode from "vscode";
 
 import {
   answerApproval,
+  type ArrivedApproval,
+  arrivedApprovals,
+  callSaid,
   checkArguments,
   type ConsoleAsk,
   consoleUrlOf,
@@ -49,11 +52,16 @@ import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import { agentPath, runAgent } from "../services/products/agentCommand";
+import type { Reading } from "../services/products/reading";
 
 /** How long the console may take to answer. */
 const CONSOLE_TIMEOUT_MS = 3_000;
-/** How often the view reads the console again while it is open and one answers. */
+/** How often the console is read while one answers or the view is open. */
 const READ_EVERY_MS = 5_000;
+/** While none answers and the workspace holds a configuration: every sixth time. */
+const IDLE_EVERY_TICKS = 6;
+/** Past this many calls arriving at once, one notification says how many. */
+const MAX_NOTIFICATIONS = 3;
 /** How many times the console is asked after a start, a second and a half apart. */
 const START_TRIES = 10;
 
@@ -91,7 +99,7 @@ function askOf(base: string): ConsoleAsk {
 }
 
 /**
- * What the Agent Server view shows: the console of this machine, read now.
+ * The console of this machine, read now.
  *
  * @returns The console's page, or the sentence why there is none.
  */
@@ -101,21 +109,124 @@ export function readAgentServer(): Promise<ServerRead> {
 }
 
 /**
- * Binds the view to its tree: the calls waiting as the view's badge, and the
- * console read again every few seconds while the view is open and one answers.
+ * Whether the workspace holds an `agent-server.yaml`.
+ *
+ * @returns True when one is found outside `node_modules`.
+ */
+export async function hasServerConfig(): Promise<boolean> {
+  const found = await vscode.workspace.findFiles(
+    `**/${SERVER_CONFIG_FILE}`,
+    "**/node_modules/**",
+    1,
+  );
+  return found.length > 0;
+}
+
+/**
+ * Follows the Agent Server of this machine for as long as the extension
+ * runs: the calls waiting as the view's badge, each call that starts to wait
+ * said in a notification with **Grant**, **Refuse** and **Open** (unless
+ * `datalayer.agentServer.notifyApprovals` is off), and two context keys the
+ * menus and the view's welcome read (`datalayer.agentServer.running`,
+ * `datalayer.agentServer.configured`).
+ *
+ * The console is read every five seconds while one answers or the view is
+ * open, and every thirty while none does and the workspace holds an
+ * `agent-server.yaml`; otherwise it is not asked.
  *
  * @param view - The view whose badge counts the calls waiting.
- * @param provider - Its tree.
+ * @param provider - Its tree, drawn again when a read differs.
+ * @param reading - The console's shared reading.
  *
- * @returns What stops the reading.
+ * @returns What stops the following.
  */
-export function attachAgentServerView(
+export function watchAgentServer(
   view: vscode.TreeView<ProductNode>,
-  provider: ProductTreeProvider<ServerRead>,
+  provider: ProductTreeProvider,
+  reading: Reading<ServerRead>,
 ): vscode.Disposable {
-  let answering = false;
-  const read = provider.onDidRead((found) => {
-    answering = "page" in found;
+  let known: ReadonlySet<string> = new Set();
+  let first = true;
+  let configured = false;
+  let ticks = 0;
+  const setContext = (key: string, value: boolean): void => {
+    void vscode.commands.executeCommand("setContext", key, value);
+  };
+  const lookForConfig = (): void => {
+    void hasServerConfig().then((found) => {
+      configured = found;
+      setContext("datalayer.agentServer.configured", found);
+    });
+  };
+  const readQuietly = (): void => {
+    // A console that does not answer is a read like another: nothing to say.
+    reading.read().catch(() => undefined);
+  };
+
+  /**
+   * Says one call that started to wait, and takes the answer given on it.
+   *
+   * @param approval - The call, with its sentence.
+   */
+  const say = async (approval: ArrivedApproval): Promise<void> => {
+    const answer = await vscode.window.showWarningMessage(
+      approval.sentence,
+      "Grant",
+      "Refuse",
+      "Open",
+    );
+    if (answer === "Open") {
+      await vscode.commands.executeCommand("datalayerAgentServer.focus");
+      return;
+    }
+    if (answer === "Grant" || answer === "Refuse") {
+      try {
+        await answerApproval(
+          askOf(consoleUrl()),
+          approval.id,
+          answer === "Grant" ? "grant" : "refuse",
+        );
+      } catch (error) {
+        void vscode.window.showErrorMessage(
+          error instanceof Error ? error.message : String(error),
+        );
+      } finally {
+        readQuietly();
+      }
+    }
+  };
+
+  /**
+   * Says the calls that arrived: each one, or how many past three at once.
+   *
+   * @param arrived - The calls that started to wait since the last read.
+   */
+  const notify = (arrived: readonly ArrivedApproval[]): void => {
+    if (
+      arrived.length === 0 ||
+      !getValidatedSettingsGroup("agentServer").notifyApprovals
+    ) {
+      return;
+    }
+    if (arrived.length > MAX_NOTIFICATIONS) {
+      void vscode.window
+        .showWarningMessage(
+          `${arrived.length} calls wait for you at the Agent Server.`,
+          "Open",
+        )
+        .then((answer) => {
+          if (answer === "Open") {
+            void vscode.commands.executeCommand("datalayerAgentServer.focus");
+          }
+        });
+      return;
+    }
+    for (const approval of arrived) {
+      void say(approval);
+    }
+  };
+
+  const read = reading.onDidRead((found) => {
     const waiting = pendingCount(found);
     view.badge = waiting
       ? {
@@ -123,15 +234,43 @@ export function attachAgentServerView(
           tooltip: `${waiting} call${waiting === 1 ? "" : "s"} waiting for you`,
         }
       : undefined;
+    setContext("datalayer.agentServer.running", "page" in found);
+    const { arrived, seen } = arrivedApprovals(known, found);
+    known = seen;
+    // The calls already waiting when the editor opens are on the badge and
+    // the status bar: only one that arrives since is a notification.
+    if (!first) {
+      notify(arrived);
+    }
+    if ("page" in found) {
+      first = false;
+    }
   });
+  const changed = reading.onDidChange(() => provider.refresh());
   const timer = setInterval(() => {
-    if (view.visible && answering) {
-      provider.refresh();
+    ticks += 1;
+    const answering = reading.last !== undefined && "page" in reading.last;
+    if (
+      answering ||
+      view.visible ||
+      (configured && ticks % IDLE_EVERY_TICKS === 0)
+    ) {
+      readQuietly();
     }
   }, READ_EVERY_MS);
+  const watcher = vscode.workspace.createFileSystemWatcher(
+    `**/${SERVER_CONFIG_FILE}`,
+  );
+  watcher.onDidCreate(lookForConfig);
+  watcher.onDidDelete(lookForConfig);
+  setContext("datalayer.agentServer.running", false);
+  lookForConfig();
+  readQuietly();
   return new vscode.Disposable(() => {
     clearInterval(timer);
     read.dispose();
+    changed.dispose();
+    watcher.dispose();
   });
 }
 
@@ -139,8 +278,8 @@ export function attachAgentServerView(
 export interface AgentServerServices {
   /** Where `agent` is. */
   localRuntimes: LocalRuntimeService;
-  /** The Agent Server view's tree. */
-  provider: ProductTreeProvider<ServerRead>;
+  /** The console's shared reading. */
+  reading: Reading<ServerRead>;
 }
 
 /**
@@ -188,13 +327,13 @@ async function configOf(
  * Registers Agent Server's commands and the check of `agent-server.yaml` on save.
  *
  * @param context - The extension context.
- * @param services - Where `agent` is, and the view's tree.
+ * @param services - Where `agent` is, and the console's reading.
  */
 export function registerAgentServerCommands(
   context: vscode.ExtensionContext,
   services: AgentServerServices,
 ): void {
-  const { localRuntimes, provider } = services;
+  const { localRuntimes, reading } = services;
   const output = vscode.window.createOutputChannel("Datalayer: Agent Server");
   const diagnostics = vscode.languages.createDiagnosticCollection(
     "datalayer-agent-server",
@@ -295,23 +434,55 @@ export function registerAgentServerCommands(
         break;
       }
     }
-    provider.refresh();
+    await reading.read();
+  };
+
+  /**
+   * The waiting call a command decides: the row's, else the only one, else the one picked.
+   *
+   * @param node - The row the command was run on, when it was.
+   *
+   * @returns The approval's id, or undefined when none waits or none was picked.
+   */
+  const waitingOf = async (node?: ProductNode): Promise<string | undefined> => {
+    if (node?.target?.id) {
+      return node.target.id;
+    }
+    const read = await reading.read();
+    const pending = "page" in read ? read.page.pending : [];
+    if (pending.length === 0) {
+      void vscode.window.showInformationMessage(
+        "page" in read
+          ? "No call waits for you at the Agent Server."
+          : read.problem,
+      );
+      return undefined;
+    }
+    const picked = await vscode.window.showQuickPick(
+      pending.map((approval) => ({
+        label: callSaid(approval.request),
+        description: [approval.request.actionClass, approval.request.subject]
+          .filter(Boolean)
+          .join(" · "),
+        detail: approval.reason,
+        id: approval.id,
+      })),
+      { placeHolder: "Which waiting call?" },
+    );
+    return picked?.id;
   };
 
   const decide =
     (verb: "grant" | "refuse") =>
     async (node?: ProductNode): Promise<void> => {
-      const id = node?.target?.id;
+      const id = await waitingOf(node);
       if (!id) {
-        void vscode.window.showInformationMessage(
-          "Pick a waiting call in the Agent Server view to grant or refuse it.",
-        );
         return;
       }
       try {
         await answerApproval(askOf(consoleUrl()), id, verb);
       } finally {
-        provider.refresh();
+        await reading.read();
       }
     };
 
@@ -345,7 +516,7 @@ export function registerAgentServerCommands(
       guarded(start),
     ),
     vscode.commands.registerCommand("datalayer.agentServer.refresh", () =>
-      provider.refresh(),
+      reading.read(),
     ),
     vscode.commands.registerCommand("datalayer.agentServer.openConsole", () =>
       vscode.env.openExternal(vscode.Uri.parse(consoleUrl())),

@@ -469,7 +469,7 @@ export function registerSessionsCommands(
       }
       if (places.length === 0) {
         void vscode.window.showErrorMessage(
-          "No runtime to import into: start the local runtime (Datalayer: Start the local runtime), or sign in and start a runtime on Datalayer.",
+          "No runtime to import into: start the local runtime (Datalayer Agent Studio: Start the Local Runtime), or sign in and start a runtime on Datalayer.",
         );
         return;
       }

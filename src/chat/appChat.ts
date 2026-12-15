@@ -146,11 +146,11 @@ const BEHAVIOURS = ["do_it", "if_asked", "ask_first", "leave_to_me"];
 
 /** The words the view says, in one place. */
 export const APP_CHAT_WORDS = {
-  pickerGroup: "Your applications",
+  pickerGroup: "Your agents",
   closedGroup: "Not available here",
-  listFailed: "Your applications could not be listed",
+  listFailed: "Your agents could not be listed",
   runtimesGroup: "Runtimes",
-  reading: "Reading the application...",
+  reading: "Reading the agent...",
   transcript: "What it did",
   noLines: "Nothing yet.",
   passesFile:
@@ -407,8 +407,8 @@ export function noneTalkableSentence(
     return "";
   }
   return choices.length === 0
-    ? "You have no deployed applications: ship one from the Studio's Ship tab to talk to it here."
-    : "None of your applications can be talked to here now: each one says why — paused, not always on, or its runtime not running.";
+    ? "You have no deployed agents: ship one from the Studio's Ship tab to talk to it here."
+    : "None of your agents can be talked to here now: each one says why — paused, not always-on, or its runtime not running.";
 }
 
 /**
@@ -841,7 +841,7 @@ export function hostContextTool(
       const behaviour = behaviourOf(host, HOST_CONTEXT_TOOL);
       if (!behaviour || behaviour === "leave_to_me") {
         return {
-          error: `No rule of this application lets ${HOST_CONTEXT_TOOL} run: it is left to the person, and VS Code passed nothing.`,
+          error: `No rule of this agent lets ${HOST_CONTEXT_TOOL} run: it is left to the person, and VS Code passed nothing.`,
         };
       }
       const values: Record<string, unknown> = {};

@@ -167,8 +167,18 @@ describe("snapshotTree", () => {
     },
   ];
 
+  const THREE = { depth: 3, maxItems: 100 };
+
+  it("reads four levels unless told otherwise: a group, a place, an agent, a session", async () => {
+    const { nodes, commands } = await snapshotTree(providerOf(spaces));
+    const nested = nodeAt(nodeAt(nodeAt(nodes, 0).children, 0).children, 1);
+    expect(nested.children).toHaveLength(1);
+    expect(nested.more).toBe(false);
+    expect([...commands.keys()]).toEqual(["0.0.0", "0.0.1.0"]);
+  });
+
   it("reads labels, descriptions and nesting three levels deep", async () => {
-    const { nodes } = await snapshotTree(providerOf(spaces));
+    const { nodes } = await snapshotTree(providerOf(spaces), THREE);
     expect(nodes).toHaveLength(1);
     const root = nodeAt(nodes, 0);
     expect(root.label).toBe("Datalayer (Ada)");
@@ -189,7 +199,7 @@ describe("snapshotTree", () => {
   });
 
   it("keeps each clickable item's command and arguments by key", async () => {
-    const { commands } = await snapshotTree(providerOf(spaces));
+    const { commands } = await snapshotTree(providerOf(spaces), THREE);
     expect([...commands.keys()]).toEqual(["0.0.0"]);
     expect(commands.get("0.0.0")).toEqual({
       command: "datalayer.openDocument",
@@ -242,15 +252,15 @@ describe("snapshotTree", () => {
 
   it("keys a section's nodes and commands by its view id", async () => {
     const keyed = keyedBySection(
-      "datalayerSpaces",
-      await snapshotTree(providerOf(spaces)),
+      "datalayerAgentStudio",
+      await snapshotTree(providerOf(spaces), THREE),
     );
     const root = nodeAt(keyed.nodes, 0);
-    expect(root.key).toBe("datalayerSpaces:0");
+    expect(root.key).toBe("datalayerAgentStudio:0");
     expect(nodeAt(nodeAt(root.children, 0).children, 0).key).toBe(
-      "datalayerSpaces:0.0.0",
+      "datalayerAgentStudio:0.0.0",
     );
-    expect([...keyed.commands.keys()]).toEqual(["datalayerSpaces:0.0.0"]);
+    expect([...keyed.commands.keys()]).toEqual(["datalayerAgentStudio:0.0.0"]);
   });
 });
 
@@ -258,13 +268,15 @@ describe("the page's messages", () => {
   it("accepts the four the host answers", () => {
     expect(pageMessageOf({ type: "ready" })).toEqual({ type: "ready" });
     expect(pageMessageOf({ type: "login" })).toEqual({ type: "login" });
-    expect(pageMessageOf({ type: "run", key: "datalayerSpaces:0" })).toEqual({
+    expect(
+      pageMessageOf({ type: "run", key: "datalayerAgentStudio:0" }),
+    ).toEqual({
       type: "run",
-      key: "datalayerSpaces:0",
+      key: "datalayerAgentStudio:0",
     });
     expect(
-      pageMessageOf({ type: "refresh", section: "datalayerSessions" }),
-    ).toEqual({ type: "refresh", section: "datalayerSessions" });
+      pageMessageOf({ type: "refresh", section: "datalayerAgentStudio" }),
+    ).toEqual({ type: "refresh", section: "datalayerAgentStudio" });
   });
 
   it("refuses anything else", () => {
@@ -273,6 +285,11 @@ describe("the page's messages", () => {
     expect(pageMessageOf({ type: "run" })).toBeUndefined();
     expect(pageMessageOf({ type: "refresh", section: 3 })).toBeUndefined();
     expect(pageMessageOf({ type: "execute", command: "rm" })).toBeUndefined();
+    expect(
+      pageMessageOf({ type: "act", command: "datalayer.agentReady.audit" }),
+    ).toEqual({ type: "act", command: "datalayer.agentReady.audit" });
+    expect(pageMessageOf({ type: "act" })).toBeUndefined();
+    expect(pageMessageOf({ type: "act", command: 3 })).toBeUndefined();
   });
 });
 
