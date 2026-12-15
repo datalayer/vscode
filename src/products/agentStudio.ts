@@ -629,7 +629,7 @@ export function catalogueBattleNodes(): ProductNode[] {
     pageNode(
       {
         id: `studio:battle:catalogue:${battle.id}`,
-        label: named(battle.emoji, battle.name),
+        label: named(battle.emoji ?? "", battle.name),
         description: battle.description || undefined,
         tooltip: [battle.description, "An example: opens it in the Studio."]
           .filter(Boolean)
