@@ -53,6 +53,7 @@ import {
 import { SettingsTreeProvider } from "../../providers/settingsTreeProvider";
 import { SmartDynamicControllerManager } from "../../providers/smartDynamicControllerManager";
 import { SpacesTreeProvider } from "../../providers/spacesTreeProvider";
+import { StudioTreeProvider } from "../../providers/studioTreeProvider";
 import { EnvironmentCache } from "../cache/environmentCache";
 import { DatalayerAuthProvider } from "../core/authProvider";
 import type { ExtendedDatalayerClient } from "../core/datalayerAdapter";
@@ -67,6 +68,7 @@ import {
   startHostedAudit,
 } from "../products/hosted";
 import { Reading } from "../products/reading";
+import { readStudioGroup, type StudioAuth } from "../products/studio";
 import { ApprovalNotifications } from "./approvalNotifications";
 import { DiffDocuments } from "./diffDocuments";
 import { ProductsStatusBar } from "./productsStatusBar";
@@ -89,8 +91,10 @@ export interface ExtensionUI {
   sessionsTreeProvider: SessionsTreeProvider;
   /** Tree view provider for runtimes */
   runtimesTreeProvider: RuntimesTreeProvider;
-  /** Tree view provider for Agent Studio: what is built, the spaces */
-  agentStudioTreeProvider: GroupedTreeProvider;
+  /** The Home view's Spaces group */
+  homeSpacesTreeProvider: GroupedTreeProvider;
+  /** Tree view provider for Agent Studio: the agents, scenes, stages, battles and rankings */
+  agentStudioTreeProvider: StudioTreeProvider;
   /** Tree view provider for Agent Ready: the websites audited */
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read */
@@ -243,18 +247,21 @@ export async function initializeUI(
   );
   sayOutline();
 
-  // 2. Agent Studio: what the person builds. Its view holds their spaces;
-  //    the sessions and the running agents are read here too, by their own
-  //    providers, and shown in the Agent Server view (what runs and what
-  //    is said to it), set up below.
+  // 2. Home's Spaces, and Agent Studio. The person's spaces (their
+  //    notebooks and documents) are a group of the Home view, set up with
+  //    it (`commands/home.ts`). Agent Studio shows what the Studio on
+  //    datalayer.ai shows: the person's agents, the scenes, the stages,
+  //    the battles and the rankings, each group read when it is opened.
+  //    The sessions and the running agents are read here too, by their own
+  //    providers, and shown in the Agent Server view, set up below.
   const spacesTreeProvider = new SpacesTreeProvider(authProvider);
   const sessionsTreeProvider = new SessionsTreeProvider(
     sessionSourcesOf(authProvider, localRuntimes),
     authProvider.onAuthStateChanged,
   );
   const runtimesTreeProvider = new RuntimesTreeProvider(authProvider);
-  const agentStudioTreeProvider = new GroupedTreeProvider({
-    view: "studio",
+  const homeSpacesTreeProvider = new GroupedTreeProvider({
+    view: "home",
     sources: [
       {
         key: "spaces",
@@ -270,10 +277,23 @@ export async function initializeUI(
     ],
     signedIn: () => authProvider.isAuthenticated(),
   });
+  const studioAuth: StudioAuth = {
+    isAuthenticated: () => authProvider.isAuthenticated(),
+    getToken: () => authProvider.getToken(),
+    userUid: () => authProvider.getAuthState().user?.uid ?? "",
+  };
+  const agentStudioTreeProvider = new StudioTreeProvider((key) =>
+    readStudioGroup(studioAuth, key),
+  );
   context.subscriptions.push(
     sessionsTreeProvider,
+    homeSpacesTreeProvider,
     agentStudioTreeProvider,
-    authProvider.onAuthStateChanged(() => agentStudioTreeProvider.refresh()),
+    authProvider.onAuthStateChanged(() => {
+      homeSpacesTreeProvider.refresh();
+      // What the person before was answered is forgotten at once.
+      agentStudioTreeProvider.refresh();
+    }),
     vscode.window.createTreeView(PRODUCT_VIEWS.studio, {
       treeDataProvider: agentStudioTreeProvider,
       showCollapseAll: true,
@@ -507,6 +527,7 @@ export async function initializeUI(
     spacesTreeProvider,
     sessionsTreeProvider,
     runtimesTreeProvider,
+    homeSpacesTreeProvider,
     agentStudioTreeProvider,
     agentReadyTreeProvider,
     agentReadyReports,

@@ -267,6 +267,28 @@ describe("the Home page's overview", () => {
     expect(studio?.actions[0]?.command).toBe("datalayer.createAgent");
   });
 
+  it("counts the person's own agents under Agent Studio once its view read them, signed in only", () => {
+    const said = (overrides: Parameters<typeof facts>[0]): string[] =>
+      (homeOverview(facts(overrides)).products[1]?.figures ?? []).map(
+        (figure) => `${figure.value} ${figure.says}`,
+      );
+    expect(said({ signedIn: true })).toEqual([]);
+    expect(said({ signedIn: true, ownAgents: 0 })).toEqual([
+      "0 agents of yours",
+    ]);
+    expect(said({ signedIn: true, ownAgents: 1 })).toEqual([
+      "1 agent of yours",
+    ]);
+    expect(said({ signedIn: false, ownAgents: 4 })).toEqual([]);
+  });
+
+  it("says where the spaces are: in Home, no longer in Agent Studio", () => {
+    const overview = homeOverview(facts({ signedIn: true }));
+    const signin = overview.steps.find((step) => step.key === "signin");
+    expect(signin?.says).toContain("your spaces are in Home");
+    expect(overview.products[1]?.says).not.toMatch(/spaces/i);
+  });
+
   it("counts them after the Agent Server's own figures while one runs here", () => {
     const server = homeOverview(
       facts({ signedIn: true, agents: 1, sessions: 2, server: running(2) }),

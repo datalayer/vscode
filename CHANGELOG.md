@@ -4,6 +4,19 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-15
+
+### Changed
+
+- **The Agent Studio view shows what the Studio on datalayer.ai shows**: five groups in the Studio's order, **Agents**, **Scenes**, **Stages**, **Battles** and **Rankings**. Agents lists the agents you build, each with its state (Draft, Running, Paused, Failed) and its last version, and leaves out the public demos and the agents shared with you; Scenes and Battles list yours and the catalogue's; Stages lists your agents at an address on Datalayer, live or paused, and Datalayer's public stages; Rankings lists every Battle played in the last 7 days, each configuration with its wins and its win rate. A group asks Datalayer when you open it, says _Asking Datalayer…_ meanwhile, and says in one row why when it cannot be read. A row opens its page on datalayer.ai. Signed out, the catalogues, the public stages and the rankings are still listed
+- **Spaces are in the Home view**, under _Open Datalayer_ and your profile, no longer in Agent Studio. Every action of a space, a notebook, a document and a project is on its row as before; _Create a Space_ and _Refresh Spaces_ are on the **Spaces** row and in the Home view's title. On the **Datalayer: Home** page, your spaces have a tab of their own
+- **In the command palette, the commands of spaces, their notebooks and documents, and projects are under _Datalayer_** (they were under _Datalayer Agent Studio_). No command id changed: a key bound to one still runs it
+- **Home counts the agents you build on the Agent Studio card**, once the view has read them
+
+### Added
+
+- **Open on Datalayer** (`datalayer.agentStudio.open`): opens the Studio, or the page of a row of the Agent Studio view, in your browser
+
 ## [0.1.7] - 2026-12-15
 
 ### Changed

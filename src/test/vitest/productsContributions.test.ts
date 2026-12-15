@@ -19,6 +19,12 @@ import { describe, expect, it } from "vitest";
 import { auditOf, readyNodes } from "../../products/agentReady";
 import { hostedReadyNodes } from "../../products/agentReadyHosted";
 import { serverNodes } from "../../products/agentServer";
+import {
+  STUDIO_GROUP_KEYS,
+  STUDIO_OPEN_COMMAND,
+  studioGroupNode,
+  studioGroupNodes,
+} from "../../products/agentStudio";
 import type { ProductNode } from "../../products/productNode";
 
 interface Menu {
@@ -64,6 +70,18 @@ const PRODUCT_COMMANDS = [
   "datalayer.agentServer.approvals.grant",
   "datalayer.agentServer.approvals.refuse",
   "datalayer.agentServer.copyAddress",
+];
+
+/** The commands of a space's rows, whose ids key bindings may name. */
+const SPACES_COMMANDS = [
+  "datalayer.newRemoteDatalayerNotebookPrompt",
+  "datalayer.newRemoteLexicalDocumentPrompt",
+  "datalayer.refreshSpaces",
+  "datalayer.openDocument",
+  "datalayer.renameItem",
+  "datalayer.deleteItem",
+  "datalayer.downloadDocument",
+  "datalayer.copyLocalFileToSpace",
 ];
 
 /** Every `viewItem` a tree of rows can have. */
@@ -187,8 +205,8 @@ describe("the products' commands", () => {
     const studio = of("Datalayer Agent Studio");
     for (const command of [
       "datalayer.agentStudio.refresh",
+      "datalayer.agentStudio.open",
       "datalayer.createAgent",
-      "datalayer.spaces.create",
       "datalayer.apps.tryHere",
       "datalayer.agentChat.focus",
     ]) {
@@ -214,10 +232,17 @@ describe("the products' commands", () => {
       }
     }
     for (const one of contributes.commands) {
-      if (
-        /^datalayer\.(spaces|projects|apps|agentStudio)\./.test(one.command)
-      ) {
+      if (/^datalayer\.(apps|agentStudio)\./.test(one.command)) {
         expect(one.category, one.command).toBe("Datalayer Agent Studio");
+      }
+    }
+    // The spaces are Home's: their commands are Datalayer's own.
+    for (const one of contributes.commands) {
+      if (
+        /^datalayer\.(spaces|projects)\./.test(one.command) ||
+        SPACES_COMMANDS.includes(one.command)
+      ) {
+        expect(one.category, one.command).toBe("Datalayer");
       }
     }
   });
@@ -372,10 +397,10 @@ describe("the products' commands", () => {
     }
   });
 
-  it("place each group's actions on its row: Spaces in Agent Studio, Agents and Sessions in Agent Server", () => {
+  it("place each group's actions on its row: Spaces in Home, Agents and Sessions in Agent Server", () => {
     const rows = contributes.menus["view/item/context"] ?? [];
     for (const [view, group] of [
-      ["datalayerAgentStudio", "studio-spaces"],
+      ["datalayerHome", "home-spaces"],
       ["datalayerAgentServer", "server-agents"],
       ["datalayerAgentServer", "server-sessions"],
     ] as const) {
@@ -515,6 +540,198 @@ describe("the products' commands", () => {
     ]) {
       expect(hidden.has(command), command).toBe(true);
     }
+  });
+});
+
+describe("the spaces, moved from Agent Studio to Home", () => {
+  const rows = contributes.menus["view/item/context"] ?? [];
+  const title = contributes.menus["view/title"] ?? [];
+  const inHome = (item: string): string[] =>
+    rows
+      .filter((entry) =>
+        (entry.when ?? "").startsWith(`view == datalayerHome && ${item}`),
+      )
+      .map((entry) => entry.command)
+      .sort();
+
+  it("keep every action of a notebook, a document, a space and a project, in the Home view", () => {
+    expect(inHome("(viewItem == notebook || viewItem == document)")).toEqual([
+      "datalayer.deleteItem",
+      "datalayer.downloadDocument",
+      "datalayer.newRemoteDatalayerNotebookPrompt",
+      "datalayer.newRemoteLexicalDocumentPrompt",
+      "datalayer.openDocument",
+      "datalayer.renameItem",
+    ]);
+    expect([...new Set(inHome("viewItem == space"))]).toEqual([
+      "datalayer.newRemoteDatalayerNotebookPrompt",
+      "datalayer.newRemoteLexicalDocumentPrompt",
+    ]);
+    // Each of the two, in line on the row and in its menu.
+    expect(inHome("viewItem == space")).toHaveLength(4);
+    expect(
+      rows
+        .filter((entry) =>
+          /^view == datalayerHome && viewItem =~ \/.*project-/.test(
+            entry.when ?? "",
+          ),
+        )
+        .map((entry) => entry.command)
+        .sort(),
+    ).toEqual([
+      "datalayer.projects.assignAgent",
+      "datalayer.projects.rename",
+      "datalayer.projects.unassignAgent",
+      "datalayer.projects.viewDetails",
+    ]);
+  });
+
+  it("keep every action of the Spaces row: create, new notebook, new document, refresh", () => {
+    const group = rows.filter((entry) =>
+      (entry.when ?? "").startsWith(
+        "view == datalayerHome && viewItem == home-spaces",
+      ),
+    );
+    expect(group.map((entry) => [entry.command, entry.group])).toEqual([
+      ["datalayer.spaces.create", "inline@1"],
+      ["datalayer.spaces.create", "1_create@1"],
+      ["datalayer.newRemoteDatalayerNotebookPrompt", "1_create@2"],
+      ["datalayer.newRemoteLexicalDocumentPrompt", "1_create@3"],
+      ["datalayer.refreshSpaces", "2_list@1"],
+    ]);
+  });
+
+  it("refresh and create from the Home view's title too", () => {
+    expect(
+      title
+        .filter((entry) =>
+          (entry.when ?? "").startsWith("view == datalayerHome"),
+        )
+        .map((entry) => [entry.command, entry.when]),
+    ).toEqual([
+      [
+        "datalayer.spaces.create",
+        "view == datalayerHome && datalayer.authenticated",
+      ],
+      ["datalayer.refreshSpaces", "view == datalayerHome"],
+    ]);
+  });
+
+  it("keep their command ids, so key bindings still run them", () => {
+    const declared = new Set(contributes.commands.map((one) => one.command));
+    for (const command of [...SPACES_COMMANDS, "datalayer.spaces.create"]) {
+      expect(declared.has(command), command).toBe(true);
+    }
+  });
+
+  it("leave nothing of a space in Agent Studio, and no name of the group it was", () => {
+    const studio = JSON.stringify(
+      [...rows, ...title].filter((entry) =>
+        (entry.when ?? "").includes("datalayerAgentStudio"),
+      ),
+    );
+    for (const gone of [
+      "viewItem == space",
+      "viewItem == notebook",
+      "viewItem == document",
+      "project-",
+      "datalayer.spaces.",
+      "datalayer.projects.",
+      "datalayer.refreshSpaces",
+      "datalayer.openDocument",
+      "datalayer.renameItem",
+      "datalayer.deleteItem",
+      "datalayer.downloadDocument",
+      "RemoteDatalayerNotebook",
+      "RemoteLexicalDocument",
+    ]) {
+      expect(studio.includes(gone), gone).toBe(false);
+    }
+    // No alias: the group's old menu key is gone from the whole manifest.
+    expect(JSON.stringify(manifest).includes("studio-spaces")).toBe(false);
+  });
+
+  it("point the walkthrough's spaces at the Home view", () => {
+    const text = JSON.stringify(manifest);
+    expect(text.includes("onView:datalayerHome")).toBe(true);
+    expect(text.includes("Explorer sidebar")).toBe(false);
+  });
+});
+
+describe("the Agent Studio view's contributions", () => {
+  const rows = (contributes.menus["view/item/context"] ?? []).filter((entry) =>
+    (entry.when ?? "").startsWith("view == datalayerAgentStudio"),
+  );
+  const drawn = new Set([
+    ...STUDIO_GROUP_KEYS.map((key) => studioGroupNode(key).context ?? ""),
+    ...contextsOf(
+      STUDIO_GROUP_KEYS.flatMap((key) =>
+        studioGroupNodes(key, { state: "signed-out" }),
+      ),
+    ),
+    // The rows of an answer, each kind of them.
+    "studio-agent",
+    "studio-scene",
+    "studio-battle",
+    "studio-stage",
+    "studio-stage-live",
+    "studio-stage-public",
+    "studio-ranking",
+    "studio-ranking-row",
+  ]);
+
+  it("are placed on rows the view draws", () => {
+    expect(rows.length).toBeGreaterThan(0);
+    for (const entry of rows) {
+      const when = entry.when ?? "";
+      const exact = /viewItem == ([\w-]+)/.exec(when)?.[1];
+      const pattern = /viewItem =~ \/(.+)\/(?: |$)/.exec(when)?.[1];
+      const matches = exact
+        ? drawn.has(exact)
+        : pattern
+          ? [...drawn].some((context) => new RegExp(pattern).test(context))
+          : false;
+      expect(matches, `${entry.command}: ${when}`).toBe(true);
+    }
+  });
+
+  it("open a row's page on Datalayer, and create an agent from the Agents row", () => {
+    const opened = rows.filter(
+      (entry) => entry.command === STUDIO_OPEN_COMMAND,
+    );
+    const opens = (context: string): boolean =>
+      opened.some((entry) => {
+        const pattern = /viewItem =~ \/(.+)\/(?: |$)/.exec(
+          entry.when ?? "",
+        )?.[1];
+        return pattern ? new RegExp(pattern).test(context) : false;
+      });
+    for (const context of [...drawn].filter((one) =>
+      one.startsWith("studio-"),
+    )) {
+      if (context === "studio-part") {
+        continue;
+      }
+      expect(opens(context), context).toBe(true);
+    }
+    expect(
+      rows
+        .filter((entry) => entry.command === "datalayer.createAgent")
+        .map((entry) => entry.when),
+    ).toEqual([
+      "view == datalayerAgentStudio && viewItem == studio-group-agents && datalayer.authenticated",
+    ]);
+  });
+
+  it("refresh and open the Studio from the view's title", () => {
+    const title = (contributes.menus["view/title"] ?? [])
+      .filter((entry) => entry.when === "view == datalayerAgentStudio")
+      .map((entry) => entry.command);
+    expect(title).toEqual([
+      "datalayer.sessions.startHere",
+      "datalayer.agentStudio.open",
+      "datalayer.agentStudio.refresh",
+    ]);
   });
 });
 

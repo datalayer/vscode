@@ -303,6 +303,7 @@ export async function activate(
           controllerManager: ui!.controllerManager,
           runtimesTreeProvider: ui!.runtimesTreeProvider,
           sessionsTreeProvider: ui!.sessionsTreeProvider,
+          homeSpacesTreeProvider: ui!.homeSpacesTreeProvider,
           agentStudioTreeProvider: ui!.agentStudioTreeProvider,
           agentReadyTreeProvider: ui!.agentReadyTreeProvider,
           agentReadyReports: ui!.agentReadyReports,

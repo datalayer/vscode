@@ -11,8 +11,9 @@
  * changed. The rows are the providers' own, so every command and menu of a
  * session, an agent or a space acts on the row it always acted on.
  *
- * Agent Studio is what is built: the Spaces group
- * (`spacesTreeProvider`). Agent Server is what runs and what is said to
+ * Home holds the person's spaces: the Spaces group
+ * (`spacesTreeProvider`), under the view's own rows. Agent Server is what
+ * runs and what is said to
  * it: the Agent Server's own rows first (approvals, actions, traffic,
  * websites), shown as they are, then the Agents and the Sessions groups
  * (`runtimesTreeProvider`, `sessionsTreeProvider`).
@@ -28,8 +29,8 @@ import * as vscode from "vscode";
 /** The groups a view can hold. */
 export type GroupKey = "sessions" | "agents" | "spaces";
 
-/** The view a group is in: the prefix of its row's id and context (`server-sessions`). */
-export type GroupView = "studio" | "server";
+/** The view a group is in: the prefix of its row's id and context (`server-sessions`, `home-spaces`). */
+export type GroupView = "home" | "server";
 
 /** A provider as this tree asks it. */
 interface GroupProvider {

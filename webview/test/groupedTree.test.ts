@@ -56,6 +56,7 @@ import {
   GroupSignInItem,
   type GroupSource,
 } from "../../src/providers/groupedTreeProvider";
+import { homeViewProvider } from "../../src/providers/homeViewProvider";
 
 /** A row of a stub provider. */
 class Row extends TreeItem {
@@ -97,7 +98,7 @@ const source = (
   ...over,
 });
 
-describe("the Agent Studio and Agent Server trees", () => {
+describe("the Home and Agent Server trees", () => {
   const session = new Row("A session", "session-open-local");
   const place = new Row("On this machine", "place", [session]);
   const runtime = new Row("My agent", "runtime");
@@ -123,9 +124,9 @@ describe("the Agent Studio and Agent Server trees", () => {
       ],
       signedIn: () => signedIn,
     });
-    // Agent Studio: what is built.
-    const studio = new GroupedTreeProvider({
-      view: "studio",
+    // Home: the person's spaces.
+    const home = new GroupedTreeProvider({
+      view: "home",
       sources: [
         source("spaces", spaces.provider, {
           needsSignIn: true,
@@ -136,7 +137,7 @@ describe("the Agent Studio and Agent Server trees", () => {
     });
     return {
       tree,
-      studio,
+      home,
       own,
       sessions,
       agents,
@@ -165,14 +166,14 @@ describe("the Agent Studio and Agent Server trees", () => {
     expect(tree.getTreeItem(hold)).toBe(hold);
   });
 
-  it("Agent Studio is Spaces: no session and no running agent is in it", async () => {
-    const { studio } = build(true);
-    const groups = (await studio.getChildren()) as GroupItem[];
+  it("Home's group is Spaces: no session and no running agent is in it", async () => {
+    const { home } = build(true);
+    const groups = (await home.getChildren()) as GroupItem[];
     expect(groups.map((group) => [group.id, group.contextValue])).toEqual([
-      ["studio:spaces", "studio-spaces"],
+      ["home:spaces", "home-spaces"],
     ]);
-    expect(studio.group("sessions")).toBeUndefined();
-    expect(studio.group("agents")).toBeUndefined();
+    expect(home.group("sessions")).toBeUndefined();
+    expect(home.group("agents")).toBeUndefined();
   });
 
   it("shows each group's rows as its provider answers them, at any depth", async () => {
@@ -184,10 +185,10 @@ describe("the Agent Studio and Agent Server trees", () => {
   });
 
   it("shows a provider's only wrapping root through: the spaces under Spaces", async () => {
-    const { studio } = build(true);
-    expect(await studio.getChildren(studio.group("spaces"))).toEqual([space]);
+    const { home } = build(true);
+    expect(await home.getChildren(home.group("spaces"))).toEqual([space]);
     expect(
-      ((await studio.getChildren(space)) as Row[]).map((row) => row.label),
+      ((await home.getChildren(space)) as Row[]).map((row) => row.label),
     ).toEqual(["a.ipynb"]);
   });
 
@@ -215,7 +216,7 @@ describe("the Agent Studio and Agent Server trees", () => {
   });
 
   it("redraws a provider's group when it changed, its own row when the tree answered it", async () => {
-    const { tree, studio, agents, spaces } = build(true);
+    const { tree, home, agents, spaces } = build(true);
     const fired: unknown[] = [];
     tree.onDidChangeTreeData((element) => fired.push(element));
     agents.changed.fire(undefined);
@@ -227,9 +228,59 @@ describe("the Agent Studio and Agent Server trees", () => {
     expect(fired[2]).toBeUndefined();
     // The root shown through is no row of this tree: its group is redrawn.
     const drawn: unknown[] = [];
-    studio.onDidChangeTreeData((element) => drawn.push(element));
+    home.onDidChangeTreeData((element) => drawn.push(element));
     spaces.changed.fire(root);
-    expect(drawn).toEqual([studio.group("spaces")]);
+    expect(drawn).toEqual([home.group("spaces")]);
+  });
+
+  it("the Home view is its own rows, then Spaces with every row of a space under it", async () => {
+    const { home, spaces } = build(true);
+    const open = new TreeItem("Open Datalayer");
+    const profile = new TreeItem("Profile");
+    const rowsChanged = new EventEmitter<void>();
+    const view = homeViewProvider(
+      () => [open, profile],
+      home as GroupSource["provider"],
+      rowsChanged.event,
+    );
+    const roots = (await view.getChildren()) as TreeItem[];
+    expect(roots.map((row) => row.label)).toEqual([
+      "Open Datalayer",
+      "Profile",
+      "Spaces",
+    ]);
+    expect(roots[2]?.contextValue).toBe("home-spaces");
+    // The view's own rows are drawn as they are and hold nothing.
+    expect(view.getTreeItem(open)).toBe(open);
+    expect(await view.getChildren(open)).toEqual([]);
+    // The spaces, and what a space holds, are the spaces' provider's rows.
+    expect(await view.getChildren(roots[2])).toEqual([space]);
+    expect(view.getTreeItem(space)).toBe(space);
+    expect(
+      ((await view.getChildren(space)) as Row[]).map((row) => [
+        row.label,
+        row.contextValue,
+      ]),
+    ).toEqual([["a.ipynb", "notebook"]]);
+    // A change of the spaces, or of the view's own rows, draws the view again.
+    const drawn: unknown[] = [];
+    view.onDidChangeTreeData?.((element) => drawn.push(element));
+    spaces.changed.fire(space);
+    rowsChanged.fire();
+    expect(drawn).toEqual([space, undefined]);
+  });
+
+  it("the Home view offers the sign-in under Spaces while nobody is signed in", async () => {
+    const { home } = build(false);
+    const view = homeViewProvider(
+      () => [new TreeItem("Open Datalayer")],
+      home as GroupSource["provider"],
+      new EventEmitter<void>().event,
+    );
+    const roots = (await view.getChildren()) as TreeItem[];
+    const [row] = (await view.getChildren(roots[1])) as GroupSignInItem[];
+    expect(row?.label).toBe("Sign in to see your spaces");
+    expect(row?.contextValue).toBe("home-sign-in");
   });
 
   it("reads the whole Agent Server tree again when its own rows changed, one row when it names it", async () => {

@@ -16,13 +16,13 @@
 ## Three products, in the editor
 
 - **Agent Ready** scores how well an AI agent can find, read, use and pay your website, and says what to fix first. [Agent Ready →](guides/agent-ready.md)
-- **Agent Studio** is where you build your agents: create one, try a spec, keep your notebooks and documents in your spaces. [Talk to your agents →](guides/agents.md)
+- **Agent Studio** is where you build your agents, set the scene and put them on stage: your agents, the scenes, the stages, the battles and their rankings, as the Studio on datalayer.ai shows them. [Talk to your agents →](guides/agents.md)
 - **Agent Server** is what runs and what is said to it: your running agents and their sessions, and, in front of your website and your API, every call an agent makes, decided by your policy. [Agent Server →](guides/agent-server.md) · [Sessions →](guides/sessions.md)
 
-Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**:
+Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**. **Home** holds _Open Datalayer_, your profile and your **Spaces**, with the notebooks and documents they hold.
 
 - **Agent Ready**: your websites, each with its score and the score it would have with an agent server, what to fix first, and the files agents look for.
-- **Agent Studio**: your **Spaces**, with the notebooks and documents they hold; **Create an Agent** and **Start a Coding Agent Here** are in its title.
+- **Agent Studio**: the groups of the Studio, in its order. **Agents** lists the agents you build, each with its state (Draft, Running, Paused, Failed) and its last version; **Scenes** and **Battles** list yours and the catalogue's; **Stages** lists your agents at an address on Datalayer, live or paused, and Datalayer's public stages; **Rankings** lists every Battle played in the last 7 days, each configuration with its wins and its win rate. A group is read when you open it, and a row opens its page on datalayer.ai. **Create an Agent** and **Start a Coding Agent Here** are in the view's title.
 - **Agent Server**: the calls waiting for you (counted on the view's badge), the actions agents can call, the activity and your site; then your running **Agents** and your **Sessions**, each a group with its own actions.
 
 Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
@@ -74,7 +74,7 @@ Then **Datalayer Agent Server: Check a Coding Agent on This Machine**, and **Dat
 
 ## Notebooks and documents
 
-Jupyter notebooks and Datalayer documents, run on cloud CPUs or GPUs, local Python or your Jupyter servers, switched from the kernel picker. Your cloud spaces are the **Spaces** group of the **Agent Studio** view.
+Jupyter notebooks and Datalayer documents, run on cloud CPUs or GPUs, local Python or your Jupyter servers, switched from the kernel picker. Your cloud spaces are the **Spaces** group of the **Home** view.
 
 [More about notebooks, documents and runtimes →](guides/notebooks-and-documents.md)
 

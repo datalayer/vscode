@@ -6,10 +6,10 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 
 | Category               | Commands                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Datalayer              | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
 | Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
-| Datalayer Agent Studio | Refresh Agent Studio, Open the Datalayer Chat, Create an Agent                                                                                                                              |
+| Datalayer Agent Studio | Refresh Agent Studio, Open on Datalayer, Open the Datalayer Chat, Create an Agent                                                                                                           |
 |                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Ship Tab                                                                                                 |
-|                        | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
 | Datalayer Agent Server | Check agent-server.yaml, Start the Agent Server, Refresh Agent Server, Open the Console, Grant a Waiting Call, Refuse a Waiting Call                                                        |
 |                        | Running agents: Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                                                                    |
 |                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |

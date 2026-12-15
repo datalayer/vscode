@@ -15,7 +15,21 @@ The **Agents** group of the **Agent Server** view (and of the **Datalayer: Home*
 
 - **Click a runtime** to open the **Datalayer Chat** with that agent picked. A runtime that runs a deployed agent is talked to as that agent, under **Your agents**; one still starting may need **Refresh Agents** first (right-click the **Agents** group).
 - **Click a snapshot** to open its details in an editor tab: name, description, environment, date, size, format, language, metadata, files and ID, with **Restore from the Snapshot** and **Delete the Snapshot**. Deleting it closes the tab.
-- **Create an agent** from the **+** of the Agent Studio view (an agent runtime from the **+** of the **Agents** group), or from the **+** beside the agent picker at the top of the Datalayer Chat: both run the same flow.
+- **Create an agent** from the **+** of the Agent Studio view or of its **Agents** group (an agent runtime from the **+** of the Agent Server view's **Agents** group), or from the **+** beside the agent picker at the top of the Datalayer Chat: both run the same flow.
+
+## The Agent Studio view
+
+The **Agent Studio** view shows what the Studio on datalayer.ai shows, as five groups in the Studio's order. A group asks Datalayer when you open it, says _Asking Datalayer…_ meanwhile, and says in one row why when it cannot be read. A click on a row opens its page on datalayer.ai in your browser; the arrow on a group's row opens the group's page.
+
+| Group        | What it lists                                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agents**   | The agents you build, each with its state (Draft, Running, Paused, Failed), its last version and whether it is always on. The public demos and the agents shared with you are not listed. |
+| **Scenes**   | **My Scenes**, then the **Catalog**'s examples.                                                                                                                                           |
+| **Stages**   | **Your Stages**: your agents at an address on Datalayer, live or paused, each opening its Ship tab; then the public stages **On Datalayer**, which need no account.                       |
+| **Battles**  | **Your battles**, then **The catalogue**'s.                                                                                                                                               |
+| **Rankings** | Every Battle played in the last 7 days: its plays, and under it each configuration with its win rate, its wins and its plays.                                                             |
+
+Signed out, the catalogues, the public stages and the rankings are still listed; what is yours offers the sign-in. **Refresh Agent Studio** (the view's title) forgets what was read and asks again for the groups that are open. A stage that is live has the **Datalayer Chat** on its row: the chat talks to it when it is always on.
 
 ## What the chat shows
 
