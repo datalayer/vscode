@@ -233,7 +233,7 @@ export function setupSteps(facts: OverviewFacts): SetupStep[] {
     {
       key: "signin",
       name: "Sign in to Datalayer",
-      says: "Your agents, their sessions and your spaces are in Agent Studio once you are signed in.",
+      says: "Once you are signed in, your spaces are in Agent Studio, your running agents and their sessions in Agent Server.",
       act: "Sign In",
       command: "datalayer.login",
       state: facts.signedIn ? "done" : "todo",
@@ -346,27 +346,10 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
   const studio: ProductCard = {
     key: "studio",
     name: "Agent Studio",
-    says: "Your agents, their sessions and your spaces: talk to an agent, pick a session back up, run a coding agent in your folder.",
+    says: "Build your agents: create one, run a coding agent in your folder, try a spec, and keep your notebooks and documents in your spaces.",
     icon: "hubot",
     view: PRODUCT_VIEWS.studio,
-    figures: [
-      ...(facts.signedIn && facts.agents !== undefined
-        ? [
-            {
-              value: `${facts.agents}`,
-              says: noun(facts.agents, "agent running", "agents running"),
-            },
-          ]
-        : []),
-      ...(facts.sessions !== undefined
-        ? [
-            {
-              value: `${facts.sessions}`,
-              says: noun(facts.sessions, "session", "sessions"),
-            },
-          ]
-        : []),
-    ],
+    figures: [],
     actions: facts.signedIn
       ? [
           { label: "Create an Agent", command: "datalayer.createAgent" },
@@ -382,47 +365,69 @@ export function homeOverview(facts: OverviewFacts): HomeOverview {
   };
   const page = "page" in facts.server ? facts.server.page : undefined;
   const onDatalayer = facts.waitingOnDatalayer ?? 0;
+  // What runs and what is said to it: the running agents and the sessions.
+  const running: OverviewFigure[] = [
+    ...(facts.signedIn && facts.agents !== undefined
+      ? [
+          {
+            value: `${facts.agents}`,
+            says: noun(facts.agents, "agent running", "agents running"),
+          },
+        ]
+      : []),
+    ...(facts.sessions !== undefined
+      ? [
+          {
+            value: `${facts.sessions}`,
+            says: noun(facts.sessions, "session", "sessions"),
+          },
+        ]
+      : []),
+  ];
   const server: ProductCard = {
     key: "server",
     name: "Agent Server",
-    says: "In front of your website and your API: agents find it, read it and call it, and every call is decided by your policy.",
+    says: "What runs and what is said to it: your running agents and their sessions, and, in front of your website and your API, every call an agent makes, decided by your policy.",
     icon: "server",
     view: PRODUCT_VIEWS.server,
-    figures: page
-      ? [
-          {
-            value: `${page.pending.length + onDatalayer}`,
-            says: noun(
-              page.pending.length + onDatalayer,
-              "call waits for you",
-              "calls wait for you",
-            ),
-          },
-          {
-            value: `${page.actions.length}`,
-            says: noun(
-              page.actions.length,
-              "action agents can call",
-              "actions agents can call",
-            ),
-          },
-          {
-            value: `${page.counts.allow + page.counts.ask + page.counts.deny}`,
-            says: "calls decided since it started",
-          },
-        ]
-      : onDatalayer
+    figures: [
+      ...(page
         ? [
             {
-              value: `${onDatalayer}`,
+              value: `${page.pending.length + onDatalayer}`,
               says: noun(
-                onDatalayer,
-                "call waits for you on Datalayer",
-                "calls wait for you on Datalayer",
+                page.pending.length + onDatalayer,
+                "call waits for you",
+                "calls wait for you",
               ),
             },
+            {
+              value: `${page.actions.length}`,
+              says: noun(
+                page.actions.length,
+                "action agents can call",
+                "actions agents can call",
+              ),
+            },
+            {
+              value: `${page.counts.allow + page.counts.ask + page.counts.deny}`,
+              says: "calls decided since it started",
+            },
           ]
-        : [],
+        : onDatalayer
+          ? [
+              {
+                value: `${onDatalayer}`,
+                says: noun(
+                  onDatalayer,
+                  "call waits for you on Datalayer",
+                  "calls wait for you on Datalayer",
+                ),
+              },
+            ]
+          : []),
+      ...running,
+    ],
     actions: page
       ? [
           {

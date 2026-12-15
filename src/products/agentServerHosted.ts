@@ -329,11 +329,20 @@ export interface ServerView {
   hosted: Hosted<HostedServer>;
 }
 
+/** The row that offers to start the Agent Server, where none runs on this machine. */
+const START_NODE: ProductNode = {
+  ...noteNode("server:local:none", "No Agent Server runs on this machine"),
+  command: {
+    id: "datalayer.agentServer.start",
+    title: "Start the Agent Server",
+  },
+};
+
 /**
- * The view's rows. Signed out: the Agent Server of this machine, then one
- * row that offers the sign-in; none at all when none runs (the view's
- * welcome then offers both). Signed in: two places, *This machine* and *On
- * Datalayer*, each with its own.
+ * The Agent Server's own rows in its view, above the running agents and
+ * the sessions. Signed out: the Agent Server of this machine, or the row
+ * that offers to start one, then one row that offers the sign-in. Signed
+ * in: two places, *This machine* and *On Datalayer*, each with its own.
  *
  * @param view - What each place holds.
  *
@@ -342,15 +351,10 @@ export interface ServerView {
 export function serverViewNodes(view: ServerView): ProductNode[] {
   const local = serverNodes(view.local);
   if (view.hosted.state === "signed-out") {
-    return local.length
-      ? [
-          ...local,
-          signInNode(
-            "server",
-            "your websites, traffic and approvals on Datalayer",
-          ),
-        ]
-      : [];
+    return [
+      ...(local.length ? local : [START_NODE]),
+      signInNode("server", "your websites, traffic and approvals on Datalayer"),
+    ];
   }
   return placedNodes("server", [
     {
@@ -358,25 +362,12 @@ export function serverViewNodes(view: ServerView): ProductNode[] {
       label: "This machine",
       description: "page" in view.local ? view.local.consoleUrl : "not running",
       icon: "device-desktop",
-      nodes: local.length
-        ? local
-        : [
-            {
-              ...noteNode(
-                "server:local:none",
-                "No Agent Server runs on this machine",
-              ),
-              command: {
-                id: "datalayer.agentServer.start",
-                title: "Start the Agent Server",
-              },
-            },
-          ],
+      nodes: local.length ? local : [START_NODE],
     },
     {
       id: "datalayer",
       label: "On Datalayer",
-      description: "your agents and websites there",
+      description: "your websites, traffic and approvals there",
       icon: "cloud",
       nodes: hostedServerNodes(view.hosted),
     },

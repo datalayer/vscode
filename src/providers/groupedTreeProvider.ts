@@ -5,24 +5,31 @@
  */
 
 /**
- * The Agent Studio view: the person's sessions, agents and spaces as three
- * groups of one tree. Each group is drawn by the provider that reads it
- * (`sessionsTreeProvider`, `runtimesTreeProvider`, `spacesTreeProvider`):
- * this tree places their rows under a group, passes each row back to the
- * provider it came from, and redraws a group when its provider says it
+ * A view made of groups, each drawn by the provider that reads it: this
+ * tree places a provider's rows under its group, passes each row back to
+ * the provider it came from, and redraws a group when its provider says it
  * changed. The rows are the providers' own, so every command and menu of a
  * session, an agent or a space acts on the row it always acted on.
+ *
+ * Agent Studio is what is built: the Spaces group
+ * (`spacesTreeProvider`). Agent Server is what runs and what is said to
+ * it: the Agent Server's own rows first (approvals, actions, traffic,
+ * websites), shown as they are, then the Agents and the Sessions groups
+ * (`runtimesTreeProvider`, `sessionsTreeProvider`).
  *
  * A group whose provider needs the sign-in says so in one row while nobody
  * is signed in; Sessions lists this machine's sessions either way.
  *
- * @module providers/agentStudioTreeProvider
+ * @module providers/groupedTreeProvider
  */
 
 import * as vscode from "vscode";
 
-/** The groups, in the order they are shown. */
-export type StudioGroupKey = "sessions" | "agents" | "spaces";
+/** The groups a view can hold. */
+export type GroupKey = "sessions" | "agents" | "spaces";
+
+/** The view a group is in: the prefix of its row's id and context (`server-sessions`). */
+export type GroupView = "studio" | "server";
 
 /** A provider as this tree asks it. */
 interface GroupProvider {
@@ -32,8 +39,8 @@ interface GroupProvider {
 }
 
 /** One group: its words and the provider that reads it. */
-export interface StudioGroupSource {
-  key: StudioGroupKey;
+export interface GroupSource {
+  key: GroupKey;
   label: string;
   /** A codicon id. */
   icon: string;
@@ -55,14 +62,18 @@ export interface StudioGroupSource {
 }
 
 /** A group's row. */
-export class StudioGroupItem extends vscode.TreeItem {
+export class GroupItem extends vscode.TreeItem {
   /**
+   * @param view - The view the group is in.
    * @param source - The group's words and provider.
    */
-  constructor(public readonly source: StudioGroupSource) {
+  constructor(
+    view: GroupView,
+    public readonly source: GroupSource,
+  ) {
     super(source.label, vscode.TreeItemCollapsibleState.Expanded);
-    this.id = `studio:${source.key}`;
-    this.contextValue = `studio-${source.key}`;
+    this.id = `${view}:${source.key}`;
+    this.contextValue = `${view}-${source.key}`;
     this.iconPath = new vscode.ThemeIcon(source.icon);
     this.tooltip = source.tooltip;
     this.description = source.description?.() || undefined;
@@ -70,45 +81,80 @@ export class StudioGroupItem extends vscode.TreeItem {
 }
 
 /** The row of a group that needs the sign-in, while nobody is signed in. */
-export class StudioSignInItem extends vscode.TreeItem {
+export class GroupSignInItem extends vscode.TreeItem {
   /**
+   * @param view - The view the group is in.
    * @param source - The group the row stands in.
    */
-  constructor(source: StudioGroupSource) {
+  constructor(view: GroupView, source: GroupSource) {
     super(
       `Sign in to see ${source.what}`,
       vscode.TreeItemCollapsibleState.None,
     );
-    this.id = `studio:${source.key}:sign-in`;
-    this.contextValue = "studio-sign-in";
+    this.id = `${view}:${source.key}:sign-in`;
+    this.contextValue = `${view}-sign-in`;
     this.iconPath = new vscode.ThemeIcon("sign-in");
     this.tooltip = "Sign in to Datalayer";
     this.command = { command: "datalayer.login", title: "Sign In" };
   }
 }
 
-/** The Agent Studio view's tree. */
-export class AgentStudioTreeProvider
+/** What a grouped view shows. */
+export interface GroupedTreeOptions {
+  /** The view: the prefix of its groups' ids and contexts. */
+  view: GroupView;
+  /** The groups, in the order they are shown. */
+  sources: readonly GroupSource[];
+  /** Whether someone is signed in to Datalayer. */
+  signedIn: () => boolean;
+  /**
+   * A provider whose own rows are shown first, as they are, above the
+   * groups: the Agent Server's.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  lead?: vscode.TreeDataProvider<any>;
+}
+
+/** The tree of a view made of groups. */
+export class GroupedTreeProvider
   implements vscode.TreeDataProvider<unknown>, vscode.Disposable
 {
   private readonly changed = new vscode.EventEmitter<unknown>();
   /** Fires with a group when its provider changed, or with the provider's own row. */
   readonly onDidChangeTreeData: vscode.Event<unknown> = this.changed.event;
 
-  private readonly groups: StudioGroupItem[];
+  private readonly view: GroupView;
+  private readonly signedIn: () => boolean;
+  private readonly lead: GroupProvider | undefined;
+  private readonly groups: GroupItem[];
   /** The provider each row came from. */
   private readonly owners = new WeakMap<object, GroupProvider>();
   private readonly subscriptions: vscode.Disposable[] = [];
 
   /**
-   * @param sources - The groups, in the order they are shown.
-   * @param signedIn - Whether someone is signed in to Datalayer.
+   * @param options - The view, its groups and the rows shown above them.
    */
-  constructor(
-    sources: readonly StudioGroupSource[],
-    private readonly signedIn: () => boolean,
-  ) {
-    this.groups = sources.map((source) => new StudioGroupItem(source));
+  constructor(options: GroupedTreeOptions) {
+    this.view = options.view;
+    this.signedIn = options.signedIn;
+    this.lead = options.lead as GroupProvider | undefined;
+    this.groups = options.sources.map(
+      (source) => new GroupItem(options.view, source),
+    );
+    const leadChanged = this.lead?.onDidChangeTreeData;
+    if (leadChanged) {
+      this.subscriptions.push(
+        // The lead's roots are this tree's: when it says "everything", the
+        // whole tree is read again.
+        leadChanged((element) =>
+          this.changed.fire(
+            element && typeof element === "object" && this.owners.has(element)
+              ? element
+              : undefined,
+          ),
+        ),
+      );
+    }
     for (const group of this.groups) {
       const provider = group.source.provider as GroupProvider;
       if (provider.onDidChangeTreeData) {
@@ -134,7 +180,7 @@ export class AgentStudioTreeProvider
    *
    * @returns Its row, or nothing when the tree has no such group.
    */
-  group(key: StudioGroupKey): StudioGroupItem | undefined {
+  group(key: GroupKey): GroupItem | undefined {
     return this.groups.find((group) => group.source.key === key);
   }
 
@@ -151,12 +197,12 @@ export class AgentStudioTreeProvider
    * @returns What the group or its provider draws for the row.
    */
   getTreeItem(element: unknown): vscode.TreeItem | Thenable<vscode.TreeItem> {
-    if (element instanceof StudioGroupItem) {
+    if (element instanceof GroupItem) {
       // Said again at each draw: a filter narrows the group's rows.
       element.description = element.source.description?.() || undefined;
       return element;
     }
-    if (element instanceof StudioSignInItem) {
+    if (element instanceof GroupSignInItem) {
       return element;
     }
     const owner = this.owners.get(element as object);
@@ -164,24 +210,27 @@ export class AgentStudioTreeProvider
   }
 
   /**
-   * The rows under a row: the groups, a group's rows from its provider, or
-   * a provider's row's own children.
+   * The rows under a row: the lead's rows then the groups, a group's rows
+   * from its provider, or a provider's row's own children.
    *
-   * @param element - The row whose children are asked; none for the groups.
+   * @param element - The row whose children are asked; none for the roots.
    *
    * @returns The rows.
    */
   async getChildren(element?: unknown): Promise<unknown[]> {
     if (!element) {
-      return this.groups;
+      const first = this.lead
+        ? this.owned(this.lead, (await this.lead.getChildren()) ?? [])
+        : [];
+      return [...first, ...this.groups];
     }
-    if (element instanceof StudioSignInItem) {
+    if (element instanceof GroupSignInItem) {
       return [];
     }
-    if (element instanceof StudioGroupItem) {
+    if (element instanceof GroupItem) {
       const { source } = element;
       if (source.needsSignIn && !this.signedIn()) {
-        return [new StudioSignInItem(source)];
+        return [new GroupSignInItem(this.view, source)];
       }
       const provider = source.provider as GroupProvider;
       const roots = (await provider.getChildren()) ?? [];

@@ -35,7 +35,9 @@ The **Agent Server** view of the Datalayer sidebar reads the console of the Agen
 - **Activity**: the decisions since the Agent Server started, the last first, with the counts allowed, asked and refused.
 - **Your site**: its public address and the site it stands in front of; under it, the MCP endpoint, the gated API address, each document served, whether pages are served as Markdown, **agent enrichment** (the Agent Server adds your agent's tag to the pages it serves to people) and reporting.
 
-While no Agent Server runs, the view offers to start one, and to check your `agent-server.yaml` when the workspace holds it.
+While no Agent Server runs, a row of the view offers to start one; **Check agent-server.yaml** is in the view's **…** menu.
+
+Under the Agent Server's own rows, the view lists what runs and what is said to it: your running **Agents** (your runtimes on Datalayer and their snapshots, see [Agents](agents.md)) and your **Sessions** (your conversations with agents, on Datalayer and on this machine, see [Sessions](sessions.md)). Each is a group with its actions on its row; **Refresh** reads them again too.
 
 While an Agent Server answers, it is read again every few seconds, the view open or not, so that a waiting call reaches you. With none running, the extension asks only when the workspace holds an `agent-server.yaml`, twice a minute. **Refresh** reads it now; **Open the Console** opens the same console in your browser.
 

@@ -134,7 +134,7 @@ export interface SnapshotOptions {
 
 /**
  * Five levels: Agent Ready's place → site → checks → layer → check (signed
- * in, each place is a row above its sites); Agent Studio's group → place →
+ * in, each place is a row above its sites); Agent Server's group → place →
  * agent → session fits in four.
  */
 export const DEFAULT_SNAPSHOT_OPTIONS: SnapshotOptions = {

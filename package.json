@@ -432,59 +432,59 @@
       {
         "command": "datalayer.runtimes.refresh",
         "title": "Refresh Agents",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.runtimes.create",
         "title": "Create an Agent Runtime",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(add)"
       },
       {
         "command": "datalayer.runtimes.terminate",
         "title": "Terminate the Agent Runtime",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.runtimes.terminateAll",
         "title": "Terminate All Agent Runtimes",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.runtimes.createSnapshot",
         "title": "Create a Snapshot",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.runtimes.delete",
         "title": "Delete",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.snapshots.refresh",
         "title": "Refresh Snapshots",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.snapshots.restore",
         "title": "Restore from the Snapshot",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(debug-restart)"
       },
       {
         "command": "datalayer.snapshots.delete",
         "title": "Delete the Snapshot",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.snapshots.viewDetails",
         "title": "View the Snapshot's Details",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(info)"
       },
       {
@@ -577,91 +577,91 @@
       {
         "command": "datalayer.sessions.refresh",
         "title": "Refresh Sessions",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.sessions.filter",
         "title": "Filter Sessions",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(filter)"
       },
       {
         "command": "datalayer.sessions.import",
         "title": "Import a Conversation…",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "datalayer.sessions.open",
         "title": "Open the Session",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.resume",
         "title": "Resume",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.swap",
         "title": "Switch Agent…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.fork",
         "title": "Fork…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.export",
         "title": "Export…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.rename",
         "title": "Rename…",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.end",
         "title": "End",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.revealFolder",
         "title": "Reveal in Explorer",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.openInStudio",
         "title": "Open in Agent Studio on the Web",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.checkHarness",
         "title": "Check a Coding Agent on This Machine",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(checklist)"
       },
       {
         "command": "datalayer.sessions.setCredential",
         "title": "Set a Harness Credential",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.local.start",
         "title": "Start the Local Runtime",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.local.stop",
         "title": "Stop the Local Runtime",
-        "category": "Datalayer Agent Studio"
+        "category": "Datalayer Agent Server"
       },
       {
         "command": "datalayer.sessions.startHere",
         "title": "Start a Coding Agent Here",
-        "category": "Datalayer Agent Studio",
+        "category": "Datalayer Agent Server",
         "icon": "$(terminal)"
       },
       {
@@ -846,24 +846,9 @@
         "contents": "Agent Ready scores how well an AI agent can find, read, use and pay a website, out of 100, and says what to fix first. The audit runs on this machine.\n[Audit a Website](command:datalayer.agentReady.audit)\nThe report is written in this workspace, under agent-ready-reports. [Read the guide](https://github.com/datalayer/vscode/blob/main/guides/agent-ready.md)."
       },
       {
-        "view": "datalayerAgentServer",
-        "when": "datalayer.agentServer.configured",
-        "contents": "This workspace holds an agent-server.yaml. Start the Agent Server in front of your website: agents get your files, your pages as Markdown and your actions, and every call is decided by your policy.\n[Start the Agent Server](command:datalayer.agentServer.start)\n[Check agent-server.yaml](command:datalayer.agentServer.check)\nThe calls waiting for you, the actions and the activity show here once it runs."
-      },
-      {
-        "view": "datalayerAgentServer",
-        "when": "!datalayer.agentServer.configured",
-        "contents": "Agent Server sits in front of your website and your API: agents find it, read it and call it, and every call is decided by your policy. It runs on this machine from an agent-server.yaml.\n[Start the Agent Server](command:datalayer.agentServer.start)\nNo agent-server.yaml in this workspace yet. [Read the guide](https://github.com/datalayer/vscode/blob/main/guides/agent-server.md) to write one."
-      },
-      {
         "view": "datalayerAgentReady",
         "when": "!datalayer.authenticated",
         "contents": "[Sign in](command:datalayer.login) to see the websites you follow on Datalayer, with their past audits, beside those audited here."
-      },
-      {
-        "view": "datalayerAgentServer",
-        "when": "!datalayer.authenticated",
-        "contents": "[Sign in](command:datalayer.login) to see your websites, traffic, actions and approvals on Datalayer beside the Agent Server of this machine."
       }
     ],
     "keybindings": [
@@ -1057,33 +1042,33 @@
         },
         {
           "command": "datalayer.sessions.filter",
-          "when": "view == datalayerAgentStudio",
-          "group": "1_sessions@1"
+          "when": "view == datalayerAgentServer",
+          "group": "2_sessions@1"
         },
         {
           "command": "datalayer.sessions.import",
-          "when": "view == datalayerAgentStudio",
-          "group": "1_sessions@2"
+          "when": "view == datalayerAgentServer",
+          "group": "2_sessions@2"
         },
         {
           "command": "datalayer.sessions.checkHarness",
-          "when": "view == datalayerAgentStudio",
-          "group": "2_harness@1"
+          "when": "view == datalayerAgentServer",
+          "group": "3_harness@1"
         },
         {
           "command": "datalayer.sessions.setCredential",
-          "when": "view == datalayerAgentStudio",
-          "group": "2_harness@2"
+          "when": "view == datalayerAgentServer",
+          "group": "3_harness@2"
         },
         {
           "command": "datalayer.local.start",
-          "when": "view == datalayerAgentStudio",
-          "group": "3_local@1"
+          "when": "view == datalayerAgentServer",
+          "group": "4_local@1"
         },
         {
           "command": "datalayer.local.stop",
-          "when": "view == datalayerAgentStudio",
-          "group": "3_local@2"
+          "when": "view == datalayerAgentServer",
+          "group": "4_local@2"
         },
         {
           "command": "datalayer.agentReady.audit",
@@ -1194,27 +1179,27 @@
         },
         {
           "command": "datalayer.runtimes.terminate",
-          "when": "view == datalayerAgentStudio && viewItem == runtime",
+          "when": "view == datalayerAgentServer && viewItem == runtime",
           "group": "inline"
         },
         {
           "command": "datalayer.runtimes.createSnapshot",
-          "when": "view == datalayerAgentStudio && viewItem == runtime",
+          "when": "view == datalayerAgentServer && viewItem == runtime",
           "group": "1_snapshot"
         },
         {
           "command": "datalayer.runtimes.delete",
-          "when": "view == datalayerAgentStudio && viewItem == runtime",
+          "when": "view == datalayerAgentServer && viewItem == runtime",
           "group": "2_delete"
         },
         {
           "command": "datalayer.snapshots.restore",
-          "when": "view == datalayerAgentStudio && viewItem == snapshot",
+          "when": "view == datalayerAgentServer && viewItem == snapshot",
           "group": "1_restore"
         },
         {
           "command": "datalayer.snapshots.delete",
-          "when": "view == datalayerAgentStudio && viewItem == snapshot",
+          "when": "view == datalayerAgentServer && viewItem == snapshot",
           "group": "2_delete"
         },
         {
@@ -1289,117 +1274,117 @@
         },
         {
           "command": "datalayer.sessions.resume",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-paused-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-paused-/",
           "group": "1_verbs@1"
         },
         {
           "command": "datalayer.sessions.swap",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-open-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-open-/",
           "group": "1_verbs@2"
         },
         {
           "command": "datalayer.sessions.fork",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@3"
         },
         {
           "command": "datalayer.sessions.export",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@4"
         },
         {
           "command": "datalayer.sessions.rename",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-(open|paused)-/",
           "group": "2_edit@1"
         },
         {
           "command": "datalayer.sessions.end",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-(open|paused)-/",
           "group": "3_end@1"
         },
         {
           "command": "datalayer.sessions.revealFolder",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-.*-local$/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-.*-local$/",
           "group": "4_extension@1"
         },
         {
           "command": "datalayer.sessions.openInStudio",
-          "when": "view == datalayerAgentStudio && viewItem =~ /^session-.*-datalayer$/",
+          "when": "view == datalayerAgentServer && viewItem =~ /^session-.*-datalayer$/",
           "group": "4_extension@2"
         },
         {
           "command": "datalayer.sessions.open",
-          "when": "view == datalayerAgentStudio && viewItem == seat-session",
+          "when": "view == datalayerAgentServer && viewItem == seat-session",
           "group": "1_verbs@1"
         },
         {
           "command": "datalayer.sessions.startHere",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "inline@1"
         },
         {
           "command": "datalayer.sessions.filter",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "inline@2"
         },
         {
           "command": "datalayer.sessions.startHere",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "1_start@1"
         },
         {
           "command": "datalayer.sessions.import",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "1_start@2"
         },
         {
           "command": "datalayer.sessions.filter",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "2_list@1"
         },
         {
           "command": "datalayer.sessions.refresh",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "2_list@2"
         },
         {
           "command": "datalayer.sessions.checkHarness",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "3_harness@1"
         },
         {
           "command": "datalayer.sessions.setCredential",
-          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "when": "view == datalayerAgentServer && viewItem == server-sessions",
           "group": "3_harness@2"
         },
         {
           "command": "datalayer.runtimes.create",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "when": "view == datalayerAgentServer && viewItem == server-agents && datalayer.authenticated",
           "group": "inline@1"
         },
         {
           "command": "datalayer.createAgent",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "when": "view == datalayerAgentServer && viewItem == server-agents && datalayer.authenticated",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.runtimes.create",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "when": "view == datalayerAgentServer && viewItem == server-agents && datalayer.authenticated",
           "group": "1_create@2"
         },
         {
           "command": "datalayer.runtimes.refresh",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents",
+          "when": "view == datalayerAgentServer && viewItem == server-agents",
           "group": "2_list@1"
         },
         {
           "command": "datalayer.snapshots.refresh",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents",
+          "when": "view == datalayerAgentServer && viewItem == server-agents",
           "group": "2_list@2"
         },
         {
           "command": "datalayer.runtimes.terminateAll",
-          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "when": "view == datalayerAgentServer && viewItem == server-agents && datalayer.authenticated",
           "group": "3_end@1"
         },
         {

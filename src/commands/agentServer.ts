@@ -158,14 +158,14 @@ export interface HostedServerAccess {
  * console.
  *
  * @param view - The view whose badge counts the calls waiting.
- * @param provider - Its tree, drawn again when a read differs.
+ * @param provider - The Agent Server's own rows in it, drawn again when a read differs.
  * @param reading - The console's shared reading.
  * @param hosted - Agent Server on Datalayer.
  *
  * @returns What stops the following.
  */
 export function watchAgentServer(
-  view: vscode.TreeView<ProductNode>,
+  view: vscode.TreeView<unknown>,
   provider: ProductTreeProvider,
   reading: Reading<ServerRead>,
   hosted: HostedServerAccess,
@@ -343,6 +343,8 @@ export interface AgentServerServices {
   reading: Reading<ServerRead>;
   /** Agent Server on Datalayer. */
   hosted: HostedServerAccess;
+  /** Reads the running agents and the sessions again: the view's other rows. */
+  refreshRunning: () => void;
 }
 
 /**
@@ -600,6 +602,7 @@ export function registerAgentServerCommands(
       guarded(start),
     ),
     vscode.commands.registerCommand("datalayer.agentServer.refresh", () => {
+      services.refreshRunning();
       hosted.forget();
       return Promise.all([reading.read(), hosted.reading.read()]);
     }),

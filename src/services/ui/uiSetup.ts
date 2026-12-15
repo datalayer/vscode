@@ -39,7 +39,7 @@ import { serverViewNodes } from "../../products/agentServerHosted";
 import { PRODUCT_VIEWS } from "../../products/overview";
 import type { Hosted } from "../../products/productNode";
 import { AgentChatViewProvider } from "../../providers/agentChatViewProvider";
-import { AgentStudioTreeProvider } from "../../providers/agentStudioTreeProvider";
+import { GroupedTreeProvider } from "../../providers/groupedTreeProvider";
 import { LexicalProvider } from "../../providers/lexicalProvider";
 import { NotebookProvider } from "../../providers/notebookProvider";
 import { OutlineTreeProvider } from "../../providers/outlineTreeProvider";
@@ -89,8 +89,8 @@ export interface ExtensionUI {
   sessionsTreeProvider: SessionsTreeProvider;
   /** Tree view provider for runtimes */
   runtimesTreeProvider: RuntimesTreeProvider;
-  /** Tree view provider for Agent Studio: sessions, agents and spaces in one tree */
-  agentStudioTreeProvider: AgentStudioTreeProvider;
+  /** Tree view provider for Agent Studio: what is built, the spaces */
+  agentStudioTreeProvider: GroupedTreeProvider;
   /** Tree view provider for Agent Ready: the websites audited */
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read */
@@ -102,8 +102,8 @@ export interface ExtensionUI {
     /** Starts an audit of a website on Datalayer */
     audit: (siteUid: string) => Promise<void>;
   };
-  /** Tree view provider for Agent Server */
-  agentServerTreeProvider: ProductTreeProvider;
+  /** Tree view provider for Agent Server: its own rows, then the running agents and the sessions */
+  agentServerTreeProvider: GroupedTreeProvider;
   /** The console of the Agent Server on this machine, as last read */
   agentServerReading: Reading<ServerRead>;
   /** Agent Server on Datalayer, for the person signed in. */
@@ -243,36 +243,19 @@ export async function initializeUI(
   );
   sayOutline();
 
-  // 2. Agent Studio: the person's sessions, agents and spaces, three groups
-  //    of one view, each read by its own provider.
+  // 2. Agent Studio: what the person builds. Its view holds their spaces;
+  //    the sessions and the running agents are read here too, by their own
+  //    providers, and shown in the Agent Server view (what runs and what
+  //    is said to it), set up below.
   const spacesTreeProvider = new SpacesTreeProvider(authProvider);
   const sessionsTreeProvider = new SessionsTreeProvider(
     sessionSourcesOf(authProvider, localRuntimes),
     authProvider.onAuthStateChanged,
   );
   const runtimesTreeProvider = new RuntimesTreeProvider(authProvider);
-  const agentStudioTreeProvider = new AgentStudioTreeProvider(
-    [
-      {
-        key: "sessions",
-        label: "Sessions",
-        icon: "comment-discussion",
-        tooltip:
-          "Your conversations with agents, on Datalayer and on this machine, and your team runs.",
-        provider: sessionsTreeProvider,
-        description: () => filterSaid(sessionsTreeProvider.getFilter()),
-        needsSignIn: false,
-        what: "your sessions",
-      },
-      {
-        key: "agents",
-        label: "Agents",
-        icon: "hubot",
-        tooltip: "Your agents running on Datalayer, and their snapshots.",
-        provider: runtimesTreeProvider,
-        needsSignIn: true,
-        what: "your agents",
-      },
+  const agentStudioTreeProvider = new GroupedTreeProvider({
+    view: "studio",
+    sources: [
       {
         key: "spaces",
         label: "Spaces",
@@ -285,8 +268,8 @@ export async function initializeUI(
         wraps: (item) => item.contextValue === "root",
       },
     ],
-    () => authProvider.isAuthenticated(),
-  );
+    signedIn: () => authProvider.isAuthenticated(),
+  });
   context.subscriptions.push(
     sessionsTreeProvider,
     agentStudioTreeProvider,
@@ -333,12 +316,42 @@ export async function initializeUI(
     forget: () => hostedServerReader.forget(),
     answer: (holdId, verb) => answerHostedApproval(authProvider, holdId, verb),
   };
-  const agentServerTreeProvider = new ProductTreeProvider(async () =>
+  // The Agent Server's own rows: this machine's, and Datalayer's.
+  const agentServerRows = new ProductTreeProvider(async () =>
     serverViewNodes({
       local: await agentServerReading.current(),
       hosted: await agentServerHosted.reading.current(),
     }),
   );
+  // The view: those rows first, then what runs and what is said to it,
+  // the running agents and the sessions, each read by its own provider.
+  const agentServerTreeProvider = new GroupedTreeProvider({
+    view: "server",
+    lead: agentServerRows,
+    sources: [
+      {
+        key: "agents",
+        label: "Agents",
+        icon: "hubot",
+        tooltip: "Your agents running on Datalayer, and their snapshots.",
+        provider: runtimesTreeProvider,
+        needsSignIn: true,
+        what: "your agents",
+      },
+      {
+        key: "sessions",
+        label: "Sessions",
+        icon: "comment-discussion",
+        tooltip:
+          "Your conversations with agents, on Datalayer and on this machine, and your team runs.",
+        provider: sessionsTreeProvider,
+        description: () => filterSaid(sessionsTreeProvider.getFilter()),
+        needsSignIn: false,
+        what: "your sessions",
+      },
+    ],
+    signedIn: () => authProvider.isAuthenticated(),
+  });
   const agentServerView = vscode.window.createTreeView(PRODUCT_VIEWS.server, {
     treeDataProvider: agentServerTreeProvider,
     showCollapseAll: true,
@@ -346,11 +359,12 @@ export async function initializeUI(
   context.subscriptions.push(
     agentServerReading,
     agentServerHosted.reading,
+    agentServerRows,
     agentServerTreeProvider,
     agentServerView,
     watchAgentServer(
       agentServerView,
-      agentServerTreeProvider,
+      agentServerRows,
       agentServerReading,
       agentServerHosted,
     ),
@@ -369,6 +383,7 @@ export async function initializeUI(
         () => hostedServerReader.forget(),
         () => {
           agentReadyTreeProvider.refresh();
+          // The Agent Server's rows, and the groups that read Datalayer.
           agentServerTreeProvider.refresh();
         },
       ),

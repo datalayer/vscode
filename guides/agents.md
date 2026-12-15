@@ -11,7 +11,7 @@ An agent you built and deployed in the Datalayer Agent Studio answers in VS Code
 
 ## Your runtimes and snapshots
 
-The **Agents** group of the **Agent Studio** view (and of the **Datalayer: Home** page) lists your runtimes and your snapshots.
+The **Agents** group of the **Agent Server** view (and of the **Datalayer: Home** page) lists your runtimes and your snapshots: what runs.
 
 - **Click a runtime** to open the **Datalayer Chat** with that agent picked. A runtime that runs a deployed agent is talked to as that agent, under **Your agents**; one still starting may need **Refresh Agents** first (right-click the **Agents** group).
 - **Click a snapshot** to open its details in an editor tab: name, description, environment, date, size, format, language, metadata, files and ID, with **Restore from the Snapshot** and **Delete the Snapshot**. Deleting it closes the tab.

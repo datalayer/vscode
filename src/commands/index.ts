@@ -23,7 +23,7 @@ import type { ReadySite } from "../products/agentReady";
 import type { ServerRead } from "../products/agentServer";
 import { hostedWaiting } from "../products/agentServerHosted";
 import { PRODUCT_VIEWS } from "../products/overview";
-import type { AgentStudioTreeProvider } from "../providers/agentStudioTreeProvider";
+import type { GroupedTreeProvider } from "../providers/groupedTreeProvider";
 import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
 import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import type { ProjectsTreeProvider } from "../providers/projectsTreeProvider";
@@ -82,16 +82,16 @@ export interface CommandServices {
   runtimesTreeProvider: RuntimesTreeProvider;
   /** The Sessions view. */
   sessionsTreeProvider: SessionsTreeProvider;
-  /** The Agent Studio view: sessions, agents and spaces in one tree. */
-  agentStudioTreeProvider: AgentStudioTreeProvider;
+  /** The Agent Studio view: what is built, the spaces. */
+  agentStudioTreeProvider: GroupedTreeProvider;
   /** The Agent Ready view: the websites audited. */
   agentReadyTreeProvider: ProductTreeProvider;
   /** Agent Ready's reports in the workspace, as last read. */
   agentReadyReports: Reading<ReadySite[]>;
   /** Agent Ready on Datalayer, for the person signed in. */
   agentReadyHosted: AgentReadyServices["hosted"];
-  /** The Agent Server view. */
-  agentServerTreeProvider: ProductTreeProvider;
+  /** The Agent Server view: its own rows, then the running agents and the sessions. */
+  agentServerTreeProvider: GroupedTreeProvider;
   /** The console of the Agent Server on this machine, as last read. */
   agentServerReading: Reading<ServerRead>;
   /** Agent Server on Datalayer, for the person signed in. */
@@ -199,18 +199,15 @@ export function registerAllCommands(
         title: "Agent Studio",
         icon: "hubot",
         provider: services.agentStudioTreeProvider,
-        refresh: () => {
-          services.sessionsTreeProvider.refresh();
-          services.runtimesTreeProvider.refresh();
-          services.spacesTreeProvider.refresh();
-        },
+        refresh: () => services.spacesTreeProvider.refresh(),
       },
       {
         id: PRODUCT_VIEWS.server,
         title: "Agent Server",
         icon: "server",
         provider: services.agentServerTreeProvider,
-        // The view's own refresh: this machine and Datalayer, slow parts included.
+        // The view's own refresh: this machine and Datalayer, slow parts
+        // included, the running agents and the sessions.
         refresh: () =>
           vscode.commands.executeCommand("datalayer.agentServer.refresh"),
       },
@@ -264,11 +261,14 @@ export function registerAllCommands(
     localRuntimes: services.localRuntimes,
     reading: services.agentServerReading,
     hosted: services.agentServerHosted,
+    // What runs and what is said to it is in the Agent Server view too.
+    refreshRunning: () => {
+      services.runtimesTreeProvider.refresh();
+      services.sessionsTreeProvider.refresh();
+    },
   });
   context.subscriptions.push(
     vscode.commands.registerCommand("datalayer.agentStudio.refresh", () => {
-      services.sessionsTreeProvider.refresh();
-      services.runtimesTreeProvider.refresh();
       services.spacesTreeProvider.refresh();
     }),
   );

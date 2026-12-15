@@ -247,17 +247,37 @@ describe("the Home page's overview", () => {
     expect(overview.score?.withAgentServer).toBeNull();
   });
 
-  it("counts the person's agents only when signed in", () => {
-    const out = homeOverview(facts({ agents: 3, sessions: 2 })).products[1];
-    expect(out?.figures.map((figure) => figure.says)).toEqual(["sessions"]);
-    expect(out?.actions[0]?.command).toBe("datalayer.login");
-    const signed = homeOverview(
+  it("counts the running agents and the sessions under Agent Server, the agents only when signed in", () => {
+    const [, studioOut, serverOut] = homeOverview(
+      facts({ agents: 3, sessions: 2 }),
+    ).products;
+    expect(serverOut?.figures.map((figure) => figure.says)).toEqual([
+      "sessions",
+    ]);
+    expect(studioOut?.figures).toEqual([]);
+    expect(studioOut?.actions[0]?.command).toBe("datalayer.login");
+    const [, studio, server] = homeOverview(
       facts({ signedIn: true, agents: 1, sessions: 2 }),
-    ).products[1];
+    ).products;
     expect(
-      signed?.figures.map((figure) => `${figure.value} ${figure.says}`),
+      server?.figures.map((figure) => `${figure.value} ${figure.says}`),
     ).toEqual(["1 agent running", "2 sessions"]);
-    expect(signed?.actions[0]?.command).toBe("datalayer.createAgent");
+    // Agent Studio is what is built: it counts nothing that runs.
+    expect(studio?.figures).toEqual([]);
+    expect(studio?.actions[0]?.command).toBe("datalayer.createAgent");
+  });
+
+  it("counts them after the Agent Server's own figures while one runs here", () => {
+    const server = homeOverview(
+      facts({ signedIn: true, agents: 1, sessions: 2, server: running(2) }),
+    ).products[2];
+    expect(server?.figures.map((figure) => figure.value)).toEqual([
+      "2",
+      "0",
+      "7",
+      "1",
+      "2",
+    ]);
   });
 
   it("counts what the Agent Server decided while one runs, else offers to start it", () => {
@@ -336,8 +356,8 @@ describe("the rows counted for the overview", () => {
 
   it("are counted at any depth", () => {
     const nodes = [
-      node("studio-agents", [node("runtime"), node("runtime")]),
-      node("studio-sessions", [
+      node("server-agents", [node("runtime"), node("runtime")]),
+      node("server-sessions", [
         node("place", [node("session-open-local"), node("note")]),
       ]),
     ];

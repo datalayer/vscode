@@ -310,7 +310,7 @@ export const SIGNED_OUT_SENTENCE =
 
 /** The sentence under *On this machine* while no local runtime runs. */
 export const NO_LOCAL_RUNTIME_SENTENCE =
-  "No local runtime is running: start a coding agent in a folder, or Datalayer Agent Studio: Start the Local Runtime.";
+  "No local runtime is running: start a coding agent in a folder, or Datalayer Agent Server: Start the Local Runtime.";
 
 // ---------------------------------------------------------------------------
 // Teams

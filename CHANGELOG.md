@@ -6,6 +6,13 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [0.1.7] - 2026-12-15
 
+### Changed
+
+- **Sessions and running agents are in the Agent Server view**, no longer in Agent Studio. Agent Server is what runs and what is said to it: its own rows first (the calls waiting for you, the actions, the activity, your site, and what you have on Datalayer), then your running **Agents** with their snapshots, then your **Sessions**. Every action of a session, of a running agent and of a snapshot is on its row as before, and the actions of the two groups are on theirs; _Filter Sessions_, _Import a Conversation…_, _Check a Coding Agent on This Machine_, _Set a Harness Credential_ and _Start_ / _Stop the Local Runtime_ are in the Agent Server view's **…** menu, and its **Refresh** reads the agents and the sessions again too. **Agent Studio** is what you build: your **Spaces**, with _Create an Agent_ and _Start a Coding Agent Here_ in its title
+- **In the command palette, the commands of sessions, running agents, snapshots and the local runtime are under _Datalayer Agent Server_** (they were under _Datalayer Agent Studio_). No command id changed: a key bound to one still runs it
+- **Home counts your running agents and your sessions on the Agent Server card**, and lists them on its tab
+- **The Agent Server view offers to start an Agent Server, and the sign-in, each in a row** while none runs and nobody is signed in; the view has no empty state any more
+
 ### Fixed
 
 - **The Secrets section of the Settings view lists your secrets again**: in 0.1.6 it was empty for anyone signed in. The list of secrets carries no value (a value comes only with one secret you ask to see), which `@datalayer/core` refused until 1.3.3; the extension needs `^1.3.3`
