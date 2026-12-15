@@ -212,10 +212,13 @@ function SetupPanel({
 /** One product: what it is for, its figures, its actions, and the way to its view. */
 function ProductPanel({
   product,
+  ink,
   onAct,
   onOpen,
 }: {
   product: ProductCard;
+  /** The colour of the product's step on the ring, when the ring is shown. */
+  ink?: string;
   onAct: (command: string) => void;
   onOpen: (view: string) => void;
 }) {
@@ -227,9 +230,12 @@ function ProductPanel({
       aria-labelledby={id}
       data-product={product.key}
       sx={PANEL}
+      style={ink ? { borderTop: `3px solid ${ink}` } : undefined}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-        <ProductIcon />
+        <Box as="span" style={ink ? { color: ink } : undefined}>
+          <ProductIcon />
+        </Box>
         <Heading as="h3" id={id} sx={{ fontSize: 2, flex: 1 }}>
           {product.name}
         </Heading>
@@ -290,10 +296,18 @@ export interface OverviewProps {
    * is drawn in its place meanwhile.
    */
   ring?: React.ReactNode;
+  /** Each product's colour on the ring: its card wears it. */
+  inks?: Partial<Record<ProductKey, string>>;
 }
 
 /** The three products at a glance. */
-export function Overview({ overview, onAct, onOpen, ring }: OverviewProps) {
+export function Overview({
+  overview,
+  onAct,
+  onOpen,
+  ring,
+  inks,
+}: OverviewProps) {
   return (
     <Box sx={{ display: "grid", gap: 3 }}>
       {ring && <Box data-slot="products-ring">{ring}</Box>}
@@ -323,6 +337,7 @@ export function Overview({ overview, onAct, onOpen, ring }: OverviewProps) {
           <ProductPanel
             key={product.key}
             product={product}
+            ink={inks?.[product.key]}
             onAct={onAct}
             onOpen={onOpen}
           />

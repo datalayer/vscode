@@ -27,7 +27,7 @@ Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**
 
 Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
 
-**Datalayer: Home** opens the three products on one page: your score today beside the score with Agent Server, the steps to get set up, then each product with its figures and its actions.
+**Datalayer: Home** opens the three products on one page: the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
 
 The status bar (bottom right) shows your last Agent Ready score and the number of calls waiting at the Agent Server; a click opens the view. When a call starts waiting, a notification offers **Grant**, **Refuse** and **Open**; `datalayer.agentServer.notifyApprovals` turns it off.
 

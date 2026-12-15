@@ -106,6 +106,7 @@ import {
 import type { HomeOverview } from "../../src/products/overview";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
 import { Overview } from "./Overview";
+import { productInks, ProductsRing, useRingPalette } from "./ProductsRing";
 
 declare function acquireVsCodeApi(): {
   postMessage: (message: unknown) => void;
@@ -434,6 +435,7 @@ export function HomePage({ colorMode }: HomePageProps) {
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
   // What is shown: the overview until a view's tab is picked, then that view.
   const [tab, setTab] = useState<string | undefined>();
+  const ringPalette = useRingPalette(colorMode);
   const shown = state?.sections.find((section) => section.id === tab);
 
   useEffect(() => {
@@ -544,6 +546,22 @@ export function HomePage({ colorMode }: HomePageProps) {
                   overview={state.overview}
                   onAct={(command) => post({ type: "act", command })}
                   onOpen={(view) => setTab(view)}
+                  inks={productInks(ringPalette)}
+                  ring={
+                    <ProductsRing
+                      palette={ringPalette}
+                      onSelect={(product) => {
+                        const view = state.overview.products.find(
+                          (card) => card.key === product,
+                        )?.view;
+                        if (view) {
+                          // One of the commands the overview names: the
+                          // host shows the product's view in the sidebar.
+                          post({ type: "act", command: `${view}.focus` });
+                        }
+                      }}
+                    />
+                  }
                 />
               </Box>
             )}

@@ -91,6 +91,7 @@
     "@datalayer/agent-runtimes": "^1.13.31",
     "@datalayer/agent-server": "^0.0.2",
     "@datalayer/core": "^1.3.0",
+    "@datalayer/design": "^1.0.18",
     "@datalayer/docs": "^1.0.0",
     "@datalayer/jupyter-react": "^2.0.21",
     "@datalayer/lexical-loro": "^1.0.6",
@@ -2729,6 +2730,20 @@
               "onCommand:datalayer.newLocalLexicalDocument",
               "onCommand:datalayer.newRemoteLexicalDocumentPrompt"
             ]
+          },
+          {
+            "id": "productsRing",
+            "title": "One Loop Around Your Agent",
+            "description": "Ready measures, Studio builds, Serve answers, and what you serve is measured again.\n\n[Open Agent Ready](command:datalayerAgentReady.focus)\n\n[Open Agent Studio](command:datalayerAgentStudio.focus)\n\n[Open Agent Server](command:datalayerAgentServer.focus)",
+            "media": {
+              "image": {
+                "light": "walkthroughs/getting-started/media/agents-ring-light.svg",
+                "dark": "walkthroughs/getting-started/media/agents-ring-dark.svg",
+                "hc": "walkthroughs/getting-started/media/agents-ring-dark.svg",
+                "hcLight": "walkthroughs/getting-started/media/agents-ring-light.svg"
+              },
+              "altText": "Ready, Studio and Serve on a ring around your agent"
+            }
           }
         ]
       }
