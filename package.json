@@ -2,7 +2,7 @@
   "name": "datalayer-jupyter-vscode",
   "publisher": "Datalayer",
   "displayName": "Datalayer",
-  "description": "✨ 🤖 Managed AI Agents for Data Analysis. LLM are bad at data — we fix that.",
+  "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
   "version": "0.1.7",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
