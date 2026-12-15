@@ -22,7 +22,9 @@ const host = vi.hoisted(() => ({
   trees: new Map<
     string,
     {
-      getChildren: () => Array<{ label: string }>;
+      getChildren: (
+        element?: unknown,
+      ) => Promise<Array<{ label: string }>> | Array<{ label: string }>;
       onDidChangeTreeData?: (listener: () => void) => unknown;
     }
   >(),
@@ -82,14 +84,18 @@ vi.mock("vscode", () => {
     },
     window: {
       activeColorTheme: { kind: 2 },
-      registerTreeDataProvider: (
+      createTreeView: (
         id: string,
-        provider: {
-          getChildren: () => Array<{ label: string }>;
-          onDidChangeTreeData?: (listener: () => void) => unknown;
+        options: {
+          treeDataProvider: {
+            getChildren: (
+              element?: unknown,
+            ) => Promise<Array<{ label: string }>>;
+            onDidChangeTreeData?: (listener: () => void) => unknown;
+          };
         },
       ) => {
-        host.trees.set(id, provider);
+        host.trees.set(id, options.treeDataProvider);
         return { dispose: () => undefined };
       },
       onDidChangeActiveColorTheme: () => ({ dispose: () => undefined }),
@@ -208,8 +214,12 @@ describe("the Home view's rows", () => {
 });
 
 describe("the Home view", () => {
-  it("shows Sign In, then Profile once signed in, read again on each sign-in and sign-out", () => {
+  it("shows Sign In, then Profile once signed in, read again on each sign-in and sign-out, with the spaces under them", async () => {
     const auth = makeAuth(null);
+    // The person's spaces: a group drawn by its own provider.
+    const spacesChanged = new EventEmitter<unknown>();
+    const group = { label: "Spaces" };
+    const space = { label: "Library" };
     registerHomeCommands({ subscriptions: [] } as never, {
       authProvider: auth as never,
       sections: [],
@@ -220,28 +230,41 @@ describe("the Home view", () => {
         signedIn: false,
         configured: false,
       }),
+      spaces: {
+        onDidChangeTreeData: spacesChanged.event,
+        getTreeItem: (element: unknown) => element,
+        getChildren: (element?: unknown) =>
+          element === group ? [space] : element ? [] : [group],
+      } as never,
     });
     const tree = host.trees.get(HOME_BUTTON_VIEW)!;
     let changes = 0;
     tree.onDidChangeTreeData!(() => {
       changes += 1;
     });
-    expect(tree.getChildren().map((item) => item.label)).toEqual([
+    const labels = async (element?: unknown): Promise<string[]> =>
+      (await tree.getChildren(element)).map((item) => item.label);
+    expect(await labels()).toEqual([
       "Open Datalayer",
       "Sign In with Datalayer",
+      "Spaces",
     ]);
+    // What a space holds is its provider's; a row of the view holds nothing.
+    expect(await labels(group)).toEqual(["Library"]);
+    expect(await labels((await tree.getChildren())[0])).toEqual([]);
     auth.sign(ada);
     expect(changes).toBe(1);
-    expect(tree.getChildren().map((item) => item.label)).toEqual([
-      "Open Datalayer",
-      "Profile",
-    ]);
+    expect(await labels()).toEqual(["Open Datalayer", "Profile", "Spaces"]);
     auth.sign(null);
     expect(changes).toBe(2);
-    expect(tree.getChildren().map((item) => item.label)).toEqual([
+    expect(await labels()).toEqual([
       "Open Datalayer",
       "Sign In with Datalayer",
+      "Spaces",
     ]);
+    // The spaces changed: the view is drawn again.
+    spacesChanged.fire(undefined);
+    expect(changes).toBe(3);
   });
 });
 
