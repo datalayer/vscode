@@ -5,7 +5,7 @@
  */
 
 /**
- * *Datalayer: Start a coding agent here* (VSCODE VS-06).
+ * *Datalayer: Start a coding agent here*.
  *
  * From the command palette, the Sessions view's title or a folder's context
  * menu: the person picks a harness of the catalogue (the machine checked
@@ -14,8 +14,8 @@
  * harness agent, extending the catalogue's `coding-agent-<harness>`, or one
  * of the folder's own `agent/v1` specs); the agent is configured on the
  * local runtime of the folder
- * (`LocalRuntimeService.ensureRunning`, VS-02) and a session opened on it,
- * then handed to the Datalayer Chat (`openSessionInChat`, VS-05). The
+ * (`LocalRuntimeService.ensureRunning`) and a session opened on it,
+ * then handed to the Datalayer Chat (`openSessionInChat`). The
  * folder's own `CLAUDE.md` or `AGENTS.md` is kept and said in the first
  * line; one that is the harness's own instructions file refuses the start
  * (the runtime would write over it). Every refusal is one sentence;
@@ -67,7 +67,7 @@ const SESSION_OPEN_TIMEOUT_MS = 30_000;
  * Registers the command.
  *
  * @param context - The extension context.
- * @param localRuntimes - The local runtimes, one per folder (VS-02).
+ * @param localRuntimes - The local runtimes, one per folder.
  */
 export function registerStartHereCommands(
   context: vscode.ExtensionContext,
@@ -238,7 +238,7 @@ async function startHere(
   }
 
   // The folder's own instructions files: kept, and said (the runtime keeps
-  // them: the application's instructions go beside, VS-23).
+  // them: the agent's instructions go beside).
   const own = ownInstructionsFiles(readdirSync(folder.uri.fsPath));
   const harness = {
     id: facts.id,
@@ -249,7 +249,7 @@ async function startHere(
   const appPick = await vscode.window.showQuickPick(
     appPicks(harness, folder.name, await workspaceAgentSpecs(folder)),
     {
-      placeHolder: "Which application does it run as?",
+      placeHolder: "Which agent does it run as?",
       matchOnDescription: true,
     },
   );
@@ -266,7 +266,7 @@ async function startHere(
   if (!configured.ok) {
     throw new Error(
       runtimeRefusal(
-        "Configuring the application",
+        "Configuring the agent",
         configured.status,
         await configured.text(),
       ),
@@ -336,7 +336,7 @@ async function agentUidOn(url: string, agentId: string): Promise<string> {
   );
   if (!agent) {
     throw new Error(
-      `The local runtime lists no agent ${agentId} that keeps sessions: the application was configured, but no session can be opened on it.`,
+      `The local runtime lists no agent ${agentId} that keeps sessions: the agent was configured, but no session can be opened on it.`,
     );
   }
   return agent.agentUid;

@@ -5,21 +5,21 @@
  */
 
 /**
- * Talking to a deployed application's agent from VS Code (STUDIO A-18).
+ * Talking to a deployed application's agent from VS Code.
  *
  * The person signed in to Datalayer picks one of their deployments in the
  * Agent Chat sidebar and talks to it as its hosted page does: over the
  * runtime's session API, an AG-UI run on
  * `<runtime>/api/v1/agents/agents/<agent>/ag-ui/` whose thread is the session,
  * one of the agent's sessions under its ULID
- * (LOOP R-04, STUDIO R-02), on the deployment's always-on runtime
- * (`always_on_record.url`, `always_on_record.agent_id`, R-33), with the person's own token. Its
- * approvals (R-05) are the Tool Approvals of ai-agents, answered in the
- * view; its tool calls are said as the transcript's lines (A-06); the
- * editor's open file is what VS Code passes as the host's `page` (D-10),
+ *, on the deployment's always-on runtime
+ * (`always_on_record.url`, `always_on_record.agent_id`), with the person's own token. Its
+ * approvals are the Tool Approvals of ai-agents, answered in the
+ * view; its tool calls are said as the transcript's lines; the
+ * editor's open file is what VS Code passes as the host's `page`,
  * and only when the agent's spec names it under
  * `deployment.embedded.host.context` and a rule lets `host_context` run.
- * An agent that takes only a user its host's server signed (D-21) is opened
+ * An agent that takes only a user its host's server signed is opened
  * with a user token ai-agents signs for the person signed in
  * (`fetchUserToken`), sent with each run. The spec read is the deployed
  * version's own `agent/v1` spec
@@ -94,7 +94,7 @@ export interface AppHost {
   name: string;
   /** The names its agent reads with `host_context`. */
   context: string[];
-  /** `signed` when it takes only a user its host's server signed (D-21). */
+  /** `signed` when it takes only a user its host's server signed. */
   user: "claimed" | "signed";
   /** The functions of the host it may call, by name. */
   functions: string[];
@@ -135,7 +135,7 @@ export const APP_CHAT_ENABLED_DEFAULT = true;
 /** The surface, as the sentences and the transcript's lines name it. */
 export const SURFACE = "VS Code";
 
-/** The tool an application's agent reads what its host passes with (D-10). */
+/** The tool an application's agent reads what its host passes with. */
 export const HOST_CONTEXT_TOOL = "host_context";
 
 /** How a value of the host is named (as agent-runtimes' `HOST_NAME`). */
@@ -146,11 +146,11 @@ const BEHAVIOURS = ["do_it", "if_asked", "ask_first", "leave_to_me"];
 
 /** The words the view says, in one place. */
 export const APP_CHAT_WORDS = {
-  pickerGroup: "Your applications",
+  pickerGroup: "Your agents",
   closedGroup: "Not available here",
-  listFailed: "Your applications could not be listed",
+  listFailed: "Your agents could not be listed",
   runtimesGroup: "Runtimes",
-  reading: "Reading the application...",
+  reading: "Reading the agent...",
   transcript: "What it did",
   noLines: "Nothing yet.",
   passesFile:
@@ -407,8 +407,8 @@ export function noneTalkableSentence(
     return "";
   }
   return choices.length === 0
-    ? "You have no deployed applications: ship one from the Studio's Ship tab to talk to it here."
-    : "None of your applications can be talked to here now: each one says why — paused, not always on, or its runtime not running.";
+    ? "You have no deployed agents: ship one from the Studio's Ship tab to talk to it here."
+    : "None of your agents can be talked to here now: each one says why — paused, not always-on, or its runtime not running.";
 }
 
 /**
@@ -484,8 +484,8 @@ export function appHostOf(body: unknown): AppHost {
 
 /**
  * What an agent spec says of its host, from the spec itself — the deployed
- * version's (`appHostOf`) or a file of the workspace (a local session,
- * VS-06): the same terms, read by agent-runtimes' `parseAgentspec`.
+ * version's (`appHostOf`) or a file of the workspace (a local
+ * session): the same terms, read by agent-runtimes' `parseAgentspec`.
  *
  * @param spec - The `agent/v1` spec.
  *
@@ -515,7 +515,7 @@ export function appHostOfSpec(spec: Record<string, unknown>): AppHost {
 }
 
 /**
- * Whether the deployed application takes only a signed user (D-21): then
+ * Whether the deployed application takes only a signed user: then
  * Datalayer signs the person signed in for it (`fetchUserToken`), and the
  * token goes with each run as `forwardedProps.loop.user_token`.
  *
@@ -542,7 +542,7 @@ export function userTokenRefusal(name: string, why: string): string {
 
 /**
  * Where ai-agents signs the person signed in for a deployment that takes
- * only a signed user (`POST …/deployments/{uid}/user-token`, D-21).
+ * only a signed user (`POST …/deployments/{uid}/user-token`).
  *
  * @param aiAgentsUrl - The ai-agents service's base URL.
  * @param deploymentUid - The uid of the deployment talked to.
@@ -595,7 +595,7 @@ export function signedUserFresh(
 }
 
 /**
- * Asks ai-agents to sign the person signed in for a deployment (D-21),
+ * Asks ai-agents to sign the person signed in for a deployment,
  * with their own token: the same in the VS Code extension, Jupyter AI
  * Agents and Datalayer Desktop (agent-runtimes' `fetchUserToken`).
  *
@@ -694,7 +694,7 @@ export function isRunOf(
 
 /**
  * A fetch that puts the user token in each run of the deployment's agent
- * (D-21) and leaves every other request as it was: the token asked for
+ * and leaves every other request as it was: the token asked for
  * when the run goes, so that a conversation begun after the last one ended
  * is sent a new one.
  *
@@ -731,7 +731,7 @@ export function signedRunFetch(
 }
 
 /**
- * Whether the editor's open file is passed, and why not (D-10): only when
+ * Whether the editor's open file is passed, and why not: only when
  * the deployed version's spec names `page` among what its host passes.
  *
  * @param handle - The deployment talked to.
@@ -813,7 +813,7 @@ export interface AppChatFrontendTool {
 }
 
 /**
- * The `host_context` tool VS Code answers (D-10): `page` the open file,
+ * The `host_context` tool VS Code answers: `page` the open file,
  * `user` the person signed in (a claim, as a page's is), any other name
  * unsaid. Refused, in a sentence, when no rule lets it run or one leaves it
  * to the person.
@@ -841,7 +841,7 @@ export function hostContextTool(
       const behaviour = behaviourOf(host, HOST_CONTEXT_TOOL);
       if (!behaviour || behaviour === "leave_to_me") {
         return {
-          error: `No rule of this application lets ${HOST_CONTEXT_TOOL} run: it is left to the person, and VS Code passed nothing.`,
+          error: `No rule of this agent lets ${HOST_CONTEXT_TOOL} run: it is left to the person, and VS Code passed nothing.`,
         };
       }
       const values: Record<string, unknown> = {};
@@ -866,7 +866,7 @@ export function hostContextTool(
 }
 
 /**
- * The transcript's line of a tool call (A-06): *Desk → Odoo: tool*, the
+ * The transcript's line of a tool call: *Desk → Odoo: tool*, the
  * server of the connection the tool is of, *its runtime* for a tool of
  * none, *VS Code* for `host_context` and the editor's tools — as
  * ai-agents' Slack thread says it.
@@ -954,7 +954,7 @@ export function signedPrefixesOf(
 }
 
 /**
- * A request of the view to a local runtime (VSCODE VS-02): plain `http:`
+ * A request of the view to a local runtime: plain `http:`
  * or `ws:` to the loopback address of a runtime running on this machine —
  * the one case the bridge lets through without TLS, since the runtime is
  * this extension's own process. Anything else over `http:`/`ws:` is not.

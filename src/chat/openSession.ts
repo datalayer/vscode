@@ -209,7 +209,7 @@ export function openSessionChoice(
 }
 
 /**
- * The chat's protocol on a session's runtime (VS-24): the AG-UI route of the
+ * The chat's protocol on a session's runtime: the AG-UI route of the
  * session's agent, each thread one of its sessions — as the Studio's chat
  * view speaks to a runtime — with its ui channel, its files and its sessions
  * under its ULID (`/api/v1/agents/<AGENT_ULID>/sessions`), so a session
@@ -278,7 +278,7 @@ export const OPEN_AGENT_WORDS = {
    * @returns The sentence.
    */
   notListed: (name: string): string =>
-    `${name || "This agent"} is not listed in the chat: it may still be starting (refresh), or it runs a deployed application, listed under its application.`,
+    `${name || "This agent"} is not listed in the chat: it may still be starting (refresh), or it is a deployed agent, listed under its own name.`,
 } as const;
 
 /**

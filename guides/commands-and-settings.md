@@ -1,18 +1,30 @@
 # Commands and settings
 
-All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) under **Datalayer**.
+All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each under its product: **Datalayer Agent Ready**, **Datalayer Agent Studio**, **Datalayer Agent Server**, and **Datalayer** for the account, the Home page, notebooks and documents. Type a product's name to list what it does.
 
 ## Commands
 
-| Area         | Commands                                                                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home         | Home                                                                                                                                                           |
-| Account      | Login to Datalayer, Logout, Show Authentication Status                                                                                                         |
-| Sessions     | Refresh and filter sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in the Studio |
-| Local agents | Start the Local Runtime, Stop the Local Runtime, Check a Coding Agent on This Machine, Set a Harness Credential, Start a coding agent here                     |
-| Applications | Try this application; open its Validate or Ship tab in the browser                                                                                             |
-| Documents    | New Jupyter Notebook, New Datalayer Document (local or in a space); on a space's file: Open, Rename, Delete                                                    |
-| Runtimes     | Select or switch runtime, Terminate runtimes, View runtime controllers status                                                                                  |
+| Category               | Commands                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
+| Datalayer Agent Studio | Refresh Agent Studio, Open the Datalayer Chat, Create an Agent, Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                    |
+|                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
+|                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |
+|                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Ship Tab                                                                                                 |
+|                        | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
+| Datalayer Agent Server | Check agent-server.yaml, Start the Agent Server, Refresh Agent Server, Open the Console, Grant a Waiting Call, Refuse a Waiting Call                                                        |
+| Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                               |
+|                        | New Notebook…, New Datalayer Document…, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                    |
+
+A command that acts on one row (a session, a runtime, a snapshot, a file of a space, an address of your site) is on that row, as an icon or in its right-click menu, and not in the palette.
+
+## The status bar
+
+Bottom right, beside your account:
+
+- the last **Agent Ready** score, once a website was audited; a click opens the Agent Ready view;
+- the number of calls waiting at the **Agent Server**, while one runs on this machine; it stands out when a call waits, and a click opens the Agent Server view;
+- the sessions waiting for you in **Agent Studio**.
 
 ## Signing in
 
@@ -28,7 +40,14 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 
 **Agents**
 
-- `datalayer.agentChat.enabled`: list your applications in the Datalayer Chat (default: on).
+- `datalayer.agentChat.enabled`: list your agents in the Datalayer Chat (default: on).
+
+**Agent Ready and Agent Server**
+
+- `datalayer.agentReady.url`: the website this workspace is the source of; offered when you audit, and the one whose failed checks are said on your files. Empty takes the only website audited in the workspace.
+- `datalayer.agentServer.port`: the port the Agent Server listens on when started from the editor (default: 8770).
+- `datalayer.agentServer.consolePort`: the port of its console on this machine, which the Agent Server view reads (default: 8771).
+- `datalayer.agentServer.notifyApprovals`: a notification, with Grant, Refuse and Open, when a call starts waiting at the Agent Server (default: on). Off, the view's badge and the status bar still count them.
 
 **Local runtime**
 

@@ -5,8 +5,8 @@
  */
 
 /**
- * *Start a coding agent here* (VSCODE VS-06) in the extension host, against
- * the stub `agent` (VS-14): the refusal when the folder's own instructions
+ * *Start a coding agent here* in the extension host, against
+ * the stub `agent`: the refusal when the folder's own instructions
  * file is the harness's, and a start on the fake harness — configured,
  * opened, listed, handed to the chat.
  */
@@ -69,7 +69,7 @@ function withWindow(
     });
 }
 
-suite("Start a coding agent here (VS-06)", function () {
+suite("Start a coding agent here", function () {
   this.timeout(90_000);
 
   suiteSetup(async () => {

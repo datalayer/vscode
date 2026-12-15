@@ -5,8 +5,8 @@
  */
 
 /**
- * *Try this application* (VSCODE VS-11) in the extension host, against the
- * stub `agent` (VS-14): the refusal of a file that is not an agent spec
+ * *Try this application* in the extension host, against the
+ * stub `agent`: the refusal of a file that is not an agent spec
  * (the retired `loop.app/v1` among them), the fixture `agent/v1` spec
  * served and its page answering, the preview reused.
  */
@@ -24,7 +24,7 @@ const STUB_AGENT = path.join(
   process.platform === "win32" ? "agent.cmd" : "agent",
 );
 
-suite("Try this application (VS-11)", function () {
+suite("Try this application", function () {
   this.timeout(120_000);
 
   suiteSetup(async () => {

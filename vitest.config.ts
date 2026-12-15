@@ -5,13 +5,13 @@
  */
 
 /**
- * Two vitest projects (VSCODE VS-14):
+ * Two vitest projects:
  *
  * - `webview`: `webview/test/**` under jsdom, `vscode` aliased to the stub —
  *   the webview's components and the pure modules it imports.
  * - `pure`: `src/test/vitest/**` under node — the extension's pure modules
- *   (`src/chat/*.ts`, `src/services/localRuntime/*.ts`: no `vscode`, no
- *   React), one file at a time on a shared machine
+ *   (`src/chat/*.ts`, `src/products/*.ts`, `src/services/localRuntime/*.ts`:
+ *   no `vscode`, no React), one file at a time on a shared machine
  *   (`npx vitest run src/test/vitest/<name>.test.ts`).
  *
  * The extension-host suite (`src/test/**` under mocha, `.vscode-test.mjs`)
@@ -48,6 +48,7 @@ export default defineConfig({
         "webview/**/*.ts",
         "webview/**/*.tsx",
         "src/chat/*.ts",
+        "src/products/*.ts",
         "src/services/localRuntime/*.ts",
       ],
       exclude: [

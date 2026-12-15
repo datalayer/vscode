@@ -9,13 +9,43 @@
 
 # Datalayer for Visual Studio Code
 
-**Your Datalayer agents and their sessions, in VS Code.** Talk to the applications you deployed, decide their approvals from the editor, pick any conversation back up, and run a coding agent in your own folder behind the Shield. Notebooks and documents run on cloud runtimes when you need the compute.
+**Your Datalayer agents and their sessions, in VS Code.** Talk to the agents you deployed, decide their approvals from the editor, pick any conversation back up, and run a coding agent in your own folder behind the Shield. Notebooks and documents run on cloud runtimes when you need the compute.
 
-<img src="https://images.datalayer.io/products/vscode/home.png" alt="The Datalayer page in VS Code: your sessions, agents, spaces, outline and settings under tabs, beside the Datalayer sidebar and the Datalayer Chat"/>
+<img src="https://images.datalayer.io/products/vscode/home.png" alt="The Datalayer page in VS Code: Agent Ready, Agent Studio and Agent Server at a glance, beside the Datalayer sidebar and the Datalayer Chat"/>
+
+## Three products, in the editor
+
+- **Agent Ready** scores how well an AI agent can find, read, use and pay your website, and says what to fix first. [Agent Ready →](guides/agent-ready.md)
+- **Agent Server** stands in front of your website and your API: agents find it, read it and call it, and every call is decided by your policy. [Agent Server →](guides/agent-server.md)
+- **Agent Studio** is where your agents are: talk to them, pick their sessions back up, run a coding agent in your folder. [Talk to your agents →](guides/agents.md)
+
+Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**:
+
+- **Agent Ready**: your websites, each with its score and the score it would have with an agent server, what to fix first, and the files agents look for.
+- **Agent Studio**: your **Sessions**, your **Agents** and your **Spaces**, as three groups of one tree.
+- **Agent Server**: the calls waiting for you (counted on the view's badge), the actions agents can call, the activity, and your site.
+
+Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
+
+**Datalayer: Home** opens the three products on one page: the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
+
+The status bar (bottom right) shows your last Agent Ready score and the number of calls waiting at the Agent Server; a click opens the view. When a call starts waiting, a notification offers **Grant**, **Refuse** and **Open**; `datalayer.agentServer.notifyApprovals` turns it off.
+
+## Agent Ready
+
+**Datalayer Agent Ready: Audit a Website** audits a website from your machine with the open-source engine. The **Agent Ready** view shows its score out of 100, the score it would have with an agent server, the fixes that count most, the files agents look for, and the checks of the four layers (Discovery, Accessibility, Usability, Payments). Failed checks are said on the files they are about (`robots.txt`, `llms.txt`, the `.well-known` files) when your folder holds them. From a website's row: audit again, get the prompt that tells a coding agent what to fix, draft the missing files.
+
+[More about Agent Ready →](guides/agent-ready.md)
+
+## Agent Server
+
+Check your `agent-server.yaml` as you write it (a refused configuration is underlined on its key), start the Agent Server in a terminal, and follow it in the **Agent Server** view: the calls waiting for a person, which you **grant** or **refuse** from the view, the notification or the command palette, the actions agents can call with the decision your policy gives each, the last decisions, and what your site serves.
+
+[More about Agent Server →](guides/agent-server.md)
 
 ## Talk to your agents
 
-Pick an application you deployed in the Datalayer Agent Studio in the **Datalayer Chat** sidebar and talk to it. The conversation is a session of the deployment, in your name.
+Pick an agent you deployed in the Datalayer Agent Studio in the **Datalayer Chat** sidebar and talk to it. The conversation is a session of the deployment, in your name.
 
 - **Approvals** when a rule says _ask me first_: in the chat, or from the editor's notification.
 - **Diffs** of what a coding agent changed, opened in the editor's diff view.
@@ -26,7 +56,7 @@ Pick an application you deployed in the Datalayer Agent Studio in the **Datalaye
 
 ## Pick up any session
 
-The **Sessions** view lists your conversations, on Datalayer and on this machine, with their state, agent and turns. Right-click one to **Resume**, **Switch Agent…**, **Fork…**, **Export…**, **Rename…** or **End**; import a conversation export as a new session.
+The **Sessions** group of the **Agent Studio** view lists your conversations, on Datalayer and on this machine, with their state, agent and turns. Right-click one to **Resume**, **Switch Agent…**, **Fork…**, **Export…**, **Rename…** or **End**; import a conversation export as a new session.
 
 [More about sessions →](guides/sessions.md)
 
@@ -38,13 +68,13 @@ Run Claude Code, Codex or another coding agent of the catalogue in a workspace f
 uv tool install 'agent-runtimes[shield]'
 ```
 
-Then **Datalayer: Check a Coding Agent on This Machine**, and **Datalayer: Start a coding agent here**.
+Then **Datalayer Agent Studio: Check a Coding Agent on This Machine**, and **Datalayer Agent Studio: Start a Coding Agent Here**.
 
 [More about local coding agents →](guides/sessions.md#a-coding-agent-in-your-folder)
 
 ## Notebooks and documents
 
-Jupyter notebooks and Datalayer documents, run on cloud CPUs or GPUs, local Python or your Jupyter servers, switched from the kernel picker. Your cloud spaces are in the sidebar.
+Jupyter notebooks and Datalayer documents, run on cloud CPUs or GPUs, local Python or your Jupyter servers, switched from the kernel picker. Your cloud spaces are the **Spaces** group of the **Agent Studio** view.
 
 [More about notebooks, documents and runtimes →](guides/notebooks-and-documents.md)
 

@@ -5,7 +5,7 @@
  */
 
 /**
- * *Start a coding agent here* (VSCODE VS-06), the pure part: what is kept
+ * *Start a coding agent here*, the pure part: what is kept
  * of the folder's own, what is refused, what is asked of the runtime, and
  * what the chat is handed.
  */
@@ -107,18 +107,18 @@ describe("the folder's own instructions files", () => {
   it("says what is kept in the session's first line, and where the application's go", () => {
     const codex = { name: "Codex", instructionsFile: "AGENTS.md" };
     expect(keptSaid(["CLAUDE.md"], codex)).toBe(
-      "Your CLAUDE.md is kept as it is. Codex is given the application's instructions as AGENTS.md, written by Datalayer, read-only.",
+      "Your CLAUDE.md is kept as it is. Codex is given the agent's instructions as AGENTS.md, written by Datalayer, read-only.",
     );
     expect(keptSaid(["CLAUDE.md", "GEMINI.md"], codex)).toContain(
       "Your CLAUDE.md, GEMINI.md are kept as they are.",
     );
     expect(keptSaid([], codex)).toBe(
-      "This folder has no instructions file of its own. Codex is given the application's instructions as AGENTS.md, written by Datalayer, read-only.",
+      "This folder has no instructions file of its own. Codex is given the agent's instructions as AGENTS.md, written by Datalayer, read-only.",
     );
-    // The folder's own file is the harness's: kept, the application's beside it (VS-23).
+    // The folder's own file is the harness's: kept, the application's beside it.
     const claude = { name: "Claude Code", instructionsFile: "CLAUDE.md" };
     expect(keptSaid(["CLAUDE.md"], claude)).toBe(
-      "Your CLAUDE.md is kept as it is. Claude Code reads your CLAUDE.md as its own; the application's instructions are written beside it, as .datalayer/CLAUDE.md (read-only), and go to Claude Code ahead of the session's first prompt.",
+      "Your CLAUDE.md is kept as it is. Claude Code reads your CLAUDE.md as its own; the agent's instructions are written beside it, as .datalayer/CLAUDE.md (read-only), and go to Claude Code ahead of the session's first prompt.",
     );
     expect(keptSaid(["CLAUDE.md"], { name: "X", instructionsFile: "" })).toBe(
       "Your CLAUDE.md is kept as it is.",
@@ -236,12 +236,12 @@ describe("the requests", () => {
   it("says the runtime's refusal in a sentence", () => {
     expect(
       runtimeRefusal(
-        "Configuring the application",
+        "Configuring the agent",
         422,
         '{"detail":{"problems":["No agent named x.","Its model is unknown."]}}',
       ),
     ).toBe(
-      "Configuring the application was refused by the local runtime (422): No agent named x. Its model is unknown.",
+      "Configuring the agent was refused by the local runtime (422): No agent named x. Its model is unknown.",
     );
     expect(
       runtimeRefusal(

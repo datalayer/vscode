@@ -311,11 +311,11 @@ export class AgentChatNetworkBridge {
    *
    * @param authorize - Answers the bearer token a fetch is signed with, or
    *   `undefined` to send it as the webview built it. The view of a deployed
-   *   application (STUDIO A-18) never holds the person's token: the host
+   *   application never holds the person's token: the host
    *   lends it to the requests the provider says it may sign.
    * @param rewriteBody - Answers the body a fetch leaves with, or `undefined`
    *   to send it as the webview built it: a run of a deployment that takes
-   *   only a signed user (D-21) gets its user token in its body here, so
+   *   only a signed user gets its user token in its body here, so
    *   that the webview never holds it either.
    */
   constructor(
@@ -328,7 +328,7 @@ export class AgentChatNetworkBridge {
     ) => Promise<string | undefined> = async () => undefined,
     /**
      * Answers whether a plain `http:`/`ws:` URL is let through: the loopback
-     * address of a local runtime running on this machine (VS-02), and
+     * address of a local runtime running on this machine, and
      * nothing else — the provider knows which run (`loopbackRuntimeUrl`).
      */
     private readonly allowsPlain: (url: string) => boolean = () => false,
@@ -465,7 +465,7 @@ export class AgentChatNetworkBridge {
       bodyBytes: body ? body.byteLength : 0,
     });
 
-    // The person's token, lent to the requests the provider signs (A-18):
+    // The person's token, lent to the requests the provider signs:
     // set only where the webview sent none, or an empty bearer.
     const token = this.authorize(validated.href);
     const sent = Object.keys(headers).find(

@@ -5,7 +5,7 @@
  */
 
 /**
- * The local runtime's commands (VS-02): *Datalayer: Start the local runtime*
+ * The local runtime's commands: *Datalayer: Start the local runtime*
  * for a workspace folder and *Datalayer: Stop the local runtime*; the
  * refusal shown in a sentence with *Copy the install line*.
  *
@@ -43,7 +43,7 @@ export async function showLocalRuntimeRefusal(error: unknown): Promise<void> {
 
 /**
  * The workspace folder a local runtime is for: the first, or the one asked
- * when the workspace has several (V-9: one runtime per folder).
+ * when the workspace has several (one runtime per folder).
  *
  * @param placeholder - What the pick asks.
  *

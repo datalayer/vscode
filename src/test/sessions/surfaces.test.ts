@@ -5,8 +5,8 @@
  */
 
 /**
- * A session's surfaces in the extension host (VSCODE VS-07, VS-08, VS-09),
- * against the stub `agent` (VS-14): one terminal written as a command
+ * A session's surfaces in the extension host,
+ * against the stub `agent`: one terminal written as a command
  * streams, one diff opened in the diff view with the after side from the
  * disk, one approval of a local session said as a notification and decided
  * over the runtime's websocket — allowed only once the chat has shown it.
@@ -129,7 +129,7 @@ function sessionUidOf(): string {
   return stamp + random;
 }
 
-suite("A session's surfaces in the editor (VS-07, VS-08, VS-09)", function () {
+suite("A session's surfaces in the editor", function () {
   this.timeout(90_000);
 
   let stub: { url: string; child: ChildProcess } | undefined;

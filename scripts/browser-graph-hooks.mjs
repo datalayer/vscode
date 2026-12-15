@@ -48,19 +48,20 @@ const ASSET_EXTENSIONS = [
 const emptyModule = new URL('./empty-module.mjs', import.meta.url).href;
 
 /**
- * `@rjsf/utils` ships `main` as a CJS bundle and `module` as ESM sources.
+ * `@rjsf/utils` and `@rjsf/core` ship `main` as a CJS bundle and `module` as
+ * ESM sources.
  *
  * Bundlers take `module`; Node takes `main`, and then cannot statically detect
  * that bundle's named exports — `@jupyterlab/ui-components` imports
- * `ADDITIONAL_PROPERTY_FLAG` from it and the import fails. Point at the ESM
- * build the bundlers use instead.
+ * `ADDITIONAL_PROPERTY_FLAG` from `@rjsf/utils`, `@jupyterlab/metadataform`
+ * (since JupyterLab 4.7) imports `getDefaultRegistry` from `@rjsf/core`, and
+ * the import fails. Point at the ESM build the bundlers use instead.
  *
  * The format has to be forced along with it: those files are ESM syntax, but
- * the package declares no `"type": "module"`, so Node would read them as CJS
+ * the packages declare no `"type": "module"`, so Node would read them as CJS
  * and fail on the `import` statements.
  */
-const RJSF_CJS = '/@rjsf/utils/dist/';
-const RJSF_ESM = '/@rjsf/utils/lib/';
+const RJSF_PACKAGES = ['/@rjsf/utils/', '/@rjsf/core/'];
 
 export async function resolve(specifier, context, nextResolve) {
   if (ASSET_EXTENSIONS.some(extension => specifier.endsWith(extension))) {
@@ -69,18 +70,22 @@ export async function resolve(specifier, context, nextResolve) {
 
   const resolved = await nextResolve(specifier, context);
 
-  if (resolved.url.includes(RJSF_CJS)) {
-    return {
-      ...resolved,
-      url: resolved.url.replace(RJSF_CJS, RJSF_ESM),
-      format: 'module',
-      shortCircuit: true,
-    };
-  }
-  if (resolved.url.includes(RJSF_ESM)) {
-    // Reached from inside that ESM build, whose relative imports resolve to
-    // `.js` files Node would otherwise treat as CommonJS.
-    return { ...resolved, format: 'module' };
+  for (const packagePath of RJSF_PACKAGES) {
+    const cjs = `${packagePath}dist/`;
+    const esm = `${packagePath}lib/`;
+    if (resolved.url.includes(cjs)) {
+      return {
+        ...resolved,
+        url: resolved.url.replace(cjs, esm),
+        format: 'module',
+        shortCircuit: true,
+      };
+    }
+    if (resolved.url.includes(esm)) {
+      // Reached from inside that ESM build, whose relative imports resolve to
+      // `.js` files Node would otherwise treat as CommonJS.
+      return { ...resolved, format: 'module' };
+    }
   }
 
   return resolved;

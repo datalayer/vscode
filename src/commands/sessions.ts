@@ -5,7 +5,7 @@
  */
 
 /**
- * The Sessions view's commands (VS-04, VS-05, VS-03): refresh, filter and
+ * The Sessions view's commands: refresh, filter and
  * open; the verbs — *Resume*, *Switch agent…*, *Fork…*, *Export…*,
  * *Import…*, *Rename…* and *End* — calling the session's agent's session
  * API (`agentSessionsClient`, under the agent's ULID) from the extension
@@ -469,7 +469,7 @@ export function registerSessionsCommands(
       }
       if (places.length === 0) {
         void vscode.window.showErrorMessage(
-          "No runtime to import into: start the local runtime (Datalayer: Start the local runtime), or sign in and start a runtime on Datalayer.",
+          "No runtime to import into: start the local runtime (Datalayer Agent Studio: Start the Local Runtime), or sign in and start a runtime on Datalayer.",
         );
         return;
       }

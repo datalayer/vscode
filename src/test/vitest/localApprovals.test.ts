@@ -5,7 +5,7 @@
  */
 
 /**
- * A local session's approvals over the runtime's websocket (VSCODE VS-07):
+ * A local session's approvals over the runtime's websocket:
  * where they are read, what a snapshot lists, what a decision is sent as,
  * and what it came to once the next snapshot no longer lists it.
  */

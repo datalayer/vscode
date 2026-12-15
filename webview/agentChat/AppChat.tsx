@@ -6,26 +6,26 @@
 
 /**
  * A deployed application's agent, talked to in the Agent Chat sidebar
- * (STUDIO A-18).
+ *.
  *
  * The conversation is `@datalayer/agent-runtimes`' `<Chat>` over the
  * runtime's session API — an AG-UI run on
  * `<always-on runtime>/api/v1/agents/agents/<agent>/ag-ui/`, each thread a session
- * (R-02), as the application's hosted page speaks to it. Every request goes
+ *, as the application's hosted page speaks to it. Every request goes
  * through the network bridge, which signs the ones the extension host lets
  * it with the person's token: the view never holds it.
  *
  * Before the chat opens, the spec of the version the deployment runs is
  * read from the Operator (`GET /api/runtimes/v1/agents/{uid}/versions/{n}`):
- * only that version decides. One that takes only a signed user (D-21) is opened
+ * only that version decides. One that takes only a signed user is opened
  * once the extension host has asked ai-agents to sign the person
  * (`signUser`): the host puts the user token in each run's body as
  * `forwardedProps.loop.user_token`, and the view never holds it either;
- * what its host may pass (D-10) decides whether its
+ * what its host may pass decides whether its
  * agent is given `host_context`, answered with the editor's open file as
- * `page`. Its approvals (R-05) are ai-agents' Tool Approvals, polled while
+ * `page`. Its approvals are ai-agents' Tool Approvals, polled while
  * the chat is open and answered by `<Chat>`'s approval banner; its tool
- * calls are listed as the transcript's lines (A-06) under the chat. The
+ * calls are listed as the transcript's lines under the chat. The
  * active Datalayer notebook's or document's tools are its agent's too
  * (`./documentTools`), decided by its rules: a call asked of the person is
  * shown in the same banner and answered here.
@@ -107,12 +107,12 @@ export interface AppChatProps {
   /** Runs one on the active Datalayer editor, through the extension host. */
   callDocumentTool: CallDocumentTool;
   /**
-   * A session of the application opened from the Sessions view (VS-24):
+   * A session of the application opened from the Sessions view:
    * its conversation is read by uid from the always-on runtime.
    */
   openUid?: string;
   /**
-   * Asks the extension host to sign the person for the deployment (D-21):
+   * Asks the extension host to sign the person for the deployment:
    * resolves when the host holds a user token for its runs, rejects with
    * ai-agents' sentence.
    */
@@ -235,7 +235,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
   const [signedRefused, setSignedRefused] = useState("");
   const [signedReady, setSignedReady] = useState(false);
 
-  // A signed application (D-21): the extension host asks ai-agents to sign
+  // A signed application: the extension host asks ai-agents to sign
   // the person, and sends the user token with each run.
   useEffect(() => {
     setSignedRefused("");
@@ -446,7 +446,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
     });
   }, [chatOpen, pending.length, running, lastAnswer]);
 
-  // What VS Code passes as the host (D-10): the version deployed's terms.
+  // What VS Code passes as the host: the version deployed's terms.
   const editorLine = host ? editorContextRefusal(handle, host) : "";
   const frontendTools = useMemo(() => {
     if (!host) {
@@ -491,7 +491,7 @@ export default function AppChat(props: AppChatProps): React.JSX.Element {
       <div style={{ flex: 1, overflow: "hidden" }}>
         <Chat
           protocol={protocol}
-          // The session opened from the Sessions view (VS-24), read from
+          // The session opened from the Sessions view, read from
           // the always-on runtime by uid; the thread's menu beside the header.
           thread={
             openUid

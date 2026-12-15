@@ -5,7 +5,7 @@
  */
 
 /**
- * *Try it here* (VSCODE VS-11), the pure part: what a file is, the command
+ * *Try it here*, the pure part: what a file is, the command
  * built for it, what `loop` says, the Studio's tabs, the panel's page.
  */
 

@@ -7,7 +7,7 @@
  */
 
 /**
- * The local runtime (VS-02): where `agent` is looked for, the version read,
+ * The local runtime: where `agent` is looked for, the version read,
  * the refusals (absent, too old, unanswered) each naming the install line,
  * the port parsed from `agent serve local:`'s lines, the environment handed (the
  * trimmed set, the declared credentials by name and nothing undeclared, the

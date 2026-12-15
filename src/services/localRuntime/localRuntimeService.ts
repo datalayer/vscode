@@ -5,7 +5,7 @@
  */
 
 /**
- * The local runtime (VS-02) and the harness on this machine (VS-03): one
+ * The local runtime and the harness on this machine: one
  * `agent serve local:` per workspace folder, started by the extension when a
  * session or a Try asks for it (never at activation), its port read from its
  * first line that names one, its output in the *Datalayer: Local runtime*

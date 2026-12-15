@@ -5,7 +5,7 @@
  */
 
 /**
- * The verbs of a session from the Sessions view (VS-05), their pure parts:
+ * The verbs of a session from the Sessions view, their pure parts:
  * which runtime answers for a session on Datalayer, the quick pick's
  * choices for a swap, the export's file name, the refusal shown as the
  * runtime said it, what a fork and an import answered, and where the

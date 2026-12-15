@@ -5,13 +5,13 @@
  */
 
 /**
- * *Datalayer: Try this application* (VSCODE VS-11): an agent spec
+ * *Datalayer: Try this application*: an agent spec
  * (`agent/v1`) or an `app.py` open in the editor is run on this machine with
  * hot reload — `agent specs run <file> --web --watch` — and its Preview (the
  * page the embed draws, the Studio's Try tab's) opens in a panel beside the
  * editor; saved, it reloads. *Validate* and *Ship* open the agent's tabs in
  * the Studio in the browser once the file is pushed
- * (`agent specs push <file> --agent <uid>`; decision O-5: the browser does
+ * (`agent specs push <file> --agent <uid>`: the browser does
  * both). A file that is neither is refused in a sentence: a YAML declaring
  * another schema (the retired `loop.app/v1` among them) is not an agent
  * spec.

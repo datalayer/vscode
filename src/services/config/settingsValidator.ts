@@ -167,12 +167,28 @@ export const agentChatSettingsSchema = z.object({
   enabled: z.boolean().default(APP_CHAT_ENABLED_DEFAULT),
 });
 
-/** Schema for the `datalayer.local` settings group (the local runtime, VS-02). */
+/** Schema for the `datalayer.local` settings group (the local runtime). */
 export const localSettingsSchema = z.object({
   /** Whether a local runtime is started when a session or a Try asks for it. */
   enabled: z.boolean().default(true),
   /** Where `agent` is (agent-runtimes 1.10.11 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
   agentPath: z.string().default(""),
+});
+
+/** Schema for the `datalayer.agentReady` settings group. */
+export const agentReadySettingsSchema = z.object({
+  /** The website the workspace is the source of; empty when it is none's. */
+  url: z.string().default(""),
+});
+
+/** Schema for the `datalayer.agentServer` settings group. */
+export const agentServerSettingsSchema = z.object({
+  /** The port the Agent Server's proxy listens on. */
+  port: z.number().int().min(1).max(65535).default(8770),
+  /** The port its console listens on, on 127.0.0.1. */
+  consolePort: z.number().int().min(1).max(65535).default(8771),
+  /** Whether a call that starts to wait is said in a notification. */
+  notifyApprovals: z.boolean().default(true),
 });
 
 /** Schema for the `datalayer.completion.inlinellm` settings group. */
@@ -242,6 +258,12 @@ export type AgentChatSettings = z.infer<typeof agentChatSettingsSchema>;
 /** Validated local runtime settings (`datalayer.local`). */
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 
+/** Validated settings for the `datalayer.agentReady` group. */
+export type AgentReadySettings = z.infer<typeof agentReadySettingsSchema>;
+
+/** Validated settings for the `datalayer.agentServer` group. */
+export type AgentServerSettings = z.infer<typeof agentServerSettingsSchema>;
+
 /** All validated Datalayer extension settings. */
 export interface DatalayerSettings {
   /** Service endpoint URLs. */
@@ -265,6 +287,10 @@ export interface DatalayerSettings {
   /** Agent chat sidebar configuration. */
   agentChat: AgentChatSettings;
   local: LocalSettings;
+  /** Agent Ready: the website the workspace is the source of. */
+  agentReady: AgentReadySettings;
+  /** Agent Server: the ports of its proxy and of its console. */
+  agentServer: AgentServerSettings;
 }
 
 // ---------------------------------------------------------------------------
@@ -408,6 +434,16 @@ export function getValidatedSettings(): DatalayerSettings {
       "agentChat",
     ),
     local: validateSection("datalayer.local", localSettingsSchema, "local"),
+    agentReady: validateSection(
+      "datalayer.agentReady",
+      agentReadySettingsSchema,
+      "agentReady",
+    ),
+    agentServer: validateSection(
+      "datalayer.agentServer",
+      agentServerSettingsSchema,
+      "agentServer",
+    ),
   };
 }
 
@@ -468,6 +504,18 @@ export function getValidatedSettingsGroup<K extends keyof DatalayerSettings>(
       ),
     local: () =>
       validateSection("datalayer.local", localSettingsSchema, "local"),
+    agentReady: () =>
+      validateSection(
+        "datalayer.agentReady",
+        agentReadySettingsSchema,
+        "agentReady",
+      ),
+    agentServer: () =>
+      validateSection(
+        "datalayer.agentServer",
+        agentServerSettingsSchema,
+        "agentServer",
+      ),
   };
 
   return mapping[group]() as DatalayerSettings[K];

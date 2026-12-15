@@ -200,7 +200,7 @@ describe("a session opened from the Sessions view", () => {
   });
 });
 
-describe("the chat's protocol on a local session (VS-24)", () => {
+describe("the chat's protocol on a local session", () => {
   it("speaks to the agent's AG-UI route, with the ui channel and its sessions under its ULID", () => {
     expect(
       sessionProtocol("http://127.0.0.1:41231/", "default", AGENT),

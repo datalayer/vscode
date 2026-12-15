@@ -7,7 +7,7 @@
  */
 
 /**
- * The verbs' pure parts (VS-05): which runtime answers for a session, the
+ * The verbs' pure parts: which runtime answers for a session, the
  * swap's choices and what is said before and after, the export's file name,
  * the refusal shown as the runtime said it, what a fork and an import
  * answered, the extension's own two entries.

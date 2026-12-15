@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Managed AI Agents for Data Analysis. LLM are bad at data — we fix that.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -87,8 +87,11 @@
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
+    "@datalayer/agent-ready": "^0.0.8",
     "@datalayer/agent-runtimes": "^1.13.31",
+    "@datalayer/agent-server": "^0.0.4",
     "@datalayer/core": "^1.3.0",
+    "@datalayer/design": "^1.0.18",
     "@datalayer/docs": "^1.0.0",
     "@datalayer/jupyter-react": "^2.0.21",
     "@datalayer/lexical-loro": "^1.0.6",
@@ -199,7 +202,7 @@
     "typedoc-plugin-markdown": "^4.11.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.2",
-    "webpack": "^5.105.4",
+    "webpack": "^5.113.0",
     "webpack-bundle-analyzer": "^5.3.0",
     "webpack-cli": "^6.0.1"
   },
@@ -294,7 +297,7 @@
       },
       {
         "command": "datalayer.selectRuntime",
-        "title": "Select/Switch Runtime",
+        "title": "Select or Switch Runtime",
         "category": "Datalayer"
       },
       {
@@ -304,26 +307,26 @@
       },
       {
         "command": "datalayer.newLocalDatalayerNotebook",
-        "title": "New Notebook...",
+        "title": "New Notebook…",
         "category": "Datalayer",
         "icon": "$(notebook)"
       },
       {
         "command": "datalayer.newLocalLexicalDocument",
-        "title": "New Datalayer Document...",
+        "title": "New Datalayer Document…",
         "category": "Datalayer",
         "icon": "$(file-text)"
       },
       {
         "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-        "title": "New Notebook in Space...",
-        "category": "Datalayer",
+        "title": "New Notebook in a Space…",
+        "category": "Datalayer Agent Studio",
         "icon": "$(notebook)"
       },
       {
         "command": "datalayer.newRemoteLexicalDocumentPrompt",
-        "title": "New Datalayer Document in Space...",
-        "category": "Datalayer",
+        "title": "New Datalayer Document in a Space…",
+        "category": "Datalayer Agent Studio",
         "icon": "$(file-text)"
       },
       {
@@ -396,92 +399,110 @@
       {
         "command": "datalayer.refreshSpaces",
         "title": "Refresh Spaces",
+        "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.openDocument",
-        "title": "Open"
+        "title": "Open",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.renameItem",
-        "title": "Rename..."
+        "title": "Rename…",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.deleteItem",
-        "title": "Delete"
+        "title": "Delete",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.downloadDocument",
         "title": "Download",
+        "category": "Datalayer Agent Studio",
         "icon": "$(cloud-download)"
       },
       {
         "command": "datalayer.copyLocalFileToSpace",
-        "title": "Copy to Datalayer Space",
-        "category": "Datalayer",
+        "title": "Copy to a Datalayer Space",
+        "category": "Datalayer Agent Studio",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "datalayer.runtimes.refresh",
         "title": "Refresh Agents",
+        "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.runtimes.create",
-        "title": "Create Agent Runtime",
+        "title": "Create an Agent Runtime",
+        "category": "Datalayer Agent Studio",
         "icon": "$(add)"
       },
       {
         "command": "datalayer.runtimes.terminate",
-        "title": "Terminate Agent Runtime",
+        "title": "Terminate the Agent Runtime",
+        "category": "Datalayer Agent Studio",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.runtimes.terminateAll",
         "title": "Terminate All Agent Runtimes",
+        "category": "Datalayer Agent Studio",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.runtimes.createSnapshot",
-        "title": "Create Snapshot"
+        "title": "Create a Snapshot",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.runtimes.delete",
-        "title": "Delete"
+        "title": "Delete",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.snapshots.refresh",
         "title": "Refresh Snapshots",
+        "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.snapshots.restore",
-        "title": "Restore from Snapshot",
+        "title": "Restore from the Snapshot",
+        "category": "Datalayer Agent Studio",
         "icon": "$(debug-restart)"
       },
       {
         "command": "datalayer.snapshots.delete",
-        "title": "Delete Snapshot",
+        "title": "Delete the Snapshot",
+        "category": "Datalayer Agent Studio",
         "icon": "$(trash)"
       },
       {
         "command": "datalayer.snapshots.viewDetails",
-        "title": "View Snapshot Details",
+        "title": "View the Snapshot's Details",
+        "category": "Datalayer Agent Studio",
         "icon": "$(info)"
       },
       {
         "command": "datalayer.outline.navigate",
         "title": "Navigate to Outline Item",
+        "category": "Datalayer",
         "icon": "$(go-to-file)"
       },
       {
         "command": "datalayer.outline.refresh",
         "title": "Refresh Outline",
+        "category": "Datalayer",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.outline.collapseAll",
         "title": "Collapse All",
+        "category": "Datalayer",
         "icon": "$(collapse-all)"
       },
       {
@@ -498,43 +519,45 @@
       {
         "command": "datalayer.projects.refresh",
         "title": "Refresh Projects",
+        "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.spaces.create",
-        "title": "Create a space",
-        "category": "Datalayer",
+        "title": "Create a Space",
+        "category": "Datalayer Agent Studio",
         "icon": "$(add)"
       },
       {
         "command": "datalayer.projects.rename",
-        "title": "Rename Project",
-        "category": "Datalayer"
+        "title": "Rename the Project…",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.projects.assignAgent",
-        "title": "Assign Agent",
-        "category": "Datalayer"
+        "title": "Assign an Agent",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.createAgent",
-        "title": "Create Agent",
-        "category": "Datalayer"
+        "title": "Create an Agent",
+        "category": "Datalayer Agent Studio",
+        "icon": "$(add)"
       },
       {
         "command": "datalayer.projects.unassignAgent",
-        "title": "Unassign Agent",
-        "category": "Datalayer"
+        "title": "Unassign the Agent",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.projects.viewDetails",
-        "title": "View Project Details",
-        "category": "Datalayer"
+        "title": "View the Project's Details",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.agentChat.focus",
-        "title": "Open Datalayer Chat Sidebar",
-        "category": "Datalayer",
+        "title": "Open the Datalayer Chat",
+        "category": "Datalayer Agent Studio",
         "icon": {
           "light": "resources/datalayer-chat-color.svg",
           "dark": "resources/datalayer-chat-color.svg"
@@ -542,114 +565,204 @@
       },
       {
         "command": "datalayer.openHomeFolder",
-        "title": "Datalayer: Open Home Folder",
+        "title": "Open Home Folder",
         "category": "Datalayer"
+      },
+      {
+        "command": "datalayer.agentStudio.refresh",
+        "title": "Refresh Agent Studio",
+        "category": "Datalayer Agent Studio",
+        "icon": "$(refresh)"
       },
       {
         "command": "datalayer.sessions.refresh",
         "title": "Refresh Sessions",
-        "category": "Datalayer",
+        "category": "Datalayer Agent Studio",
         "icon": "$(refresh)"
       },
       {
         "command": "datalayer.sessions.filter",
         "title": "Filter Sessions",
-        "category": "Datalayer",
+        "category": "Datalayer Agent Studio",
         "icon": "$(filter)"
       },
       {
         "command": "datalayer.sessions.import",
         "title": "Import a Conversation…",
-        "category": "Datalayer",
+        "category": "Datalayer Agent Studio",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "datalayer.sessions.open",
         "title": "Open the Session",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.resume",
         "title": "Resume",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.swap",
         "title": "Switch Agent…",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.fork",
         "title": "Fork…",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.export",
         "title": "Export…",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.rename",
         "title": "Rename…",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.end",
         "title": "End",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.revealFolder",
         "title": "Reveal in Explorer",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.openInStudio",
-        "title": "Open in the Studio",
-        "category": "Datalayer"
+        "title": "Open in Agent Studio on the Web",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.checkHarness",
         "title": "Check a Coding Agent on This Machine",
-        "category": "Datalayer",
+        "category": "Datalayer Agent Studio",
         "icon": "$(checklist)"
       },
       {
         "command": "datalayer.sessions.setCredential",
         "title": "Set a Harness Credential",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.local.start",
         "title": "Start the Local Runtime",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.local.stop",
         "title": "Stop the Local Runtime",
-        "category": "Datalayer"
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.sessions.startHere",
-        "title": "Start a coding agent here",
-        "category": "Datalayer",
+        "title": "Start a Coding Agent Here",
+        "category": "Datalayer Agent Studio",
         "icon": "$(terminal)"
       },
       {
         "command": "datalayer.apps.tryHere",
-        "title": "Try this application",
-        "category": "Datalayer",
+        "title": "Try This Agent",
+        "category": "Datalayer Agent Studio",
         "icon": "$(play)"
       },
       {
         "command": "datalayer.apps.openValidate",
-        "title": "Open this application's Validate tab",
-        "category": "Datalayer"
+        "title": "Open This Agent's Validate Tab",
+        "category": "Datalayer Agent Studio"
       },
       {
         "command": "datalayer.apps.openShip",
-        "title": "Open this application's Ship tab",
-        "category": "Datalayer"
+        "title": "Open This Agent's Ship Tab",
+        "category": "Datalayer Agent Studio"
+      },
+      {
+        "command": "datalayer.agentReady.audit",
+        "title": "Audit a Website",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "datalayer.agentReady.auditOnDatalayer",
+        "title": "Audit a Website on Datalayer",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "datalayer.agentReady.refresh",
+        "title": "Refresh Agent Ready",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datalayer.agentReady.openReport",
+        "title": "Open the Report",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "datalayer.agentReady.fix",
+        "title": "Write the Fix Prompt",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "datalayer.agentReady.generateFiles",
+        "title": "Draft the Files Agents Look For",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "datalayer.agentReady.openSpec",
+        "title": "Open the Specification",
+        "category": "Datalayer Agent Ready",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "datalayer.agentServer.check",
+        "title": "Check agent-server.yaml",
+        "category": "Datalayer Agent Server",
+        "icon": "$(check)"
+      },
+      {
+        "command": "datalayer.agentServer.start",
+        "title": "Start the Agent Server",
+        "category": "Datalayer Agent Server",
+        "icon": "$(play)"
+      },
+      {
+        "command": "datalayer.agentServer.refresh",
+        "title": "Refresh Agent Server",
+        "category": "Datalayer Agent Server",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "datalayer.agentServer.openConsole",
+        "title": "Open the Console",
+        "category": "Datalayer Agent Server",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "datalayer.agentServer.approvals.grant",
+        "title": "Grant a Waiting Call",
+        "category": "Datalayer Agent Server",
+        "icon": "$(check)"
+      },
+      {
+        "command": "datalayer.agentServer.approvals.refuse",
+        "title": "Refuse a Waiting Call",
+        "category": "Datalayer Agent Server",
+        "icon": "$(close)"
+      },
+      {
+        "command": "datalayer.agentServer.copyAddress",
+        "title": "Copy the Address",
+        "category": "Datalayer Agent Server",
+        "icon": "$(copy)"
       }
     ],
     "authentication": [
@@ -682,34 +795,40 @@
           "initialSize": 1
         },
         {
-          "id": "datalayerSessions",
-          "name": "Sessions",
-          "icon": "$(comment-discussion)",
-          "contextualTitle": "Datalayer Sessions"
+          "id": "datalayerAgentReady",
+          "name": "Agent Ready",
+          "icon": "$(dashboard)",
+          "contextualTitle": "Datalayer Agent Ready",
+          "initialSize": 3
         },
         {
-          "id": "datalayerRuntimes",
-          "name": "Agents",
-          "icon": "$(vm)",
-          "contextualTitle": "Datalayer Agents"
+          "id": "datalayerAgentStudio",
+          "name": "Agent Studio",
+          "icon": "$(hubot)",
+          "contextualTitle": "Datalayer Agent Studio",
+          "initialSize": 5
         },
         {
-          "id": "datalayerSpaces",
-          "name": "Spaces",
-          "icon": "$(cloud)",
-          "contextualTitle": "Datalayer Spaces"
+          "id": "datalayerAgentServer",
+          "name": "Agent Server",
+          "icon": "$(server)",
+          "contextualTitle": "Datalayer Agent Server",
+          "initialSize": 3
         },
         {
           "id": "datalayerOutline",
           "name": "Outline",
           "icon": "$(list-tree)",
-          "contextualTitle": "Document Outline"
+          "contextualTitle": "Document Outline",
+          "when": "datalayer.outline.available",
+          "visibility": "collapsed"
         },
         {
           "id": "datalayerSettings",
           "name": "Settings",
           "icon": "$(settings-gear)",
-          "contextualTitle": "Datalayer Settings"
+          "contextualTitle": "Datalayer Settings",
+          "visibility": "collapsed"
         }
       ],
       "datalayerChat": [
@@ -723,9 +842,28 @@
     },
     "viewsWelcome": [
       {
-        "view": "datalayerSpaces",
-        "contents": "Welcome to Datalayer Spaces.\n[Login to Datalayer](command:datalayer.login) to view your spaces and documents.",
-        "when": "!datalayer.authenticated"
+        "view": "datalayerAgentReady",
+        "contents": "Agent Ready scores how well an AI agent can find, read, use and pay a website, out of 100, and says what to fix first. The audit runs on this machine.\n[Audit a Website](command:datalayer.agentReady.audit)\nThe report is written in this workspace, under agent-ready-reports. [Read the guide](https://github.com/datalayer/vscode/blob/main/guides/agent-ready.md)."
+      },
+      {
+        "view": "datalayerAgentServer",
+        "when": "datalayer.agentServer.configured",
+        "contents": "This workspace holds an agent-server.yaml. Start the Agent Server in front of your website: agents get your files, your pages as Markdown and your actions, and every call is decided by your policy.\n[Start the Agent Server](command:datalayer.agentServer.start)\n[Check agent-server.yaml](command:datalayer.agentServer.check)\nThe calls waiting for you, the actions and the activity show here once it runs."
+      },
+      {
+        "view": "datalayerAgentServer",
+        "when": "!datalayer.agentServer.configured",
+        "contents": "Agent Server sits in front of your website and your API: agents find it, read it and call it, and every call is decided by your policy. It runs on this machine from an agent-server.yaml.\n[Start the Agent Server](command:datalayer.agentServer.start)\nNo agent-server.yaml in this workspace yet. [Read the guide](https://github.com/datalayer/vscode/blob/main/guides/agent-server.md) to write one."
+      },
+      {
+        "view": "datalayerAgentReady",
+        "when": "!datalayer.authenticated",
+        "contents": "[Sign in](command:datalayer.login) to see the websites you follow on Datalayer, with their past audits, beside those audited here."
+      },
+      {
+        "view": "datalayerAgentServer",
+        "when": "!datalayer.authenticated",
+        "contents": "[Sign in](command:datalayer.login) to see your websites, traffic, actions and approvals on Datalayer beside the Agent Server of this machine."
       }
     ],
     "keybindings": [
@@ -757,10 +895,6 @@
     "menus": {
       "commandPalette": [
         {
-          "command": "datalayer.refreshSpaces",
-          "when": "false"
-        },
-        {
           "command": "datalayer.openDocument",
           "when": "false"
         },
@@ -781,19 +915,7 @@
           "when": "false"
         },
         {
-          "command": "datalayer.runtimes.refresh",
-          "when": "false"
-        },
-        {
-          "command": "datalayer.runtimes.create",
-          "when": "false"
-        },
-        {
           "command": "datalayer.runtimes.terminate",
-          "when": "false"
-        },
-        {
-          "command": "datalayer.runtimes.terminateAll",
           "when": "false"
         },
         {
@@ -802,10 +924,6 @@
         },
         {
           "command": "datalayer.runtimes.delete",
-          "when": "false"
-        },
-        {
-          "command": "datalayer.snapshots.refresh",
           "when": "false"
         },
         {
@@ -826,15 +944,11 @@
         },
         {
           "command": "datalayer.outline.refresh",
-          "when": "false"
+          "when": "datalayer.outline.available"
         },
         {
           "command": "datalayer.outline.collapseAll",
-          "when": "false"
-        },
-        {
-          "command": "datalayer.projects.refresh",
-          "when": "false"
+          "when": "datalayer.outline.available"
         },
         {
           "command": "datalayer.projects.rename",
@@ -899,43 +1013,122 @@
         {
           "command": "datalayer.apps.openShip",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
+        },
+        {
+          "command": "datalayer.agentReady.openSpec",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentServer.copyAddress",
+          "when": "false"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.grant",
+          "when": "datalayer.agentServer.running || datalayer.authenticated"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.refuse",
+          "when": "datalayer.agentServer.running || datalayer.authenticated"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "datalayer.agentServer.running"
+        },
+        {
+          "command": "datalayer.agentReady.auditOnDatalayer",
+          "when": "datalayer.authenticated"
         }
       ],
       "view/title": [
         {
-          "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerSpaces",
+          "command": "datalayer.sessions.startHere",
+          "when": "view == datalayerAgentStudio",
           "group": "navigation@0"
         },
         {
-          "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerSpaces",
-          "group": "navigation@0.5"
-        },
-        {
-          "command": "datalayer.refreshSpaces",
-          "when": "view == datalayerSpaces",
+          "command": "datalayer.createAgent",
+          "when": "view == datalayerAgentStudio && datalayer.authenticated",
           "group": "navigation@1"
         },
         {
-          "command": "datalayer.runtimes.refresh",
-          "when": "view == datalayerRuntimes",
-          "group": "navigation@1"
+          "command": "datalayer.agentStudio.refresh",
+          "when": "view == datalayerAgentStudio",
+          "group": "navigation@9"
         },
         {
-          "command": "datalayer.runtimes.create",
-          "when": "view == datalayerRuntimes",
-          "group": "navigation@2"
+          "command": "datalayer.sessions.filter",
+          "when": "view == datalayerAgentStudio",
+          "group": "1_sessions@1"
         },
         {
-          "command": "datalayer.runtimes.terminateAll",
-          "when": "view == datalayerRuntimes",
-          "group": "navigation@3"
+          "command": "datalayer.sessions.import",
+          "when": "view == datalayerAgentStudio",
+          "group": "1_sessions@2"
         },
         {
-          "command": "datalayer.snapshots.refresh",
-          "when": "view == datalayerRuntimes",
-          "group": "navigation@2"
+          "command": "datalayer.sessions.checkHarness",
+          "when": "view == datalayerAgentStudio",
+          "group": "2_harness@1"
+        },
+        {
+          "command": "datalayer.sessions.setCredential",
+          "when": "view == datalayerAgentStudio",
+          "group": "2_harness@2"
+        },
+        {
+          "command": "datalayer.local.start",
+          "when": "view == datalayerAgentStudio",
+          "group": "3_local@1"
+        },
+        {
+          "command": "datalayer.local.stop",
+          "when": "view == datalayerAgentStudio",
+          "group": "3_local@2"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady",
+          "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentReady.refresh",
+          "when": "view == datalayerAgentReady",
+          "group": "navigation@9"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady",
+          "group": "1_fix@1"
+        },
+        {
+          "command": "datalayer.agentReady.generateFiles",
+          "when": "view == datalayerAgentReady",
+          "group": "1_fix@2"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "view == datalayerAgentServer && !datalayer.agentServer.running",
+          "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "view == datalayerAgentServer && datalayer.agentServer.running",
+          "group": "navigation@0"
+        },
+        {
+          "command": "datalayer.agentServer.refresh",
+          "when": "view == datalayerAgentServer",
+          "group": "navigation@9"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "view == datalayerAgentServer",
+          "group": "1_config@1"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "view == datalayerAgentServer && datalayer.agentServer.running",
+          "group": "1_config@2"
         },
         {
           "command": "datalayer.outline.refresh",
@@ -946,137 +1139,82 @@
           "command": "datalayer.outline.collapseAll",
           "when": "view == datalayerOutline",
           "group": "navigation@2"
-        },
-        {
-          "command": "datalayer.spaces.create",
-          "when": "view == datalayerSpaces",
-          "group": "navigation@2"
-        },
-        {
-          "command": "datalayer.sessions.refresh",
-          "when": "view == datalayerSessions",
-          "group": "navigation@1"
-        },
-        {
-          "command": "datalayer.sessions.filter",
-          "when": "view == datalayerSessions",
-          "group": "navigation@2"
-        },
-        {
-          "command": "datalayer.sessions.import",
-          "when": "view == datalayerSessions",
-          "group": "navigation@3"
-        },
-        {
-          "command": "datalayer.sessions.checkHarness",
-          "when": "view == datalayerSessions",
-          "group": "2_harness@1"
-        },
-        {
-          "command": "datalayer.sessions.setCredential",
-          "when": "view == datalayerSessions",
-          "group": "2_harness@2"
-        },
-        {
-          "command": "datalayer.local.start",
-          "when": "view == datalayerSessions",
-          "group": "3_local@1"
-        },
-        {
-          "command": "datalayer.local.stop",
-          "when": "view == datalayerSessions",
-          "group": "3_local@2"
-        },
-        {
-          "command": "datalayer.sessions.startHere",
-          "when": "view == datalayerSessions",
-          "group": "navigation@0"
         }
       ],
       "view/item/context": [
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "1_create@2"
         },
         {
           "command": "datalayer.openDocument",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "2_open@1"
         },
         {
           "command": "datalayer.downloadDocument",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "2_open@2"
         },
         {
           "command": "datalayer.renameItem",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "3_edit@1"
         },
         {
           "command": "datalayer.deleteItem",
-          "when": "view == datalayerSpaces && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerAgentStudio && (viewItem == notebook || viewItem == document)",
           "group": "3_edit@2"
         },
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerSpaces && viewItem == root",
-          "group": "1_create@1"
-        },
-        {
-          "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerSpaces && viewItem == root",
-          "group": "1_create@2"
-        },
-        {
-          "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerSpaces && viewItem == space",
+          "when": "view == datalayerAgentStudio && viewItem == space",
           "group": "1_create"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerSpaces && viewItem == space",
+          "when": "view == datalayerAgentStudio && viewItem == space",
           "group": "1_create"
         },
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerSpaces && viewItem == space",
+          "when": "view == datalayerAgentStudio && viewItem == space",
           "group": "inline@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerSpaces && viewItem == space",
+          "when": "view == datalayerAgentStudio && viewItem == space",
           "group": "inline@2"
         },
         {
           "command": "datalayer.runtimes.terminate",
-          "when": "view == datalayerRuntimes && viewItem == runtime",
+          "when": "view == datalayerAgentStudio && viewItem == runtime",
           "group": "inline"
         },
         {
           "command": "datalayer.runtimes.createSnapshot",
-          "when": "view == datalayerRuntimes && viewItem == runtime",
+          "when": "view == datalayerAgentStudio && viewItem == runtime",
           "group": "1_snapshot"
         },
         {
           "command": "datalayer.runtimes.delete",
-          "when": "view == datalayerRuntimes && viewItem == runtime",
+          "when": "view == datalayerAgentStudio && viewItem == runtime",
           "group": "2_delete"
         },
         {
           "command": "datalayer.snapshots.restore",
-          "when": "view == datalayerRuntimes && viewItem == snapshot",
+          "when": "view == datalayerAgentStudio && viewItem == snapshot",
           "group": "1_restore"
         },
         {
           "command": "datalayer.snapshots.delete",
-          "when": "view == datalayerRuntimes && viewItem == snapshot",
+          "when": "view == datalayerAgentStudio && viewItem == snapshot",
           "group": "2_delete"
         },
         {
@@ -1131,68 +1269,268 @@
         },
         {
           "command": "datalayer.projects.assignAgent",
-          "when": "view == datalayerSpaces && viewItem =~ /project-.*-noAgent/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /project-.*-noAgent/",
           "group": "1_agent@1"
         },
         {
           "command": "datalayer.projects.unassignAgent",
-          "when": "view == datalayerSpaces && viewItem =~ /project-.*-withAgent/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /project-.*-withAgent/",
           "group": "1_agent@2"
         },
         {
           "command": "datalayer.projects.viewDetails",
-          "when": "view == datalayerSpaces && viewItem =~ /^project-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^project-/",
           "group": "3_info"
         },
         {
           "command": "datalayer.projects.rename",
-          "when": "view == datalayerSpaces && viewItem =~ /^project-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^project-/",
           "group": "5_edit"
         },
         {
           "command": "datalayer.sessions.resume",
-          "when": "view == datalayerSessions && viewItem =~ /^session-paused-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-paused-/",
           "group": "1_verbs@1"
         },
         {
           "command": "datalayer.sessions.swap",
-          "when": "view == datalayerSessions && viewItem =~ /^session-open-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-open-/",
           "group": "1_verbs@2"
         },
         {
           "command": "datalayer.sessions.fork",
-          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@3"
         },
         {
           "command": "datalayer.sessions.export",
-          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
           "group": "1_verbs@4"
         },
         {
           "command": "datalayer.sessions.rename",
-          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
           "group": "2_edit@1"
         },
         {
           "command": "datalayer.sessions.end",
-          "when": "view == datalayerSessions && viewItem =~ /^session-(open|paused)-/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-(open|paused)-/",
           "group": "3_end@1"
         },
         {
           "command": "datalayer.sessions.revealFolder",
-          "when": "view == datalayerSessions && viewItem =~ /^session-.*-local$/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-.*-local$/",
           "group": "4_extension@1"
         },
         {
           "command": "datalayer.sessions.openInStudio",
-          "when": "view == datalayerSessions && viewItem =~ /^session-.*-datalayer$/",
+          "when": "view == datalayerAgentStudio && viewItem =~ /^session-.*-datalayer$/",
           "group": "4_extension@2"
         },
         {
           "command": "datalayer.sessions.open",
-          "when": "view == datalayerSessions && viewItem == seat-session",
+          "when": "view == datalayerAgentStudio && viewItem == seat-session",
           "group": "1_verbs@1"
+        },
+        {
+          "command": "datalayer.sessions.startHere",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.sessions.filter",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "inline@2"
+        },
+        {
+          "command": "datalayer.sessions.startHere",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "1_start@1"
+        },
+        {
+          "command": "datalayer.sessions.import",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "1_start@2"
+        },
+        {
+          "command": "datalayer.sessions.filter",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "2_list@1"
+        },
+        {
+          "command": "datalayer.sessions.refresh",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "2_list@2"
+        },
+        {
+          "command": "datalayer.sessions.checkHarness",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "3_harness@1"
+        },
+        {
+          "command": "datalayer.sessions.setCredential",
+          "when": "view == datalayerAgentStudio && viewItem == studio-sessions",
+          "group": "3_harness@2"
+        },
+        {
+          "command": "datalayer.runtimes.create",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.createAgent",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "group": "1_create@1"
+        },
+        {
+          "command": "datalayer.runtimes.create",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "group": "1_create@2"
+        },
+        {
+          "command": "datalayer.runtimes.refresh",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents",
+          "group": "2_list@1"
+        },
+        {
+          "command": "datalayer.snapshots.refresh",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents",
+          "group": "2_list@2"
+        },
+        {
+          "command": "datalayer.runtimes.terminateAll",
+          "when": "view == datalayerAgentStudio && viewItem == studio-agents && datalayer.authenticated",
+          "group": "3_end@1"
+        },
+        {
+          "command": "datalayer.spaces.create",
+          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.spaces.create",
+          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "group": "1_create@1"
+        },
+        {
+          "command": "datalayer.newRemoteDatalayerNotebookPrompt",
+          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "group": "1_create@2"
+        },
+        {
+          "command": "datalayer.newRemoteLexicalDocumentPrompt",
+          "when": "view == datalayerAgentStudio && viewItem == studio-spaces && datalayer.authenticated",
+          "group": "1_create@3"
+        },
+        {
+          "command": "datalayer.refreshSpaces",
+          "when": "view == datalayerAgentStudio && viewItem == studio-spaces",
+          "group": "2_list@1"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.openReport",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "inline@2"
+        },
+        {
+          "command": "datalayer.agentReady.openReport",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "1_report@1"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "1_report@2"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "2_fix@1"
+        },
+        {
+          "command": "datalayer.agentReady.generateFiles",
+          "when": "view == datalayerAgentReady && viewItem == ready-site",
+          "group": "2_fix@2"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady && viewItem == ready-fixes",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.fix",
+          "when": "view == datalayerAgentReady && viewItem == ready-fix",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.generateFiles",
+          "when": "view == datalayerAgentReady && viewItem == ready-files",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.openSpec",
+          "when": "view == datalayerAgentReady && viewItem == ready-check-spec",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.grant",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.refuse",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "inline@2"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.grant",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "1_decide@1"
+        },
+        {
+          "command": "datalayer.agentServer.approvals.refuse",
+          "when": "view == datalayerAgentServer && viewItem == server-approval-pending",
+          "group": "1_decide@2"
+        },
+        {
+          "command": "datalayer.agentServer.copyAddress",
+          "when": "view == datalayerAgentServer && viewItem == server-address",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "view == datalayerAgentServer && viewItem == server-site",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentServer.openConsole",
+          "when": "view == datalayerAgentServer && viewItem == server-site",
+          "group": "1_site@1"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "view == datalayerAgentServer && viewItem == server-site",
+          "group": "1_site@2"
+        },
+        {
+          "command": "datalayer.agentReady.auditOnDatalayer",
+          "when": "view == datalayerAgentReady && viewItem == ready-hosted-site",
+          "group": "inline@1"
+        },
+        {
+          "command": "datalayer.agentReady.auditOnDatalayer",
+          "when": "view == datalayerAgentReady && viewItem == ready-hosted-site",
+          "group": "1_report@1"
+        },
+        {
+          "command": "datalayer.agentReady.audit",
+          "when": "view == datalayerAgentReady && viewItem == ready-hosted-site",
+          "group": "1_report@2"
         }
       ],
       "explorer/context": [
@@ -1213,6 +1551,16 @@
           "command": "datalayer.sessions.startHere",
           "when": "explorerResourceIsFolder",
           "group": "navigation@12"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@13"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@14"
         }
       ],
       "editor/title": [
@@ -1234,6 +1582,16 @@
           "command": "datalayer.apps.tryHere",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceFilename == app.py",
           "group": "navigation@3"
+        },
+        {
+          "command": "datalayer.agentServer.check",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@4"
+        },
+        {
+          "command": "datalayer.agentServer.start",
+          "when": "resourceFilename == agent-server.yaml",
+          "group": "navigation@5"
         }
       ],
       "notebook/toolbar": [
@@ -1405,24 +1763,24 @@
           "type": "object",
           "properties": {
             "kernelId": {
-              "description": "REQUIRED: Kernel identifier or alias. Common aliases for natural language: 'pyodide' (when user says 'pyodide', 'browser python', 'connect to pyodide'), 'new' (when user says 'new runtime', 'create runtime', 'connect to new'), 'active' (when user says 'active runtime', 'current runtime'), 'local' (when user says 'local kernel', 'ipykernel', 'local ipykernel'). Can also be a specific kernel ID like 'python-env-/path/to/env' or 'runtime-abc123'.",
-              "type": "string"
+              "type": "string",
+              "description": "REQUIRED: Kernel identifier or alias. Common aliases for natural language: 'pyodide' (when user says 'pyodide', 'browser python', 'connect to pyodide'), 'new' (when user says 'new runtime', 'create runtime', 'connect to new'), 'active' (when user says 'active runtime', 'current runtime'), 'local' (when user says 'local kernel', 'ipykernel', 'local ipykernel'). Can also be a specific kernel ID like 'python-env-/path/to/env' or 'runtime-abc123'."
             },
             "autoStart": {
-              "description": "Automatically start the kernel if it's not running (default: true)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Automatically start the kernel if it's not running (default: true)"
             },
             "environmentType": {
-              "description": "Environment type for new runtime creation (overrides VS Code setting)",
               "type": "string",
               "enum": [
                 "CPU",
                 "GPU"
-              ]
+              ],
+              "description": "Environment type for new runtime creation (overrides VS Code setting)"
             },
             "durationMinutes": {
-              "description": "Runtime duration in minutes for new runtime creation (overrides VS Code setting)",
-              "type": "number"
+              "type": "number",
+              "description": "Runtime duration in minutes for new runtime creation (overrides VS Code setting)"
             }
           },
           "required": [
@@ -1474,21 +1832,21 @@
           "type": "object",
           "properties": {
             "type": {
-              "description": "Cell type: 'code', 'markdown', or 'raw'",
               "type": "string",
               "enum": [
                 "code",
                 "markdown",
                 "raw"
-              ]
+              ],
+              "description": "Cell type: 'code', 'markdown', or 'raw'"
             },
             "source": {
-              "description": "Cell source content",
-              "type": "string"
+              "type": "string",
+              "description": "Cell source content"
             },
             "index": {
-              "description": "Insert position (0-based index). If omitted, cell is inserted at the end.",
-              "type": "number"
+              "type": "number",
+              "description": "Insert position (0-based index). If omitted, cell is inserted at the end."
             }
           },
           "required": [
@@ -1513,11 +1871,11 @@
           "type": "object",
           "properties": {
             "indices": {
-              "description": "Array of cell indices (0-based) to delete. Cells will be deleted in reverse order (highest index first) to prevent index shifting.",
               "type": "array",
               "items": {
                 "type": "number"
-              }
+              },
+              "description": "Array of cell indices (0-based) to delete. Cells will be deleted in reverse order (highest index first) to prevent index shifting."
             }
           },
           "required": [
@@ -1541,12 +1899,12 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index (0-based)",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index (0-based)"
             },
             "source": {
-              "description": "New cell source content",
-              "type": "string"
+              "type": "string",
+              "description": "New cell source content"
             }
           },
           "required": [
@@ -1571,12 +1929,12 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index (0-based)",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index (0-based)"
             },
             "includeOutputs": {
-              "description": "Whether to include cell outputs in the response (default: true)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to include cell outputs in the response (default: true)"
             }
           },
           "required": [
@@ -1628,20 +1986,20 @@
           "type": "object",
           "properties": {
             "index": {
-              "description": "Cell index to execute (0-based). If omitted, executes the currently active cell.",
-              "type": "number"
+              "type": "number",
+              "description": "Cell index to execute (0-based). If omitted, executes the currently active cell."
             },
             "timeoutSeconds": {
-              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior).",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior)."
             },
             "stream": {
-              "description": "Enable streaming progress updates (default: false)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Enable streaming progress updates (default: false)"
             },
             "progressInterval": {
-              "description": "Progress update interval in seconds when stream=true (default: 5)",
-              "type": "number"
+              "type": "number",
+              "description": "Progress update interval in seconds when stream=true (default: 5)"
             }
           },
           "required": []
@@ -1665,12 +2023,12 @@
           "type": "object",
           "properties": {
             "code": {
-              "description": "Code to execute (supports magic commands with %, shell commands with !)",
-              "type": "string"
+              "type": "string",
+              "description": "Code to execute (supports magic commands with %, shell commands with !)"
             },
             "timeout": {
-              "description": "Execution timeout in seconds (default: 30, maximum: 60)",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds (default: 30, maximum: 60)"
             }
           },
           "required": [
@@ -1694,20 +2052,20 @@
           "type": "object",
           "properties": {
             "afterId": {
-              "description": "Position to insert block: 'TOP' for beginning, 'BOTTOM' for end, or a specific block ID",
-              "type": "string"
+              "type": "string",
+              "description": "Position to insert block: 'TOP' for beginning, 'BOTTOM' for end, or a specific block ID"
             },
             "type": {
-              "description": "Block type (e.g., 'paragraph', 'heading', 'code', 'jupyter-cell', 'table', 'collapsible', 'list-item')",
-              "type": "string"
+              "type": "string",
+              "description": "Block type (e.g., 'paragraph', 'heading', 'code', 'jupyter-cell', 'table', 'collapsible', 'list-item')"
             },
             "source": {
-              "description": "Block source content",
-              "type": "string"
+              "type": "string",
+              "description": "Block source content"
             },
             "metadata": {
-              "description": "Optional block metadata (aligned with Jupyter format). CRITICAL: To insert blocks INSIDE a collapsible, set metadata.collapsible to the RETURNED BLOCK ID from inserting the collapsible container (a specific ID like \"6\", NOT position markers like \"TOP\" or \"BOTTOM\"). Example: {collapsible: \"6\"} inserts block inside collapsible with ID \"6\". Position markers (TOP/BOTTOM) are ONLY for the afterId parameter, never for metadata.collapsible.",
-              "type": "object"
+              "type": "object",
+              "description": "Optional block metadata (aligned with Jupyter format). CRITICAL: To insert blocks INSIDE a collapsible, set metadata.collapsible to the RETURNED BLOCK ID from inserting the collapsible container (a specific ID like \"6\", NOT position markers like \"TOP\" or \"BOTTOM\"). Example: {collapsible: \"6\"} inserts block inside collapsible with ID \"6\". Position markers (TOP/BOTTOM) are ONLY for the afterId parameter, never for metadata.collapsible."
             }
           },
           "required": [
@@ -1734,20 +2092,20 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Block ID to update",
-              "type": "string"
+              "type": "string",
+              "description": "Block ID to update"
             },
             "type": {
-              "description": "New block type (e.g., 'paragraph', 'heading', 'code', 'list-item')",
-              "type": "string"
+              "type": "string",
+              "description": "New block type (e.g., 'paragraph', 'heading', 'code', 'list-item')"
             },
             "source": {
-              "description": "New block source content",
-              "type": "string"
+              "type": "string",
+              "description": "New block source content"
             },
             "metadata": {
-              "description": "New block metadata (aligned with Jupyter format)",
-              "type": "object"
+              "type": "object",
+              "description": "New block metadata (aligned with Jupyter format)"
             }
           },
           "required": [
@@ -1771,11 +2129,11 @@
           "type": "object",
           "properties": {
             "ids": {
-              "description": "Array of block IDs to delete",
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "Array of block IDs to delete"
             }
           },
           "required": [
@@ -1799,8 +2157,8 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Block ID to read",
-              "type": "string"
+              "type": "string",
+              "description": "Block ID to read"
             }
           },
           "required": [
@@ -1851,20 +2209,20 @@
           "type": "object",
           "properties": {
             "id": {
-              "description": "Executable block ID to run",
-              "type": "string"
+              "type": "string",
+              "description": "Executable block ID to run"
             },
             "timeoutSeconds": {
-              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior).",
-              "type": "number"
+              "type": "number",
+              "description": "Execution timeout in seconds. If omitted, no timeout is enforced (normal Jupyter behavior)."
             },
             "stream": {
-              "description": "Enable streaming progress updates (default: false)",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Enable streaming progress updates (default: false)"
             },
             "progressInterval": {
-              "description": "Progress update interval in seconds when stream=true (default: 5)",
-              "type": "number"
+              "type": "number",
+              "description": "Progress update interval in seconds when stream=true (default: 5)"
             }
           },
           "required": [
@@ -1908,8 +2266,8 @@
           "type": "object",
           "properties": {
             "type": {
-              "description": "Block type to filter (e.g., \"youtube\", \"table\", \"paragraph\") or \"all\" to return all available blocks. Default: \"all\".",
-              "type": "string"
+              "type": "string",
+              "description": "Block type to filter (e.g., \"youtube\", \"table\", \"paragraph\") or \"all\" to return all available blocks. Default: \"all\"."
             }
           },
           "required": []
@@ -1932,20 +2290,20 @@
           "type": "object",
           "properties": {
             "code": {
-              "description": "Code to execute in the kernel",
-              "type": "string"
+              "type": "string",
+              "description": "Code to execute in the kernel"
             },
             "storeHistory": {
-              "description": "Whether to store execution in kernel history",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to store execution in kernel history"
             },
             "silent": {
-              "description": "Whether to suppress output",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to suppress output"
             },
             "stopOnError": {
-              "description": "Whether to stop execution on error",
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Whether to stop execution on error"
             }
           },
           "required": [
@@ -1970,7 +2328,7 @@
         "datalayer.services.aiAgentsUrl": {
           "type": "string",
           "default": "https://run1.datalayer.run",
-          "description": "ai-agents service URL for your deployed applications, their approvals and user tokens"
+          "description": "ai-agents service URL for your deployed agents, their approvals and user tokens"
         },
         "datalayer.services.spacerUrl": {
           "type": "string",
@@ -2018,7 +2376,7 @@
         "datalayer.agentChat.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Talk to your deployed applications' agents in the Agent Chat sidebar (on by default). On, the sidebar lists your deployments: those kept always on can be talked to, the others are listed as closed, saying why. Off, the sidebar lists no application and asks Datalayer nothing about them. Your runtimes' chat is the same either way."
+          "description": "Talk to your deployed agents in the Datalayer Chat sidebar (on by default). On, the sidebar lists your deployments: the always-on ones can be talked to, the others are listed as closed, saying why. Off, the sidebar lists no agent and asks Datalayer nothing about them. Your runtimes' chat is the same either way."
         },
         "datalayer.autoConnect.strategies": {
           "type": "array",
@@ -2202,6 +2560,31 @@
           "type": "string",
           "default": "",
           "description": "Where `agent` is (the agent-runtimes command, 1.10.11 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+        },
+        "datalayer.agentReady.url": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "The website this workspace is the source of, for example https://example.com. Agent Ready offers it when you audit, and says its failed checks on the files they are about (robots.txt, llms.txt, sitemap.xml, the .well-known files). Empty, the only website audited in the workspace is taken."
+        },
+        "datalayer.agentServer.port": {
+          "type": "number",
+          "default": 8770,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port the Agent Server listens on when it is started from the editor (`agent server proxy --port`)."
+        },
+        "datalayer.agentServer.consolePort": {
+          "type": "number",
+          "default": 8771,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port of the Agent Server console on this machine (127.0.0.1), which the Agent Server view reads and where a waiting call is granted or refused (`agent server proxy --console-port`)."
+        },
+        "datalayer.agentServer.notifyApprovals": {
+          "type": "boolean",
+          "default": true,
+          "description": "Say it when a call starts waiting at the Agent Server on this machine, with Grant, Refuse and Open on the notification. Off, the Agent Server view's badge and the status bar still count the calls that wait."
         }
       }
     },
@@ -2347,6 +2730,20 @@
               "onCommand:datalayer.newLocalLexicalDocument",
               "onCommand:datalayer.newRemoteLexicalDocumentPrompt"
             ]
+          },
+          {
+            "id": "productsRing",
+            "title": "One Loop Around Your Agent",
+            "description": "Ready measures, Studio builds, Serve answers, and what you serve is measured again.\n\n[Open Agent Ready](command:datalayerAgentReady.focus)\n\n[Open Agent Studio](command:datalayerAgentStudio.focus)\n\n[Open Agent Server](command:datalayerAgentServer.focus)",
+            "media": {
+              "image": {
+                "light": "walkthroughs/getting-started/media/agents-ring-light.svg",
+                "dark": "walkthroughs/getting-started/media/agents-ring-dark.svg",
+                "hc": "walkthroughs/getting-started/media/agents-ring-dark.svg",
+                "hcLight": "walkthroughs/getting-started/media/agents-ring-light.svg"
+              },
+              "altText": "Ready, Studio and Serve on a ring around your agent"
+            }
           }
         ]
       }

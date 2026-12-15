@@ -5,11 +5,15 @@
  */
 
 /**
- * *Datalayer: Home* (`datalayer.home`): the sidebar's blocks — Outline,
- * Spaces, Sessions, Agents, Settings — as one page in an editor tab. The
- * page reads the sidebar's own tree providers (`ui/home/homeSnapshot`), runs
- * an item's own command on a click, refreshes a block through its provider,
- * and reads again when a provider says its tree changed.
+ * *Datalayer: Home* (`datalayer.home`): one page in an editor tab. Its first
+ * tab is the overview of the three products (`products/overview`): the
+ * score today beside the score with an agent server, the steps to get set
+ * up, then Agent Ready, Agent Studio and Agent Server each as a card with
+ * its figures and its actions. The other tabs are the sidebar's views:
+ * the page reads the sidebar's own tree providers (`ui/home/homeSnapshot`),
+ * runs an item's own command on a click, refreshes a view through its
+ * provider, and reads again when a provider says its tree changed. A button
+ * of the overview runs only a command the overview itself names.
  *
  * The sidebar's *Home* view, first in the Datalayer container, is a tree of
  * one *Open Datalayer* row, and under it, while signed in, a *Profile* row
@@ -21,14 +25,24 @@
 
 import * as vscode from "vscode";
 
+import {
+  type HomeOverview,
+  homeOverview,
+  overviewCommands,
+  type OverviewFacts,
+  PRODUCT_VIEWS,
+} from "../products/overview";
 import type { DatalayerAuthProvider } from "../services/core/authProvider";
 import {
+  countNodes,
   DEFAULT_SNAPSHOT_OPTIONS,
   type HomeHostMessage,
+  type HomeNode,
   type HomeSection,
   type KeptCommand,
   keyedBySection,
   pageMessageOf,
+  refreshSection,
   snapshotTree,
   type TreeProviderLike,
 } from "../ui/home/homeSnapshot";
@@ -54,8 +68,8 @@ export interface HomeSectionSource {
   provider: TreeProviderLike<unknown> & {
     onDidChangeTreeData?: vscode.Event<unknown>;
   };
-  /** What the block's refresh does in the sidebar. */
-  refresh: () => void;
+  /** What the block's refresh does in the sidebar; a promise is waited for before the block is drawn again. */
+  refresh: () => unknown;
 }
 
 /** What the page reads. */
@@ -63,6 +77,10 @@ export interface HomeServices {
   authProvider: DatalayerAuthProvider;
   /** The blocks, in the sidebar's order. */
   sections: HomeSectionSource[];
+  /** What is known of the person's set-up, for the overview; the agents and sessions are counted from Agent Studio's rows. */
+  facts: () => Promise<Omit<OverviewFacts, "agents" | "sessions">>;
+  /** The events that change the facts: the overview is then drawn again. */
+  factsChanged?: vscode.Event<unknown>[];
 }
 
 /**
@@ -145,7 +163,7 @@ export function homeButtonItem(): vscode.TreeItem {
   // The Datalayer mark, as the sidebar wears it (the contributed glyph).
   item.iconPath = new vscode.ThemeIcon("datalayer-logo");
   item.tooltip =
-    "Datalayer: Home — your outline, spaces, sessions, agents and settings on one page";
+    "Datalayer: Home — Agent Ready, Agent Studio and Agent Server at a glance, on one page";
   item.command = { command: HOME_COMMAND, title: "Open Datalayer" };
   return item;
 }
@@ -155,6 +173,10 @@ class HomePanel implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private panelDisposables: vscode.Disposable[] = [];
   private commands = new Map<string, KeptCommand>();
+  /** The commands the overview's buttons may run: those the overview last sent names. */
+  private allowed = new Set<string>();
+  /** Agent Studio's rows as last read, for the overview's counts. */
+  private studio: HomeNode[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Sections changed while the panel was hidden: read when it shows again. */
   private readonly stale = new Set<string>();
@@ -212,6 +234,9 @@ class HomePanel implements vscode.Disposable {
           section.provider.onDidChangeTreeData(() => this.schedule(section.id)),
         );
       }
+    }
+    for (const changed of this.services.factsChanged ?? []) {
+      this.panelDisposables.push(changed(() => void this.postOverview()));
     }
   }
 
@@ -276,14 +301,19 @@ class HomePanel implements vscode.Disposable {
       case "login":
         await vscode.commands.executeCommand("datalayer.login");
         return;
-      case "refresh": {
-        const section = this.services.sections.find(
-          (candidate) => candidate.id === message.section,
+      case "refresh":
+        // Drawn again once the refresh is over, changed or not: the page
+        // waits for the section's answer.
+        await refreshSection(this.services.sections, message.section, (id) =>
+          this.schedule(id),
         );
-        // The provider's change event reads the section again.
-        section?.refresh();
         return;
-      }
+      case "act":
+        // Only a command the overview itself named.
+        if (this.allowed.has(message.command)) {
+          await vscode.commands.executeCommand(message.command);
+        }
+        return;
       case "run": {
         const command = this.commands.get(message.key);
         if (command) {
@@ -321,6 +351,9 @@ class HomePanel implements vscode.Disposable {
         void this.readSection(id).then((section) => {
           if (section) {
             this.post({ type: "home-section", body: section });
+            if (section.id === PRODUCT_VIEWS.studio) {
+              void this.postOverview();
+            }
           }
         });
       }, 300),
@@ -342,9 +375,37 @@ class HomePanel implements vscode.Disposable {
       body: {
         signedIn: authProvider.isAuthenticated(),
         user,
+        overview: await this.readOverview(),
         sections: read.filter((section): section is HomeSection => !!section),
       },
     });
+  }
+
+  /**
+   * The overview, from the facts read now and Agent Studio's rows as last read.
+   *
+   * @returns The three products at a glance.
+   */
+  private async readOverview(): Promise<HomeOverview> {
+    const facts = await this.services.facts();
+    const overview = homeOverview({
+      ...facts,
+      agents: facts.signedIn
+        ? countNodes(this.studio, (context) => context === "runtime")
+        : undefined,
+      sessions: countNodes(this.studio, (context) =>
+        context.startsWith("session-"),
+      ),
+    });
+    this.allowed = overviewCommands(overview);
+    return overview;
+  }
+
+  /** Sends the overview again, when the panel is open. */
+  private async postOverview(): Promise<void> {
+    if (this.panel) {
+      this.post({ type: "home-overview", body: await this.readOverview() });
+    }
   }
 
   /**
@@ -383,6 +444,9 @@ class HomePanel implements vscode.Disposable {
         this.commands.set(key, command);
       }
       section.nodes = snapshot.nodes;
+      if (source.id === PRODUCT_VIEWS.studio) {
+        this.studio = snapshot.nodes;
+      }
     } catch (error) {
       section.error = error instanceof Error ? error.message : String(error);
     }

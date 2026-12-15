@@ -5,7 +5,7 @@
  */
 
 /**
- * The harness on this machine (VS-03): before a coding agent starts in a
+ * The harness on this machine: before a coding agent starts in a
  * folder, what `agent harness setup <id>` needs is checked here —
  * the binaries the register names (node and its version, git), the pinned
  * adapter in the harness home, the credential the harness declares
@@ -48,7 +48,7 @@ export interface HarnessFacts {
   licence: string;
   /** Tier restrictions, or empty. */
   tierRestrictions: string;
-  /** The capabilities table (MH-20). */
+  /** The capabilities table. */
   capabilities: {
     resume: string;
     forkHistory: string;
@@ -267,7 +267,7 @@ export function termsRefusal(
   machine: Pick<HarnessMachine, "subscriptionLogin">,
 ): string | null {
   if (facts.servedToThirdParties === "organizations_own") {
-    return `${facts.name} is served to an organization's own applications only (${facts.servedToThirdParties.replace(/_/g, " ")}): it does not run from this extension.`;
+    return `${facts.name} is served to an organization's own products only (${facts.servedToThirdParties.replace(/_/g, " ")}): it does not run from this extension.`;
   }
   if (
     facts.servedToThirdParties === "api_key_only" &&
@@ -352,7 +352,7 @@ export function harnessCheck(
     }
     parts.push({
       part: "credential",
-      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer: Set a harness credential) — it is kept in VS Code's secret storage, never in settings, and never shown.`,
+      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer Agent Studio: Set a Harness Credential) — it is stored in VS Code's secret storage, never in settings, and never shown.`,
       setup: false,
       blocking: true,
     });
@@ -366,7 +366,7 @@ export function harnessCheck(
 }
 
 /**
- * The sentence that says where a credential came from (decision O-1).
+ * The sentence that says where a credential came from.
  *
  * @param name - The credential's name (`ANTHROPIC_API_KEY`).
  * @param source - Where it was found.

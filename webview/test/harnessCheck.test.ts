@@ -7,7 +7,7 @@
  */
 
 /**
- * The harness on this machine (VS-03): the catalogue read from
+ * The harness on this machine: the catalogue read from
  * `GET /api/v1/harnesses` or `agent harness --json` (the same document), each check's
  * sentence (a binary, Node's version, the adapter, the credential, the
  * terms), `setup` offered for the part it fixes, the credential read from
@@ -243,7 +243,7 @@ describe("each check's sentence", () => {
       servedToThirdParties: "organizations_own",
     };
     expect(termsRefusal(facts, { subscriptionLogin: false })).toContain(
-      "organization's own applications only",
+      "organization's own products only",
     );
   });
 

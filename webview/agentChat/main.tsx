@@ -104,7 +104,7 @@ let currentAgentsError: string | null = null;
 // Code shows lives at the screen edge, so we surface a spinner inside the
 // sidebar so the empty state doesn't look frozen.
 let creatingAgent = false;
-// The person's deployments (STUDIO A-18), each talked to or said why not;
+// The person's deployments, each talked to or said why not;
 // null while loading.
 let currentDeployments: AppChatChoice[] | null = null;
 let currentDeploymentsError: string | null = null;
@@ -113,7 +113,7 @@ let currentServices: AppChatServices | null = null;
 let currentOpenRequest: OpenSessionRequest | null = null;
 // The agent the Agents view asked to open (a click on it), if any.
 let currentAgentRequest: OpenAgentRequest | null = null;
-// The local runtimes' approvals, by runtime address (VS-07): the host reads
+// The local runtimes' approvals, by runtime address: the host reads
 // them over each runtime's websocket and posts them as they change.
 let currentLocalApprovals: Record<string, ApprovalRaised[]> = {};
 // The view's requests for the editor's open file, by id.
@@ -165,7 +165,7 @@ function requestDocumentTool(
   });
 }
 
-// The view's requests to sign the person for a deployment (D-21), by id.
+// The view's requests to sign the person for a deployment, by id.
 const signRequests = new Map<
   string,
   { resolve: () => void; reject: (error: Error) => void }
@@ -173,7 +173,7 @@ const signRequests = new Map<
 
 /**
  * Asks the extension host to sign the person for a deployment that takes
- * only a signed user (D-21): the host asks ai-agents with the person's
+ * only a signed user: the host asks ai-agents with the person's
  * token and keeps the user token, which it puts in the runs' bodies — it
  * never reaches the view.
  *
@@ -241,7 +241,7 @@ function requestSessionConversation(
 
 /**
  * Asks the extension host for the active editor's file, which it reads
- * only now (STUDIO A-18, D-10).
+ * only now.
  *
  * @returns The file, or undefined when none is open.
  */

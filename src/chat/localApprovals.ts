@@ -5,7 +5,7 @@
  */
 
 /**
- * A local session's approvals (VSCODE VS-07, the local place): the local
+ * A local session's approvals (the local place): the local
  * runtime decides an *ask me first* request over its websocket
  * (`/api/v1/tool-approvals/ws`) — it sends `agent.snapshot` messages
  * listing the approvals as they stand, and takes `tool_approval_decision`

@@ -236,7 +236,7 @@ export function reportToolResult(toolName: string, result: unknown): void {
 }
 
 /**
- * A running tool call's display as the stream updates it (VS-24's hook,
+ * A running tool call's display as the stream updates it (the hook
  * `onToolCallUpdate`): a terminal display is written to the session's
  * terminal in the editor as the command streams, not only when it ends.
  *

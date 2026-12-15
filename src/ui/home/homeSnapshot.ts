@@ -23,6 +23,8 @@ import {
   type SessionState,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
 
+import type { HomeOverview } from "../../products/overview";
+
 /** A command as a tree item carries it. */
 export interface TreeCommandLike {
   command: string;
@@ -101,6 +103,8 @@ export interface HomeState {
   signedIn: boolean;
   /** The person's name or email when signed in. */
   user?: string;
+  /** The three products at a glance: the page's first tab. */
+  overview: HomeOverview;
   sections: HomeSection[];
 }
 
@@ -109,12 +113,15 @@ export type HomePageMessage =
   | { type: "ready" }
   | { type: "run"; key: string }
   | { type: "refresh"; section: string }
+  /** A button of the overview: one of the commands the overview itself names. */
+  | { type: "act"; command: string }
   | { type: "login" };
 
 /** Messages from the host to the page. */
 export type HomeHostMessage =
   | { type: "theme-changed"; theme: "light" | "dark" }
   | { type: "home-state"; body: HomeState }
+  | { type: "home-overview"; body: HomeOverview }
   | { type: "home-section"; body: HomeSection };
 
 /** How deep and how wide a snapshot reads. */
@@ -125,11 +132,52 @@ export interface SnapshotOptions {
   maxItems: number;
 }
 
-/** Three levels: Sessions' place → application → session, Spaces' root → space → document. */
+/**
+ * Five levels: Agent Ready's place → site → checks → layer → check (signed
+ * in, each place is a row above its sites); Agent Studio's group → place →
+ * agent → session fits in four.
+ */
 export const DEFAULT_SNAPSHOT_OPTIONS: SnapshotOptions = {
-  depth: 3,
+  depth: 5,
   maxItems: 100,
 };
+
+/** A section as its refresh is asked. */
+export interface SectionRefresh {
+  /** The sidebar view's id. */
+  id: string;
+  /** What its refresh does; awaited when it answers a promise. */
+  refresh: () => unknown;
+}
+
+/**
+ * A section's refresh, asked by the page: the section's own refresh is run
+ * and waited for, then the section is drawn again whether or not what it
+ * shows changed (the page waits for it), and when the refresh failed too.
+ *
+ * @param sections - The page's sections.
+ * @param id - The section the page named.
+ * @param redraw - Reads the section again and answers the page.
+ *
+ * @returns Whether the page named a section.
+ */
+export async function refreshSection(
+  sections: readonly SectionRefresh[],
+  id: string,
+  redraw: (id: string) => void,
+): Promise<boolean> {
+  const section = sections.find((candidate) => candidate.id === id);
+  if (!section) {
+    return false;
+  }
+  try {
+    await section.refresh();
+  } catch {
+    // What failed is said where the refresh runs; the page is still answered.
+  }
+  redraw(section.id);
+  return true;
+}
 
 /** A command with its own arguments, kept on the host by node key. */
 export interface KeptCommand {
@@ -368,6 +416,10 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
       return typeof raw.section === "string"
         ? { type: "refresh", section: raw.section }
         : undefined;
+    case "act":
+      return typeof raw.command === "string"
+        ? { type: "act", command: raw.command }
+        : undefined;
     default:
       return undefined;
   }
@@ -389,4 +441,25 @@ export function sessionStateOf(
   return (SESSION_STATES as readonly string[]).includes(state ?? "")
     ? (state as SessionState)
     : undefined;
+}
+
+/**
+ * How many rows of a section match, at any depth read.
+ *
+ * @param nodes - The section's rows.
+ * @param matches - Whether a row's `contextValue` counts.
+ *
+ * @returns How many rows match.
+ */
+export function countNodes(
+  nodes: readonly HomeNode[],
+  matches: (contextValue: string) => boolean,
+): number {
+  return nodes.reduce(
+    (count, node) =>
+      count +
+      (matches(node.contextValue ?? "") ? 1 : 0) +
+      countNodes(node.children, matches),
+    0,
+  );
 }

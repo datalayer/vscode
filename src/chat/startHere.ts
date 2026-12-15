@@ -5,7 +5,7 @@
  */
 
 /**
- * *Datalayer: Start a coding agent here* (VSCODE VS-06).
+ * *Datalayer: Start a coding agent here*.
  *
  * A coding agent — Claude Code, Codex, any harness of the catalogue — is
  * started in the open workspace folder on the local runtime of that folder:
@@ -18,9 +18,8 @@
  * under its ULID (`POST /api/v1/agents/<AGENT_ULID>/sessions`). The folder's own instructions files
  * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.goosehints`) are kept and said;
  * one that is the harness's own instructions file is refused, since the
- * runtime writes that file read-only for the harness (the seam named in
- * the plan). The open file reaches the agent as `host_context` under A-18's
- * rule: only when the agent spec names `page` and a rule lets it.
+ * runtime writes that file read-only for the harness. The open file reaches the agent as `host_context` under the
+ * same rule as a deployed agent: only when the agent spec names `page` and a rule lets it.
  *
  * Pure: no `vscode`, no React, no network, no file system. The command
  * (`commands/startHere.ts`) does the I/O.
@@ -64,7 +63,7 @@ export const NO_FOLDER_SENTENCE =
 export const NO_HARNESS_SENTENCE =
   "The local runtime lists no harness (`GET /api/v1/harnesses`): update agent-runtimes with `uv tool install 'agent-runtimes[shield]'`.";
 
-/** The command that keeps a harness credential in the secret storage (VS-03's). */
+/** The command that keeps a harness credential in the secret storage. */
 export const SET_CREDENTIAL_COMMAND = "datalayer.sessions.setCredential";
 
 /**
@@ -145,7 +144,7 @@ export function keptSaid(
       ? "This folder has no instructions file of its own."
       : `Your ${own.join(", ")} ${own.length === 1 ? "is" : "are"} kept as ${own.length === 1 ? "it is" : "they are"}.`;
   }
-  const given = ` ${harness.name} is given the application's instructions as ${file}, written by Datalayer, read-only.`;
+  const given = ` ${harness.name} is given the agent's instructions as ${file}, written by Datalayer, read-only.`;
   if (own.length === 0) {
     return `This folder has no instructions file of its own.${given}`;
   }
@@ -155,7 +154,7 @@ export function keptSaid(
     return `${kept}${given}`;
   }
   return (
-    `${kept} ${harness.name} reads your ${file} as its own; the application's instructions are written beside it, ` +
+    `${kept} ${harness.name} reads your ${file} as its own; the agent's instructions are written beside it, ` +
     `as .datalayer/${file} (read-only), and go to ${harness.name} ahead of the session's first prompt.`
   );
 }
@@ -364,7 +363,7 @@ export function agentIdOf(answer: unknown): string {
 /**
  * The refusal as the runtime said it, for a notification.
  *
- * @param what - What was asked (*Configuring the application*).
+ * @param what - What was asked (*Configuring the agent*).
  * @param status - The HTTP status.
  * @param body - The response's text.
  *
@@ -399,7 +398,7 @@ export interface StartedSession extends OpenSessionRequest {
   url: string;
   /** The application's name. */
   name: string;
-  /** What the agent spec says its host passes (A-18's rule, unchanged). */
+  /** What the agent spec says its host passes (the rule of a deployed agent, unchanged). */
   host: AppHost;
 }
 
@@ -429,7 +428,7 @@ export function startedSession(input: {
   spec: Record<string, unknown>;
   host: AppHost;
 }): StartedSession {
-  const name = text(input.spec.name) || text(input.spec.id) || "Application";
+  const name = text(input.spec.name) || text(input.spec.id) || "Agent";
   return {
     place: {
       kind: "local",
