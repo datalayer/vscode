@@ -96,7 +96,9 @@ export interface ExtensionUI {
   agentReadyReports: Reading<ReadySite[]>;
   /** Agent Ready on Datalayer, for the person signed in. */
   agentReadyHosted: {
+    /** The websites and audits on Datalayer, as last read */
     reading: Reading<Hosted<HostedReady>>;
+    /** Starts an audit of a website on Datalayer */
     audit: (siteUid: string) => Promise<void>;
   };
   /** Tree view provider for Agent Server */

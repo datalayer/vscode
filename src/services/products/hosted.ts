@@ -43,7 +43,17 @@ import { getValidatedSettingsGroup } from "../config/settingsValidator";
 
 /** The sign-in, as this module asks it. */
 export interface HostedAuth {
+  /**
+   * Whether a person is signed in.
+   *
+   * @returns True while signed in.
+   */
   isAuthenticated(): boolean;
+  /**
+   * The token of the person signed in.
+   *
+   * @returns The token, empty while signed out.
+   */
   getToken(): string;
 }
 
