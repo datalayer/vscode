@@ -5,7 +5,7 @@
  */
 
 /**
- * The Sessions group of the Agent Studio view: the person's sessions on Datalayer
+ * The Sessions group of the Agent Server view: the person's sessions on Datalayer
  * (through ai-agents, with the token the extension host holds) and on this
  * machine (each local runtime's agents, and each agent's sessions under its
  * ULID, `GET /api/v1/agents/<AGENT_ULID>/sessions`) in one

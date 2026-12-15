@@ -12,6 +12,7 @@
 
 import type { DatasourceTreeItem } from "./datasourceTreeItem";
 import type { SecretTreeItem } from "./secretTreeItem";
+import type { SettingsProblemItem } from "./settingsProblemItem";
 import type { TreeSectionItem } from "./treeSectionItem";
 
 /**
@@ -22,6 +23,7 @@ import type { TreeSectionItem } from "./treeSectionItem";
  * - TreeSectionItem: Section headers (e.g., "Secrets", "Datasources")
  * - SecretTreeItem: Individual secrets
  * - DatasourceTreeItem: Individual datasources
+ * - SettingsProblemItem: the row of a section whose list could not be read
  */
 export type SettingsTreeItem =
-  TreeSectionItem | SecretTreeItem | DatasourceTreeItem;
+  TreeSectionItem | SecretTreeItem | DatasourceTreeItem | SettingsProblemItem;

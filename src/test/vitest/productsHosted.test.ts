@@ -443,15 +443,23 @@ describe("Agent Server on Datalayer", () => {
 });
 
 describe("the Agent Server view, by place", () => {
-  it("signed out with no Agent Server running, is empty: the welcome offers the start and the sign-in", () => {
-    expect(serverViewNodes({ local: stopped, hosted: SIGNED_OUT })).toEqual([]);
+  it("signed out with no Agent Server running, offers the start and the sign-in, each in a row", () => {
+    expect(
+      serverViewNodes({ local: stopped, hosted: SIGNED_OUT }).map((row) => [
+        row.id,
+        row.command?.id,
+      ]),
+    ).toEqual([
+      ["server:local:none", "datalayer.agentServer.start"],
+      ["server:sign-in", "datalayer.login"],
+    ]);
   });
 
   it("signed in, is This machine and On Datalayer; the start is offered where none runs", () => {
     const rows = serverViewNodes({ local: stopped, hosted: server() });
     expect(rows.map((row) => [row.label, row.description])).toEqual([
       ["This machine", "not running"],
-      ["On Datalayer", "your agents and websites there"],
+      ["On Datalayer", "your websites, traffic and approvals there"],
     ]);
     expect(rows[0]?.children).toMatchObject([
       { command: { id: "datalayer.agentServer.start" } },

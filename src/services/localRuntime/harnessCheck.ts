@@ -352,7 +352,7 @@ export function harnessCheck(
     }
     parts.push({
       part: "credential",
-      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer Agent Studio: Set a Harness Credential) — it is stored in VS Code's secret storage, never in settings, and never shown.`,
+      sentence: `${facts.name} takes ${facts.credential || name}: set ${name} in your environment, or give it to the extension once (Datalayer Agent Server: Set a Harness Credential) — it is stored in VS Code's secret storage, never in settings, and never shown.`,
       setup: false,
       blocking: true,
     });

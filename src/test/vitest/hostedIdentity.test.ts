@@ -36,7 +36,18 @@ vi.mock("../../services/config/settingsValidator", () => ({
   }),
 }));
 
-import { type Hosted, SIGNED_OUT } from "../../products/productNode";
+import type { ShieldHold } from "@datalayer/agent-server/client";
+
+import { readyViewNodes } from "../../products/agentReadyHosted";
+import type { ServerRead } from "../../products/agentServer";
+import {
+  type HostedServer,
+  hostedWaiting,
+  serverViewNodes,
+  waitingCount,
+} from "../../products/agentServerHosted";
+import { productsStatus } from "../../products/overview";
+import { type Hosted, READING, SIGNED_OUT } from "../../products/productNode";
 import { identityChanged } from "../../services/products/hosted";
 import { Reading } from "../../services/products/reading";
 
@@ -96,6 +107,42 @@ describe("a reading, reset", () => {
     expect(reading.last).toBe("of the person now");
   });
 
+  it("answers who asked before the reset with the read already made since, asking nothing more", async () => {
+    const answers = [asked<string>(), asked<string>()];
+    let reads = 0;
+    const reading = new Reading(() => {
+      const next = answers[reads];
+      reads += 1;
+      return next ? next.promise : Promise.reject(new Error("a third read"));
+    });
+    const before = reading.read();
+    reading.reset("not answered yet");
+    const after = reading.read();
+    // The read made after the reset is answered first.
+    answers[1]?.answer("of the person now");
+    expect(await after).toBe("of the person now");
+    answers[0]?.answer("of the person before");
+    expect(await before).toBe("of the person now");
+    expect(reads).toBe(2);
+    expect(reading.last).toBe("of the person now");
+  });
+
+  it("answers who asked before the reset with a new read when none was made since, never with what the reset said", async () => {
+    const answers = [asked<string>(), asked<string>()];
+    let reads = 0;
+    const reading = new Reading(() => {
+      const next = answers[reads];
+      reads += 1;
+      return next ? next.promise : Promise.reject(new Error("a third read"));
+    });
+    const before = reading.read();
+    reading.reset("not answered yet");
+    answers[0]?.answer("of the person before");
+    answers[1]?.answer("of the person now");
+    expect(await before).toBe("of the person now");
+    expect(reads).toBe(2);
+  });
+
   it("holds the value it is reset to, and says it changed", () => {
     const reading = new Reading<string>(() => Promise.resolve("read"));
     const changed: string[] = [];
@@ -144,16 +191,111 @@ describe("the sign-in changes", () => {
       reads += 1;
       return reads === 1 ? before.promise : Promise.resolve(of("now"));
     });
-    void reading.read();
+    const pending = reading.read();
     identityChanged(
       auth,
       [reading],
       () => undefined,
       () => undefined,
     );
-    expect(reading.last).toBeUndefined();
+    expect(reading.last).toEqual(READING);
     before.answer(of("before"));
-    expect(await reading.current()).toEqual(of("now"));
+    // Who asked before the change is answered for the person now.
+    expect(await pending).toEqual(of("now"));
+    expect(reading.last).toEqual(of("now"));
     expect(reads).toBe(2);
+  });
+});
+
+describe("one account in place of another, the answer for the second still awaited", () => {
+  const hold = (id: string): ShieldHold => ({ id, status: "pending" });
+  const holds = (...ids: string[]): Hosted<HostedServer> => ({
+    state: "read",
+    value: {
+      approvals: { value: ids.map(hold) },
+      tools: { value: [] },
+      traffic: { problem: "not asked" },
+      sites: { value: [] },
+    },
+  });
+  const stopped: ServerRead = { problem: "", consoleUrl: "", stopped: true };
+
+  /** What draws the reading, as the extension's own do: on each read said. */
+  function drawn(reading: Reading<Hosted<HostedServer>>): {
+    statusBar: string | undefined;
+    badge: number;
+    rows: string[];
+  } {
+    const shown = {
+      statusBar: undefined as string | undefined,
+      badge: 0,
+      rows: [] as string[],
+    };
+    reading.onDidRead(() => {
+      const hosted = reading.last ?? SIGNED_OUT;
+      shown.statusBar = productsStatus(
+        undefined,
+        stopped,
+        hostedWaiting(hosted).length,
+      ).approvals?.text;
+      shown.badge = waitingCount({ local: stopped, hosted });
+      shown.rows = (
+        serverViewNodes({ local: stopped, hosted })[1]?.children ?? []
+      ).flatMap((row) => [
+        row.id,
+        ...(row.children ?? []).map((one) => one.id),
+      ]);
+    });
+    return shown;
+  }
+
+  it("leaves no count, badge, row or picker entry of the first account", async () => {
+    const auth = { isAuthenticated: () => true, getToken: () => "tok" };
+    const second = asked<Hosted<HostedServer>>();
+    let reads = 0;
+    const reading = new Reading<Hosted<HostedServer>>(() => {
+      reads += 1;
+      return reads === 1
+        ? Promise.resolve(holds("first-1", "first-2"))
+        : second.promise;
+    });
+    const shown = drawn(reading);
+    await reading.read();
+    expect(shown.statusBar).toBe("$(bell-dot) 2");
+    expect(shown.badge).toBe(2);
+    expect(shown.rows).toContain("server:hosted:approval:first-1");
+
+    // The second account signs in; Datalayer has not answered for it yet.
+    identityChanged(
+      auth,
+      [reading],
+      () => undefined,
+      () => undefined,
+    );
+    expect(shown.statusBar).toBeUndefined();
+    expect(shown.badge).toBe(0);
+    expect(shown.rows).toEqual(["server:hosted:reading"]);
+    expect(hostedWaiting(await reading.current())).toEqual([]);
+    // The picker of waiting calls asks for a read: it waits for the second
+    // account's answer, and lists its calls only.
+    const picker = reading.read().then((held) => hostedWaiting(held));
+
+    second.answer(holds("second-1"));
+    expect((await picker).map((one) => one.id)).toEqual(["second-1"]);
+    expect(shown.statusBar).toBe("$(bell-dot) 1");
+    expect(shown.badge).toBe(1);
+    expect(shown.rows).toContain("server:hosted:approval:second-1");
+    expect(shown.rows.join(" ")).not.toContain("first-");
+  });
+
+  it("says Asking Datalayer in both views, never the sign-in row nor a row of before", () => {
+    expect(
+      readyViewNodes({ local: [], hosted: READING })[1]?.children,
+    ).toMatchObject([
+      { id: "ready:hosted:reading", label: "Asking Datalayer…" },
+    ]);
+    expect(
+      serverViewNodes({ local: stopped, hosted: READING })[1]?.children,
+    ).toMatchObject([{ id: "server:hosted:reading" }]);
   });
 });

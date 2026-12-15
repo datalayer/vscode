@@ -30,6 +30,7 @@ import {
   noteNode,
   placedNodes,
   type ProductNode,
+  readingNode,
   signInNode,
 } from "./productNode";
 
@@ -180,6 +181,9 @@ function hostedSiteNode(
 export function hostedReadyNodes(hosted: Hosted<HostedReady>): ProductNode[] {
   if (hosted.state === "signed-out") {
     return [];
+  }
+  if (hosted.state === "reading") {
+    return [readingNode("ready")];
   }
   if (hosted.state === "problem") {
     return [noteNode("ready:hosted:problem", hosted.problem, true)];

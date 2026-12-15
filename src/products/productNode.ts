@@ -108,15 +108,34 @@ export function placedNodes(
 
 /**
  * What Datalayer answered for the person signed in: nothing is asked while
- * nobody is, and a refusal is the service's own sentence.
+ * nobody is, nothing is known while the person who just signed in is being
+ * asked for, and a refusal is the service's own sentence.
  */
 export type Hosted<T> =
   | { state: "signed-out" }
+  | { state: "reading" }
   | { state: "read"; value: T }
   | { state: "problem"; problem: string };
 
 /** Nobody is signed in: Datalayer is not asked. */
 export const SIGNED_OUT: Hosted<never> = { state: "signed-out" };
+
+/**
+ * Someone just signed in and Datalayer has not answered for them yet:
+ * nothing of the person before is shown or counted meanwhile.
+ */
+export const READING: Hosted<never> = { state: "reading" };
+
+/**
+ * The row shown while Datalayer is asked for the person who just signed in.
+ *
+ * @param view - The view's prefix for the row's id (`ready`, `server`).
+ *
+ * @returns The row.
+ */
+export function readingNode(view: string): ProductNode {
+  return noteNode(`${view}:hosted:reading`, "Asking Datalayer…");
+}
 
 /**
  * The row that offers the sign-in, in a view that also reads Datalayer.

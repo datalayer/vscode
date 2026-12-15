@@ -77,7 +77,7 @@ export interface HomeServices {
   authProvider: DatalayerAuthProvider;
   /** The blocks, in the sidebar's order. */
   sections: HomeSectionSource[];
-  /** What is known of the person's set-up, for the overview; the agents and sessions are counted from Agent Studio's rows. */
+  /** What is known of the person's set-up, for the overview; the agents and sessions are counted from Agent Server's rows. */
   facts: () => Promise<Omit<OverviewFacts, "agents" | "sessions">>;
   /** The events that change the facts: the overview is then drawn again. */
   factsChanged?: vscode.Event<unknown>[];
@@ -175,8 +175,8 @@ class HomePanel implements vscode.Disposable {
   private commands = new Map<string, KeptCommand>();
   /** The commands the overview's buttons may run: those the overview last sent names. */
   private allowed = new Set<string>();
-  /** Agent Studio's rows as last read, for the overview's counts. */
-  private studio: HomeNode[] = [];
+  /** Agent Server's rows as last read, for the overview's counts: the running agents and the sessions. */
+  private running: HomeNode[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Sections changed while the panel was hidden: read when it shows again. */
   private readonly stale = new Set<string>();
@@ -351,7 +351,7 @@ class HomePanel implements vscode.Disposable {
         void this.readSection(id).then((section) => {
           if (section) {
             this.post({ type: "home-section", body: section });
-            if (section.id === PRODUCT_VIEWS.studio) {
+            if (section.id === PRODUCT_VIEWS.server) {
               void this.postOverview();
             }
           }
@@ -382,7 +382,7 @@ class HomePanel implements vscode.Disposable {
   }
 
   /**
-   * The overview, from the facts read now and Agent Studio's rows as last read.
+   * The overview, from the facts read now and Agent Server's rows as last read.
    *
    * @returns The three products at a glance.
    */
@@ -391,9 +391,9 @@ class HomePanel implements vscode.Disposable {
     const overview = homeOverview({
       ...facts,
       agents: facts.signedIn
-        ? countNodes(this.studio, (context) => context === "runtime")
+        ? countNodes(this.running, (context) => context === "runtime")
         : undefined,
-      sessions: countNodes(this.studio, (context) =>
+      sessions: countNodes(this.running, (context) =>
         context.startsWith("session-"),
       ),
     });
@@ -444,8 +444,8 @@ class HomePanel implements vscode.Disposable {
         this.commands.set(key, command);
       }
       section.nodes = snapshot.nodes;
-      if (source.id === PRODUCT_VIEWS.studio) {
-        this.studio = snapshot.nodes;
+      if (source.id === PRODUCT_VIEWS.server) {
+        this.running = snapshot.nodes;
       }
     } catch (error) {
       section.error = error instanceof Error ? error.message : String(error);

@@ -7,12 +7,13 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 | Category               | Commands                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
-| Datalayer Agent Studio | Refresh Agent Studio, Open the Datalayer Chat, Create an Agent, Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                    |
-|                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
-|                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |
+| Datalayer Agent Studio | Refresh Agent Studio, Open the Datalayer Chat, Create an Agent                                                                                                                              |
 |                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Ship Tab                                                                                                 |
 |                        | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
 | Datalayer Agent Server | Check agent-server.yaml, Start the Agent Server, Refresh Agent Server, Open the Console, Grant a Waiting Call, Refuse a Waiting Call                                                        |
+|                        | Running agents: Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                                                                    |
+|                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
+|                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |
 | Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                               |
 |                        | New Notebook…, New Datalayer Document…, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                    |
 
@@ -24,7 +25,7 @@ Bottom right, beside your account:
 
 - the last **Agent Ready** score, once a website was audited; a click opens the Agent Ready view;
 - the number of calls waiting at the **Agent Server**, while one runs on this machine; it stands out when a call waits, and a click opens the Agent Server view;
-- the sessions waiting for you in **Agent Studio**.
+- the sessions waiting for you, listed in **Agent Server**.
 
 ## Signing in
 

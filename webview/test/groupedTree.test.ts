@@ -5,10 +5,11 @@
  */
 
 /**
- * The Agent Studio view's tree: Sessions, Agents and Spaces as three groups
- * of one tree, each read by its own provider; a group that reads Datalayer
- * offers the sign-in while nobody is signed in; a provider's change redraws
- * its group and no other.
+ * A view made of groups, each read by its own provider: Agent Studio is
+ * Spaces (what is built); Agent Server is its own rows, then Agents and
+ * Sessions (what runs and what is said to it). A group that reads
+ * Datalayer offers the sign-in while nobody is signed in; a provider's
+ * change redraws its group and no other.
  */
 
 import { describe, expect, it, vi } from "vitest";
@@ -50,11 +51,11 @@ vi.mock("vscode", () => {
 import { EventEmitter, TreeItem } from "vscode";
 
 import {
-  AgentStudioTreeProvider,
-  StudioGroupItem,
-  type StudioGroupSource,
-  StudioSignInItem,
-} from "../../src/providers/agentStudioTreeProvider";
+  GroupedTreeProvider,
+  GroupItem,
+  GroupSignInItem,
+  type GroupSource,
+} from "../../src/providers/groupedTreeProvider";
 
 /** A row of a stub provider. */
 class Row extends TreeItem {
@@ -82,45 +83,61 @@ function stub(roots: Row[]) {
 }
 
 const source = (
-  key: StudioGroupSource["key"],
+  key: GroupSource["key"],
   provider: unknown,
-  over: Partial<StudioGroupSource> = {},
-): StudioGroupSource => ({
+  over: Partial<GroupSource> = {},
+): GroupSource => ({
   key,
   label: key[0]!.toUpperCase() + key.slice(1),
   icon: "hubot",
   tooltip: "",
-  provider: provider as StudioGroupSource["provider"],
+  provider: provider as GroupSource["provider"],
   needsSignIn: false,
   what: `your ${key}`,
   ...over,
 });
 
-describe("the Agent Studio tree", () => {
+describe("the Agent Studio and Agent Server trees", () => {
   const session = new Row("A session", "session-open-local");
   const place = new Row("On this machine", "place", [session]);
   const runtime = new Row("My agent", "runtime");
   const space = new Row("Library", "space", [new Row("a.ipynb", "notebook")]);
   const root = new Row("Spaces", "root", [space]);
+  const hold = new Row("post_invoice", "server-approval-pending");
+  const approvals = new Row("Approvals", "", [hold]);
+  const actions = new Row("Actions", "");
 
   const build = (signedIn: boolean) => {
     const sessions = stub([place]);
     const agents = stub([runtime]);
     const spaces = stub([root]);
     let filter = "";
-    const tree = new AgentStudioTreeProvider(
-      [
-        source("sessions", sessions.provider, { description: () => filter }),
+    const own = stub([approvals, actions]);
+    // Agent Server: its own rows, then what runs and what is said to it.
+    const tree = new GroupedTreeProvider({
+      view: "server",
+      lead: own.provider as GroupSource["provider"],
+      sources: [
         source("agents", agents.provider, { needsSignIn: true }),
+        source("sessions", sessions.provider, { description: () => filter }),
+      ],
+      signedIn: () => signedIn,
+    });
+    // Agent Studio: what is built.
+    const studio = new GroupedTreeProvider({
+      view: "studio",
+      sources: [
         source("spaces", spaces.provider, {
           needsSignIn: true,
           wraps: (item) => item.contextValue === "root",
         }),
       ],
-      () => signedIn,
-    );
+      signedIn: () => signedIn,
+    });
     return {
       tree,
+      studio,
+      own,
       sessions,
       agents,
       spaces,
@@ -130,19 +147,32 @@ describe("the Agent Studio tree", () => {
     };
   };
 
-  it("is Sessions, Agents and Spaces, each a group with its own menu key", async () => {
+  it("Agent Server is its own rows, then Agents and Sessions, each a group with its own menu key", async () => {
     const { tree } = build(true);
-    const groups = (await tree.getChildren()) as StudioGroupItem[];
-    expect(groups.map((group) => [group.label, group.contextValue])).toEqual([
-      ["Sessions", "studio-sessions"],
-      ["Agents", "studio-agents"],
-      ["Spaces", "studio-spaces"],
+    const roots = (await tree.getChildren()) as TreeItem[];
+    expect(roots.map((row) => [row.label, row.contextValue])).toEqual([
+      ["Approvals", ""],
+      ["Actions", ""],
+      ["Agents", "server-agents"],
+      ["Sessions", "server-sessions"],
     ]);
-    expect(groups.map((group) => group.id)).toEqual([
-      "studio:sessions",
-      "studio:agents",
-      "studio:spaces",
+    expect(roots.slice(2).map((group) => group.id)).toEqual([
+      "server:agents",
+      "server:sessions",
     ]);
+    // The Agent Server's rows are its provider's own, at any depth.
+    expect(await tree.getChildren(approvals)).toEqual([hold]);
+    expect(tree.getTreeItem(hold)).toBe(hold);
+  });
+
+  it("Agent Studio is Spaces: no session and no running agent is in it", async () => {
+    const { studio } = build(true);
+    const groups = (await studio.getChildren()) as GroupItem[];
+    expect(groups.map((group) => [group.id, group.contextValue])).toEqual([
+      ["studio:spaces", "studio-spaces"],
+    ]);
+    expect(studio.group("sessions")).toBeUndefined();
+    expect(studio.group("agents")).toBeUndefined();
   });
 
   it("shows each group's rows as its provider answers them, at any depth", async () => {
@@ -154,10 +184,10 @@ describe("the Agent Studio tree", () => {
   });
 
   it("shows a provider's only wrapping root through: the spaces under Spaces", async () => {
-    const { tree } = build(true);
-    expect(await tree.getChildren(tree.group("spaces"))).toEqual([space]);
+    const { studio } = build(true);
+    expect(await studio.getChildren(studio.group("spaces"))).toEqual([space]);
     expect(
-      ((await tree.getChildren(space)) as Row[]).map((row) => row.label),
+      ((await studio.getChildren(space)) as Row[]).map((row) => row.label),
     ).toEqual(["a.ipynb"]);
   });
 
@@ -166,8 +196,9 @@ describe("the Agent Studio tree", () => {
     expect(await tree.getChildren(tree.group("sessions"))).toEqual([place]);
     const [row] = (await tree.getChildren(
       tree.group("agents"),
-    )) as StudioSignInItem[];
-    expect(row).toBeInstanceOf(StudioSignInItem);
+    )) as GroupSignInItem[];
+    expect(row).toBeInstanceOf(GroupSignInItem);
+    expect(row?.contextValue).toBe("server-sign-in");
     expect(row?.label).toBe("Sign in to see your agents");
     expect(row?.command?.command).toBe("datalayer.login");
     expect(await tree.getChildren(row)).toEqual([]);
@@ -184,7 +215,7 @@ describe("the Agent Studio tree", () => {
   });
 
   it("redraws a provider's group when it changed, its own row when the tree answered it", async () => {
-    const { tree, agents, spaces } = build(true);
+    const { tree, studio, agents, spaces } = build(true);
     const fired: unknown[] = [];
     tree.onDidChangeTreeData((element) => fired.push(element));
     agents.changed.fire(undefined);
@@ -192,10 +223,23 @@ describe("the Agent Studio tree", () => {
     await tree.getChildren(tree.group("agents"));
     agents.changed.fire(runtime);
     expect(fired[1]).toBe(runtime);
-    // The root shown through is no row of this tree: its group is redrawn.
-    spaces.changed.fire(root);
-    expect(fired[2]).toBe(tree.group("spaces"));
     tree.refresh();
-    expect(fired[3]).toBeUndefined();
+    expect(fired[2]).toBeUndefined();
+    // The root shown through is no row of this tree: its group is redrawn.
+    const drawn: unknown[] = [];
+    studio.onDidChangeTreeData((element) => drawn.push(element));
+    spaces.changed.fire(root);
+    expect(drawn).toEqual([studio.group("spaces")]);
+  });
+
+  it("reads the whole Agent Server tree again when its own rows changed, one row when it names it", async () => {
+    const { tree, own } = build(true);
+    const fired: unknown[] = [];
+    tree.onDidChangeTreeData((element) => fired.push(element));
+    own.changed.fire(undefined);
+    expect(fired).toEqual([undefined]);
+    await tree.getChildren();
+    own.changed.fire(approvals);
+    expect(fired[1]).toBe(approvals);
   });
 });
