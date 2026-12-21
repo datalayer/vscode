@@ -117,7 +117,7 @@ describe("the picker's choices", () => {
     const why = choices.flatMap((c) => (c.kind === "closed" ? [c.why] : []));
     expect(why).toEqual([
       "Support Desk is paused.",
-      "Support Desk is not always on, so no runtime holds its agent: turn on Always on in its Ship tab to talk to it here.",
+      "Support Desk is not always on, so no runtime holds its agent: turn on Always on in its Deploy tab to talk to it here.",
       "Support Desk is always on, but its runtime is not running: Its computer could not be started.",
     ]);
   });
@@ -499,7 +499,7 @@ describe("the review of 2026-10-07: live only, the version said, a signed user s
 
   it("says why none can be talked to, whatever the reason", () => {
     expect(noneTalkableSentence([])).toBe(
-      "You have no deployed agents: ship one from the Studio's Ship tab to talk to it here.",
+      "You have no deployed agents: deploy one from the Studio's Deploy tab to talk to it here.",
     );
     const closed = deploymentChoicesOf({
       deployments: [

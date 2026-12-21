@@ -106,13 +106,13 @@ describe("the command and its lines", () => {
   });
 });
 
-describe("Validate and Ship in the browser", () => {
+describe("Validate and Deploy in the browser", () => {
   it("opens the agent's tabs in the Studio", () => {
     expect(studioTabUrl("app-uid-0001", "validate")).toBe(
       "https://datalayer.ai/studio/agents/app-uid-0001?tab=validate",
     );
-    expect(studioTabUrl("app uid", "ship")).toBe(
-      "https://datalayer.ai/studio/agents/app%20uid?tab=ship",
+    expect(studioTabUrl("app uid", "deploy")).toBe(
+      "https://datalayer.ai/studio/agents/app%20uid?tab=deploy",
     );
   });
 

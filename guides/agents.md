@@ -5,7 +5,7 @@ An agent you built and deployed in the Datalayer Agent Studio answers in VS Code
 ## Open a conversation
 
 1. Sign in: **Datalayer: Login to Datalayer**.
-2. In the Studio, open the agent's **Ship** tab and turn on **Always on**. VS Code talks to the runtime of the always-on deployment.
+2. In the Studio, open the agent's **Deploy** tab and turn on **Always on**. VS Code talks to the runtime of the always-on deployment.
 3. Open the **Datalayer Chat** sidebar and pick the agent under **Your agents**. A deployment that cannot be talked to is listed under **Not available here**, with the reason: paused, not live, not always-on, or its runtime not running.
 4. Talk to it. The conversation is a session of the deployment, in your name, through the same session API as its hosted page.
 
@@ -25,7 +25,7 @@ The **Agent Studio** view shows what the Studio on datalayer.ai shows, as five g
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Agents**   | The agents you build, each with its state (Draft, Running, Paused, Failed), its last version and whether it is always on. The public demos and the agents shared with you are not listed. |
 | **Scenes**   | **My Scenes**, then the **Catalog**'s examples.                                                                                                                                           |
-| **Stages**   | **Your Stages**: your agents at an address on Datalayer, live or paused, each opening its Ship tab; then the public stages **On Datalayer**, which need no account.                       |
+| **Stages**   | **Your Stages**: your agents at an address on Datalayer, live or paused, each opening its Deploy tab; then the public stages **On Datalayer**, which need no account.                     |
 | **Battles**  | **Your battles**, then **The catalogue**'s.                                                                                                                                               |
 | **Rankings** | Every Battle played in the last 7 days: its plays, and under it each configuration with its win rate, its wins and its plays.                                                             |
 
@@ -49,4 +49,4 @@ An agent that takes only a signed user (`deployment.embedded.host.user: signed`)
 
 ## Try an agent while you build it
 
-**Datalayer Agent Studio: Try This Agent** opens the agent of the open agent spec (a `.yaml` declaring `schema: agent/v1`) or `app.py` beside the editor, with hot reload (`agent specs run <file> --web --watch`). A YAML declaring any other schema, the retired `loop.app/v1` among them, is refused: an agent spec declares `schema: agent/v1`. Its Validate and Ship tabs open in the Studio in the browser from the same menu, once the file is saved as an agent (`agent specs push <file> --agent <uid>`).
+**Datalayer Agent Studio: Try This Agent** opens the agent of the open agent spec (a `.yaml` declaring `schema: agent/v1`) or `app.py` beside the editor, with hot reload (`agent specs run <file> --web --watch`). A YAML declaring any other schema, the retired `loop.app/v1` among them, is refused: an agent spec declares `schema: agent/v1`. Its Validate and Deploy tabs open in the Studio in the browser from the same menu, once the file is saved as an agent (`agent specs push <file> --agent <uid>`).

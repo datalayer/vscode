@@ -689,7 +689,7 @@ export function stageNodes(stages: readonly StudioStage[]): ProductNode[] {
     return [
       noteNode(
         "studio:stages:none",
-        "Nothing of yours is on stage yet: ship an agent from its Ship tab.",
+        "Nothing of yours is on stage yet: deploy an agent from its Deploy tab.",
       ),
     ];
   }
@@ -704,14 +704,14 @@ export function stageNodes(stages: readonly StudioStage[]): ProductNode[] {
           ...(stage.slug ? [stage.slug] : []),
         ].join(" · "),
         tooltip: stage.live
-          ? "Live at its address on Datalayer. Opens its Ship tab in the Studio; the chat on its row talks to this stage."
-          : "Paused. Opens its Ship tab in the Studio.",
+          ? "Live at its address on Datalayer. Opens its Deploy tab in the Studio; the chat on its row talks to this stage."
+          : "Paused. Opens its Deploy tab in the Studio.",
         icon: "broadcast",
         color: stage.live ? "testing.iconPassed" : undefined,
         context: stage.live ? "studio-stage-live" : "studio-stage",
       },
       stage.agentUid
-        ? `/studio/agents/${encodeURIComponent(stage.agentUid)}?tab=ship`
+        ? `/studio/agents/${encodeURIComponent(stage.agentUid)}?tab=deploy`
         : STUDIO_GROUPS.stages.path,
     );
     // What the row's chat action opens: this deployment, by its uid.

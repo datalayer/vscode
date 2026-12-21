@@ -235,7 +235,7 @@ describe("datalayer.agentChat.enabled", () => {
         kind: "closed",
         uid: "dep-1",
         name: "Support Desk",
-        why: "Support Desk is not always on, so no runtime holds its agent: turn on Always on in its Ship tab to talk to it here.",
+        why: "Support Desk is not always on, so no runtime holds its agent: turn on Always on in its Deploy tab to talk to it here.",
       },
     ]);
   });

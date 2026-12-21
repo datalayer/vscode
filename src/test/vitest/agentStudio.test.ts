@@ -298,7 +298,7 @@ describe("the stages", () => {
     ]);
   });
 
-  it("are rows that say Live or Paused, and open the agent's Ship tab", () => {
+  it("are rows that say Live or Paused, and open the agent's Deploy tab", () => {
     const [mine, open] = studioGroupNodes("stages", {
       state: "read",
       value: studioStagesOf(body),
@@ -311,7 +311,7 @@ describe("the stages", () => {
       ["Paused one", "Paused · v2 · paused-one", "studio-stage"],
     ]);
     expect(mine?.children?.[0]?.target?.url).toBe(
-      "https://datalayer.ai/studio/agents/a2?tab=ship",
+      "https://datalayer.ai/studio/agents/a2?tab=deploy",
     );
     // The chat action of a live stage opens that stage's own deployment.
     expect(openDeploymentRequestOf(mine?.children?.[0])).toEqual({

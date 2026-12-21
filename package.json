@@ -688,8 +688,8 @@
         "category": "Datalayer Agent Studio"
       },
       {
-        "command": "datalayer.apps.openShip",
-        "title": "Open This Agent's Ship Tab",
+        "command": "datalayer.apps.openDeploy",
+        "title": "Open This Agent's Deploy Tab",
         "category": "Datalayer Agent Studio"
       },
       {
@@ -1008,7 +1008,7 @@
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
-          "command": "datalayer.apps.openShip",
+          "command": "datalayer.apps.openDeploy",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {

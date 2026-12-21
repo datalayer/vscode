@@ -9,7 +9,7 @@
  * (`agent/v1`) or an `app.py` open in the editor is run on this machine with
  * hot reload — `agent specs run <file> --web --watch` — and its Preview (the
  * page the embed draws, the Studio's Try tab's) opens in a panel beside the
- * editor; saved, it reloads. *Validate* and *Ship* open the agent's tabs in
+ * editor; saved, it reloads. *Validate* and *Deploy* open the agent's tabs in
  * the Studio in the browser once the file is pushed
  * (`agent specs push <file> --agent <uid>`: the browser does
  * both). A file that is neither is refused in a sentence: a YAML declaring
@@ -134,14 +134,14 @@ export function refusalLineOf(line: string): string | null {
 }
 
 /**
- * The agent's Validate or Ship tab in the Studio.
+ * The agent's Validate or Deploy tab in the Studio.
  *
  * @param uid - The agent's uid, once pushed.
- * @param tab - `validate` or `ship`.
+ * @param tab - `validate` or `deploy`.
  *
  * @returns The Studio page's address.
  */
-export function studioTabUrl(uid: string, tab: "validate" | "ship"): string {
+export function studioTabUrl(uid: string, tab: "validate" | "deploy"): string {
   return `${STUDIO_ORIGIN}/studio/agents/${encodeURIComponent(uid)}?tab=${tab}`;
 }
 
