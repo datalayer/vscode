@@ -683,8 +683,8 @@
         "icon": "$(play)"
       },
       {
-        "command": "datalayer.apps.openValidate",
-        "title": "Open This Agent's Validate Tab",
+        "command": "datalayer.apps.openGovern",
+        "title": "Open This Agent's Govern Tab",
         "category": "Datalayer Agent Studio"
       },
       {
@@ -1004,7 +1004,7 @@
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
-          "command": "datalayer.apps.openValidate",
+          "command": "datalayer.apps.openGovern",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
