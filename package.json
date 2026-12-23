@@ -88,7 +88,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
     "@datalayer/agent-ready": "^0.0.12",
-    "@datalayer/agent-runtimes": "^1.13.31",
+    "@datalayer/agent-runtimes": "^1.13.82",
     "@datalayer/agent-server": "^0.0.8",
     "@datalayer/core": "^1.3.3",
     "@datalayer/design": "^1.0.18",
