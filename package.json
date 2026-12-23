@@ -2595,12 +2595,12 @@
         "datalayer.local.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Start a local runtime (`agent serve local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
+          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
         },
         "datalayer.local.agentPath": {
           "type": "string",
           "default": "",
-          "description": "Where `agent` is (the agent-runtimes command, 1.10.11 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+          "description": "Where `agent` is (the agent-runtimes command, 1.13.82 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
         },
         "datalayer.agentReady.url": {
           "type": "string",

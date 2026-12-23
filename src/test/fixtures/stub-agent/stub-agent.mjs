@@ -1,7 +1,7 @@
 // A stand-in for `agent` in the extension-host suite: no
 // Python, no model, no key. It answers `--version`, serves a local runtime
-// (`serve local:`, the only serve it knows: a bare `serve` is a runtime on
-// Datalayer since agent-runtimes 1.10.11, refused here) with the routes the
+// (`run local:`, the only run it knows: a bare `run` is a runtime on
+// Datalayer, refused here) with the routes the
 // extension calls — the harness catalogue, the agent configured and listed
 // with its ULID, a session of it opened and listed under that ULID
 // (`/api/v1/agents/<AGENT_ULID>/sessions`) — and serves an agent's page (`specs run
@@ -109,14 +109,14 @@ if (args[0] === "--version") {
   process.exit(0);
 }
 
-if (args[0] === "serve" && args[1] !== "local:") {
+if (args[0] === "run" && args[1] !== "local:") {
   console.error(
-    `✗ The stub agent serves on this machine with \`serve local:\` only, not: ${args.join(" ")}`,
+    `✗ The stub agent serves on this machine with \`run local:\` only, not: ${args.join(" ")}`,
   );
   process.exit(2);
 }
 
-if (args[0] === "serve") {
+if (args[0] === "run") {
   const sessions = [];
   let configured = null;
   // The approvals, as the runtime's websocket lists them: one raised per
@@ -357,7 +357,7 @@ if (args[0] === "serve") {
   process.on("SIGTERM", () => process.exit(0));
 } else {
   console.error(
-    `The stub agent knows --version, serve local: and specs run --web; not: ${args.join(" ")}`,
+    `The stub agent knows --version, run local: and specs run --web; not: ${args.join(" ")}`,
   );
   process.exit(2);
 }

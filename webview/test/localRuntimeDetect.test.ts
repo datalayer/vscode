@@ -9,7 +9,7 @@
 /**
  * The local runtime: where `agent` is looked for, the version read,
  * the refusals (absent, too old, unanswered) each naming the install line,
- * the port parsed from `agent serve local:`'s lines, the environment handed (the
+ * the port parsed from `agent run local:`'s lines, the environment handed (the
  * trimmed set, the declared credentials by name and nothing undeclared, the
  * folder as the workspace, the file store, the token when signed in), and
  * the chat's handle for a local place.
@@ -113,20 +113,20 @@ describe("the refusals", () => {
     }
   });
 
-  it("requires 1.10.11, the release whose serve takes local: for this machine", () => {
-    expect(AGENT_MIN_VERSION).toBe("1.10.11");
+  it("requires 1.13.82, the release whose command is server", () => {
+    expect(AGENT_MIN_VERSION).toBe("1.13.82");
   });
 
-  it("refuses 1.10.10, whose serve knows no local:, in the extension's words", () => {
+  it("refuses 1.13.81, whose command is serve, in the extension's words", () => {
     const detection = agentDetection({
       path: "/usr/bin/agent",
-      versionOutput: "agent_runtimes: 1.10.10",
+      versionOutput: "agent_runtimes: 1.13.81",
     });
     expect(detection).toEqual({
       ok: false,
       reason: "too-old",
       sentence:
-        "`agent` at /usr/bin/agent is agent-runtimes 1.10.10, and this extension needs 1.10.11 or later: " +
+        "`agent` at /usr/bin/agent is agent-runtimes 1.13.81, and this extension needs 1.13.82 or later: " +
         `update it with \`${INSTALL_LINE}\`.`,
     });
   });
@@ -135,9 +135,9 @@ describe("the refusals", () => {
     expect(
       agentDetection({
         path: "/usr/bin/agent",
-        versionOutput: "Agent Runtimes Chat v1.10.11",
+        versionOutput: "Agent Runtimes Chat v1.13.82",
       }),
-    ).toEqual({ ok: true, path: "/usr/bin/agent", version: "1.10.11" });
+    ).toEqual({ ok: true, path: "/usr/bin/agent", version: "1.13.82" });
     expect(
       agentDetection({
         path: "/usr/bin/agent",
@@ -148,9 +148,9 @@ describe("the refusals", () => {
 });
 
 describe("the port and the start", () => {
-  it("starts agent serve local: (this machine, no agent) on loopback with a free port", () => {
+  it("starts agent run local: (this machine, no agent) on loopback with a free port", () => {
     expect(AGENT_SERVE_ARGUMENTS).toEqual([
-      "serve",
+      "run",
       "local:",
       "--host",
       "127.0.0.1",
@@ -159,7 +159,7 @@ describe("the port and the start", () => {
     ]);
   });
 
-  it("reads the port from the lines agent serve local: writes", () => {
+  it("reads the port from the lines agent run local: writes", () => {
     expect(
       portOf(
         "INFO agent_runtimes.commands.serve Auto-selected free port 41231",

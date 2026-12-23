@@ -10,9 +10,9 @@
  * The pure part is agent-runtimes' `portable/localRuntime.ts`, the one
  * Datalayer Desktop imports too: the candidate paths (`datalayer.local.agentPath`,
  * else `PATH`, then `uv tool`'s and `pipx`'s bins), the version floor
- * (`AGENT_MIN_VERSION`, the release whose `agent serve local:` is a
- * server on this machine, bare `serve` being a runtime on Datalayer), the
- * serve arguments (`agent serve local: --host 127.0.0.1 --port 0`), the port
+ * (`AGENT_MIN_VERSION`, the release whose command is `agent server`,
+ * `local:` for a server on this machine, bare `run` being a runtime on Datalayer), the
+ * run arguments (`agent run local: --host 127.0.0.1 --port 0`), the port
  * line, the trimmed environment and the picker's handle. This module binds
  * them to the extension's words (`VSCODE_HOST`) and adds the sentence
  * of the setting that turns the local runtime off.

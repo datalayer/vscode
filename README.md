@@ -62,7 +62,7 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 ## A coding agent in your folder
 
-Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.10.11 or later) once:
+Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.82 or later) once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
