@@ -5,8 +5,9 @@
  */
 
 /**
- * The *Datalayer* home page. Its first tab is the overview of the three
- * products (`Overview`); the others are the sidebar's views — Agent Ready,
+ * The *Datalayer* home page. Its first tab is the person's agents and
+ * sessions with their actions (`AgentsAndSessions`), then the overview of
+ * the three products (`Overview`); the others are the sidebar's views — Agent Ready,
  * Agent Studio, Agent Server, Outline, Settings — one tab each. The items
  * are the sidebar trees' own, read by the extension host
  * (`ui/home/homeSnapshot`); a click runs the item's own command on the
@@ -98,6 +99,7 @@ import {
 } from "@datalayer/agent-runtimes/lib/portable/activity";
 import {
   sessionStateOf,
+  type AgentsHomeState,
   type HomeNode,
   type HomePageMessage,
   type HomeSection,
@@ -105,6 +107,7 @@ import {
 } from "../../src/ui/home/homeSnapshot";
 import type { HomeOverview } from "../../src/products/overview";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
+import { AgentsAndSessions } from "./AgentsAndSessions";
 import { Overview } from "./Overview";
 import { productInks, ProductsRing, useRingPalette } from "./ProductsRing";
 
@@ -432,6 +435,8 @@ export interface HomePageProps {
 /** The *Datalayer* page: the sidebar's blocks, one section each. */
 export function HomePage({ colorMode }: HomePageProps) {
   const [state, setState] = useState<HomeState | undefined>();
+  // The person's agents and sessions: their own message, read apart.
+  const [agentsHome, setAgentsHome] = useState<AgentsHomeState | undefined>();
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
   // What is shown: the overview until a view's tab is picked, then that view.
   const [tab, setTab] = useState<string | undefined>();
@@ -444,6 +449,8 @@ export function HomePage({ colorMode }: HomePageProps) {
       if (message?.type === "home-state") {
         setState(message.body as HomeState);
         setRefreshing({});
+      } else if (message?.type === "home-agents") {
+        setAgentsHome(message.body as AgentsHomeState);
       } else if (message?.type === "home-overview") {
         const overview = message.body as HomeOverview;
         setState((was) => (was ? { ...was, overview } : was));
@@ -542,6 +549,7 @@ export function HomePage({ colorMode }: HomePageProps) {
             </UnderlineNav>
             {!shown && (
               <Box sx={{ mt: 3 }}>
+                <AgentsAndSessions state={agentsHome} post={post} />
                 <Overview
                   overview={state.overview}
                   onAct={(command) => post({ type: "act", command })}

@@ -8,6 +8,16 @@ The **Sessions** group of the **Agent Server** view, in the Datalayer sidebar, l
 
 Each session shows its state (open, paused, ended, answering or waiting for you), its agent and the coding agent it runs on, its turns, and where it comes from (forked from another session, or imported from an export). Filter by agent, state and title from the filter icon on the **Sessions** row; the row then says the filter. The group refreshes when you sign in, when a local runtime starts or stops, and with the view's refresh button. It never polls.
 
+## From the Home page
+
+**Datalayer: Home** lists your agents and your open and paused sessions above its tabs, as `agent` lists them when it starts: more than six sessions are cut to the first three and the last three, with a row that shows them all. On each row: **Open** (join the session in the Datalayer Chat), **New session** (on a running agent), **Pause**, **Resume**, **Remove**.
+
+- **Pause a session**: what runs in it is cancelled and it waits, paused; its agent runs on, with its other sessions (`agent sessions pause <address>`).
+- **Pause an agent**: every session on it is paused and its runtime freed, its uid and every session's address kept (`agent runtimes pause <uid>`). **Resume** brings it back with its sessions as they were; a session paused with its agent is resumed by resuming the agent.
+- **Remove an agent**: asked first; its sessions end, each conversation kept as ended history (readable, never resumed), and its runtime is deleted (`agent runtimes rm <uid>`). **Remove a session**: asked first; it is deleted with its conversation.
+
+An agent starting, pausing or resuming is read again every few seconds until it settles.
+
 ## What you can do with a session
 
 Right-click a session. These are the same verbs `agent sessions` and the web chat offer, sent to its agent's sessions on the runtime that holds it:
@@ -33,7 +43,7 @@ A team run's seat, or a session on Datalayer whose runtime the chat does not lis
 
 A coding agent (Claude Code, Codex, or any coding agent of the catalogue) runs in a workspace folder **on your own machine**, behind the Shield, through a **local runtime** the extension starts for that folder (`agent run local:`, one per folder, never at startup).
 
-`agent` (agent-runtimes 1.13.82 or later) is a prerequisite, not bundled. Install it once:
+`agent` (agent-runtimes 1.13.83 or later) is a prerequisite, not bundled. Install it once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'

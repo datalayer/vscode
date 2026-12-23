@@ -671,6 +671,23 @@
         "category": "Datalayer Agent Server"
       },
       {
+        "command": "datalayer.decks.open",
+        "title": "Open Decks",
+        "category": "Datalayer",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "datalayer.decks.new",
+        "title": "New Deck…",
+        "category": "Datalayer",
+        "icon": "$(add)"
+      },
+      {
+        "command": "datalayer.decks.stop",
+        "title": "Stop the Decks Server",
+        "category": "Datalayer"
+      },
+      {
         "command": "datalayer.sessions.startHere",
         "title": "Start a Coding Agent Here",
         "category": "Datalayer Agent Server",
@@ -2601,6 +2618,11 @@
           "type": "string",
           "default": "",
           "description": "Where `agent` is (the agent-runtimes command, 1.13.83 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+        },
+        "datalayer.decks.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open or create a deck, on a free port of 127.0.0.1, and stopped with the folder or the window."
         },
         "datalayer.agentReady.url": {
           "type": "string",

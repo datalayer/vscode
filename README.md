@@ -27,7 +27,7 @@ Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**
 
 Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
 
-**Datalayer: Home** opens the three products on one page: the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
+**Datalayer: Home** opens your agents and sessions first, then the three products on one page. **Your agents and sessions**: your agents on Datalayer, running, starting or pausing, then paused, each with its phase, how many sessions are on it and an _always-on_ mark when it is one; your open and paused sessions, on Datalayer and on this machine, most recent first, cut to the first three and the last three with a row that shows them all. Each row has its actions: **Open** a session in the Datalayer Chat (join it), **New session** on a running agent, **Pause**, **Resume** and **Remove** (asked first: removing an agent ends its sessions, their conversations kept as ended history). Pausing a session leaves its agent running with its other sessions; a session paused with its agent comes back when you resume the agent. Every refusal is the service's own sentence, above the lists. Then the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
 
 The status bar (bottom right) shows your last Agent Ready score and the number of calls waiting at the Agent Server; a click opens the view. When a call starts waiting, a notification offers **Grant**, **Refuse** and **Open**; `datalayer.agentServer.notifyApprovals` turns it off.
 
@@ -62,7 +62,7 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 ## A coding agent in your folder
 
-Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.82 or later) once:
+Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.83 or later) once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -71,6 +71,18 @@ uv tool install 'agent-runtimes[shield]'
 Then **Datalayer Agent Server: Check a Coding Agent on This Machine**, and **Datalayer Agent Server: Start a Coding Agent Here**.
 
 [More about local coding agents →](guides/sessions.md#a-coding-agent-in-your-folder)
+
+## Decks
+
+Create and edit slide decks in the editor, with an agent beside them that writes and changes them. **Datalayer: New Deck…** asks a title, creates the starter deck and opens it; **Datalayer: Open Decks** opens your decks; both are also on the Home page. Install `decks` once:
+
+```bash
+uv tool install datalayer_decks
+```
+
+The first deck you open in a folder starts that folder's **decks server** (`decks server`, datalayer_decks 1.0.30 or later) in the background, on a free port of 127.0.0.1 only: one per folder, its output in the _Datalayer: Decks_ channel, stopped when the folder closes, when VS Code closes, or with **Datalayer: Stop the Decks Server**. Decks are kept as YAML in `~/.datalayer/decks` (or `DATALAYER_DECKS_DIR`).
+
+The deck opens in an editor tab from the server's own address. The agent beside it changes the deck with the deck's own tools, and reads and writes the files of your folder through the server's MCP server (`list_files`, `read_file`, `write_file`, nothing outside the folder), which answers that page on this machine only. Pick its model from the chat's footer; sign in to Datalayer in the deck's panel the first time (its inference is Datalayer's, billed in credits).
 
 ## Notebooks and documents
 
@@ -96,7 +108,7 @@ All commands and settings: [guides/commands-and-settings.md](guides/commands-and
 
 ## Support
 
-[GitHub issues](https://github.com/datalayer/vscode/issues) · [Datalayer docs](https://docs.datalayer.ai) · [datalayer.ai](https://datalayer.ai)
+[support@datalayer.ai](mailto:support@datalayer.ai) · [GitHub issues](https://github.com/datalayer/vscode/issues) · [Datalayer docs](https://docs.datalayer.ai) · [datalayer.ai](https://datalayer.ai)
 
 ## License
 

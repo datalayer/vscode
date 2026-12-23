@@ -1,0 +1,251 @@
+/*
+ * Copyright (c) 2021-2025 Datalayer, Inc.
+ *
+ * MIT License
+ */
+
+/**
+ * Decks in the editor: *Datalayer: Open Decks* shows a folder's decks,
+ * *Datalayer: New Deck…* creates one (the starter deck the interface's New
+ * deck makes) and opens it, *Datalayer: Stop the Decks Server* stops the
+ * folder's server. Each starts the folder's decks server first
+ * (`services/decks/decksServerService`), a background process the
+ * extension manages; the decks page opens in an editor tab framing the
+ * server's own origin (`ui/decks/decksPanelHtml`), where its agent finds
+ * its MCP server in `/config` and the deck's editing tools as the page's
+ * own. One tab per folder, revealed when open.
+ *
+ * @module commands/decks
+ */
+
+import {
+  DECKS_INSTALL_LINE,
+  DECKS_WORDS,
+  deckPageUrl,
+} from "@datalayer/agent-runtimes/lib/portable/decksServer";
+import * as vscode from "vscode";
+
+import {
+  type DecksServer,
+  DecksServerRefused,
+  type DecksServerService,
+} from "../services/decks/decksServerService";
+import { decksPanelHtml } from "../ui/decks/decksPanelHtml";
+import {
+  DECKS_NEW_COMMAND,
+  DECKS_OPEN_COMMAND,
+  DECKS_STOP_COMMAND,
+} from "./decksIds";
+
+/** The deck view's type. */
+export const DECKS_VIEW_TYPE = "datalayer.decks";
+
+/**
+ * Shows why the decks server was not started, with the install line to copy
+ * and the channel to read.
+ *
+ * @param decks - The service, whose channel is shown.
+ * @param error - What was thrown.
+ */
+async function showDecksRefusal(
+  decks: DecksServerService,
+  error: unknown,
+): Promise<void> {
+  const sentence = error instanceof Error ? error.message : String(error);
+  const install =
+    error instanceof DecksServerRefused &&
+    (error.reason === "absent" ||
+      error.reason === "too-old" ||
+      error.reason === "unanswered");
+  const choices = install ? ["Copy the install line"] : ["Show the output"];
+  const picked = await vscode.window.showErrorMessage(sentence, ...choices);
+  if (picked === "Copy the install line") {
+    await vscode.env.clipboard.writeText(DECKS_INSTALL_LINE);
+  } else if (picked === "Show the output") {
+    decks.showLog();
+  }
+}
+
+/**
+ * The folder whose decks are opened: the only one, else the one picked.
+ *
+ * @returns The folder, or undefined when none is open or the person cancelled.
+ */
+async function pickFolder(): Promise<vscode.WorkspaceFolder | undefined> {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  if (folders.length === 0) {
+    void vscode.window.showErrorMessage(DECKS_WORDS.noFolder);
+    return undefined;
+  }
+  if (folders.length === 1) {
+    return folders[0];
+  }
+  return vscode.window.showWorkspaceFolderPick({
+    placeHolder: "Whose files does the deck's agent read and write?",
+  });
+}
+
+/** The deck views, one per folder. */
+class DeckViews implements vscode.Disposable {
+  private readonly panels = new Map<string, vscode.WebviewPanel>();
+
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  /**
+   * Shows a folder's decks, or one deck, from its server's origin.
+   *
+   * @param server - The folder's running server.
+   * @param deckId - A deck to open, or nothing for the list.
+   */
+  async show(server: DecksServer, deckId?: string): Promise<void> {
+    const key = server.folder.uri.fsPath;
+    const title = `Decks — ${server.folder.name}`;
+    // The server's address as this window reaches it: the same on a local
+    // machine, forwarded on a remote one — loopback, its own origin.
+    const external = await vscode.env.asExternalUri(
+      vscode.Uri.parse(server.origin),
+    );
+    const src = deckPageUrl(external.toString(true), deckId);
+    let panel = this.panels.get(key);
+    if (!panel) {
+      panel = vscode.window.createWebviewPanel(
+        DECKS_VIEW_TYPE,
+        title,
+        vscode.ViewColumn.Active,
+        {
+          // The framed page runs its own scripts: a sandbox without them would stop it.
+          enableScripts: true,
+          retainContextWhenHidden: true,
+          localResourceRoots: [],
+        },
+      );
+      panel.iconPath = vscode.Uri.joinPath(
+        this.context.extensionUri,
+        "images",
+        "datalayer-logo.png",
+      );
+      this.panels.set(key, panel);
+      panel.onDidDispose(() => this.panels.delete(key));
+    }
+    panel.title = title;
+    panel.webview.html = decksPanelHtml(src, title);
+    panel.reveal();
+  }
+
+  /**
+   * Closes a folder's view, or every view.
+   *
+   * @param folder - The folder, or nothing for all.
+   */
+  close(folder?: vscode.WorkspaceFolder): void {
+    for (const [key, panel] of [...this.panels]) {
+      if (!folder || folder.uri.fsPath === key) {
+        panel.dispose();
+      }
+    }
+  }
+
+  dispose(): void {
+    this.close();
+  }
+}
+
+/**
+ * Registers the decks commands; the service is disposed with the
+ * extension, which stops every server it started.
+ *
+ * @param context - The extension context.
+ * @param decks - The decks servers.
+ */
+export function registerDecksCommands(
+  context: vscode.ExtensionContext,
+  decks: DecksServerService,
+): void {
+  const views = new DeckViews(context);
+
+  const serverOf = async (
+    folder: vscode.WorkspaceFolder,
+  ): Promise<DecksServer | undefined> => {
+    try {
+      return await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: DECKS_WORDS.starting(folder.name),
+        },
+        () => decks.ensureRunning(folder),
+      );
+    } catch (error) {
+      await showDecksRefusal(decks, error);
+      return undefined;
+    }
+  };
+
+  context.subscriptions.push(
+    decks,
+    views,
+    vscode.commands.registerCommand(DECKS_OPEN_COMMAND, async () => {
+      const folder = await pickFolder();
+      const server = folder && (await serverOf(folder));
+      if (server) {
+        await views.show(server);
+      }
+    }),
+    vscode.commands.registerCommand(DECKS_NEW_COMMAND, async () => {
+      const folder = await pickFolder();
+      if (!folder) {
+        return;
+      }
+      const title = await vscode.window.showInputBox({
+        prompt: DECKS_WORDS.newDeckPrompt,
+        placeHolder: "Quarterly review",
+        validateInput: (value) =>
+          /[a-z0-9]/i.test(value)
+            ? undefined
+            : "A title needs a letter or a digit to name the deck.",
+      });
+      if (!title) {
+        return;
+      }
+      const server = await serverOf(folder);
+      if (!server) {
+        return;
+      }
+      try {
+        const id = await decks.createDeck(server, title.trim());
+        await views.show(server, id);
+        void vscode.window.showInformationMessage(DECKS_WORDS.created(id));
+      } catch (error) {
+        await showDecksRefusal(decks, error);
+      }
+    }),
+    vscode.commands.registerCommand(DECKS_STOP_COMMAND, async () => {
+      const running = decks.list();
+      if (running.length === 0) {
+        void vscode.window.showInformationMessage(
+          "No decks server runs: Datalayer: Open Decks starts one.",
+        );
+        return;
+      }
+      const folder =
+        running.length === 1
+          ? running[0].folder
+          : await vscode.window.showWorkspaceFolderPick({
+              placeHolder: "Stop the decks server of which folder?",
+            });
+      if (!folder) {
+        return;
+      }
+      views.close(folder);
+      await decks.stop(folder);
+    }),
+    // A server that exits or is stopped closes its view: a command starts it again.
+    decks.onDidChange(() => {
+      const live = new Set(decks.list().map((server) => server.folder.uri.fsPath));
+      for (const folder of vscode.workspace.workspaceFolders ?? []) {
+        if (!live.has(folder.uri.fsPath)) {
+          views.close(folder);
+        }
+      }
+    }),
+  );
+}

@@ -55,7 +55,7 @@ import {
 } from "../ui/home/homeSnapshot";
 import { getHomeHtml } from "../ui/templates/homeTemplate";
 import type { AgentsHome } from "./agentsHome";
-import { DECKS_NEW_COMMAND, DECKS_OPEN_COMMAND } from "./decks";
+import { DECKS_NEW_COMMAND, DECKS_OPEN_COMMAND } from "./decksIds";
 import { PROFILE_COMMAND } from "./profile";
 
 /** The command's id. */

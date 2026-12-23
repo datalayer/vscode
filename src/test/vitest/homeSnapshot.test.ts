@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_SNAPSHOT_OPTIONS,
+  HOME_ACTIONS,
   type HomeNode,
   iconOf,
   keyedBySection,
@@ -378,5 +379,66 @@ describe("a section's refresh, asked by the page", () => {
       false,
     );
     expect(drawn).toEqual([]);
+  });
+});
+
+describe("the agents and sessions' messages", () => {
+  it("takes a row's action, an agent's by its uid, a session's by its key", () => {
+    expect(
+      pageMessageOf({
+        type: "agents-act",
+        target: "agent",
+        uid: "01KRUNNING",
+        action: "pause",
+      }),
+    ).toEqual({
+      type: "agents-act",
+      target: "agent",
+      uid: "01KRUNNING",
+      action: "pause",
+    });
+    expect(
+      pageMessageOf({
+        type: "agents-act",
+        target: "session",
+        key: "datalayer:S1",
+        action: "new-session",
+      }),
+    ).toEqual({
+      type: "agents-act",
+      target: "session",
+      key: "datalayer:S1",
+      action: "new-session",
+    });
+    expect(HOME_ACTIONS).toEqual([
+      "open",
+      "new-session",
+      "pause",
+      "resume",
+      "remove",
+    ]);
+  });
+
+  it("refuses an unknown action, target or a row named by nothing", () => {
+    expect(
+      pageMessageOf({ type: "agents-act", target: "agent", uid: "u", action: "delete" }),
+    ).toBeUndefined();
+    expect(
+      pageMessageOf({ type: "agents-act", target: "runtime", uid: "u", action: "pause" }),
+    ).toBeUndefined();
+    expect(
+      pageMessageOf({ type: "agents-act", target: "session", key: "", action: "pause" }),
+    ).toBeUndefined();
+  });
+
+  it("takes a refresh and the decks' two buttons", () => {
+    expect(pageMessageOf({ type: "agents-refresh" })).toEqual({
+      type: "agents-refresh",
+    });
+    expect(pageMessageOf({ type: "decks", action: "new" })).toEqual({
+      type: "decks",
+      action: "new",
+    });
+    expect(pageMessageOf({ type: "decks", action: "rm" })).toBeUndefined();
   });
 });

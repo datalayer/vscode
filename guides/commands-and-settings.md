@@ -15,6 +15,7 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 |                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
 |                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |
 | Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                               |
+|                        | Decks: Open Decks, New Deck…, Stop the Decks Server                                                                                                                                         |
 |                        | New Notebook…, New Datalayer Document…, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                    |
 
 A command that acts on one row (a session, a runtime, a snapshot, a file of a space, an address of your site) is on that row, as an icon or in its right-click menu, and not in the palette.
@@ -53,7 +54,11 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 **Local runtime**
 
 - `datalayer.local.enabled`: start a local runtime (`agent run local:`) in a workspace folder when a session asks for it (default: on).
-- `datalayer.local.agentPath`: where `agent` (agent-runtimes 1.13.82 or later) is; empty looks on PATH, then under uv tool's and pipx's bins.
+- `datalayer.local.agentPath`: where `agent` (agent-runtimes 1.13.83 or later) is; empty looks on PATH, then under uv tool's and pipx's bins.
+
+**Decks**
+
+- `datalayer.decks.path`: where `decks` (datalayer_decks 1.0.30 or later) is; empty looks on PATH, then under uv tool's and pipx's bins. A folder's decks server starts when you open or create a deck there.
 
 **Runtimes**
 
