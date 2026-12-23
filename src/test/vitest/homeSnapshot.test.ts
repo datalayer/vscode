@@ -421,13 +421,28 @@ describe("the agents and sessions' messages", () => {
 
   it("refuses an unknown action, target or a row named by nothing", () => {
     expect(
-      pageMessageOf({ type: "agents-act", target: "agent", uid: "u", action: "delete" }),
+      pageMessageOf({
+        type: "agents-act",
+        target: "agent",
+        uid: "u",
+        action: "delete",
+      }),
     ).toBeUndefined();
     expect(
-      pageMessageOf({ type: "agents-act", target: "runtime", uid: "u", action: "pause" }),
+      pageMessageOf({
+        type: "agents-act",
+        target: "runtime",
+        uid: "u",
+        action: "pause",
+      }),
     ).toBeUndefined();
     expect(
-      pageMessageOf({ type: "agents-act", target: "session", key: "", action: "pause" }),
+      pageMessageOf({
+        type: "agents-act",
+        target: "session",
+        key: "",
+        action: "pause",
+      }),
     ).toBeUndefined();
   });
 

@@ -433,7 +433,12 @@ class HomePanel implements vscode.Disposable {
     if (said !== undefined) {
       this.agentsSaid = said;
     }
+    const panel = this.panel;
     const body = await this.services.agents.read(this.agentsSaid);
+    if (this.panel !== panel) {
+      // Closed while it was read: nothing is posted, no timer left behind.
+      return;
+    }
     this.post({ type: "home-agents", body });
     if (body.agents.some((agent) => agent.state === "changing")) {
       if (this.agentsTimer) {

@@ -133,10 +133,20 @@ function Row({
       <Text aria-hidden sx={{ color: "fg.muted", width: 12, flexShrink: 0 }}>
         {mark}
       </Text>
-      <Box sx={{ flex: 1, minWidth: 0, display: "flex", gap: 2, alignItems: "baseline" }}>
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          display: "flex",
+          gap: 2,
+          alignItems: "baseline",
+        }}
+      >
         <Text sx={{ ...ONE_LINE, fontWeight: "semibold" }}>{title}</Text>
         {badge}
-        <Text sx={{ ...ONE_LINE, color: "fg.muted", fontSize: 0 }}>{detail}</Text>
+        <Text sx={{ ...ONE_LINE, color: "fg.muted", fontSize: 0 }}>
+          {detail}
+        </Text>
       </Box>
       {children}
     </Box>
@@ -168,7 +178,12 @@ function AgentRow({
         .join(" · ")}
       tooltip={agent.uid}
     >
-      <Actions actions={agent.actions} name={agent.name} busy={busy} onAct={onAct} />
+      <Actions
+        actions={agent.actions}
+        name={agent.name}
+        busy={busy}
+        onAct={onAct}
+      />
     </Row>
   );
 }
@@ -197,7 +212,12 @@ function SessionRow({
         .join(" · ")}
       tooltip={session.address || session.uid}
     >
-      <Actions actions={session.actions} name={title} busy={busy} onAct={onAct} />
+      <Actions
+        actions={session.actions}
+        name={title}
+        busy={busy}
+        onAct={onAct}
+      />
     </Row>
   );
 }
@@ -360,7 +380,12 @@ export function AgentsAndSessions({ state, post }: AgentsAndSessionsProps) {
                 busy={busy === agent.uid}
                 onAct={(action) =>
                   act(
-                    { type: "agents-act", target: "agent", uid: agent.uid, action },
+                    {
+                      type: "agents-act",
+                      target: "agent",
+                      uid: agent.uid,
+                      action,
+                    },
                     agent.uid,
                   )
                 }
@@ -379,14 +404,27 @@ export function AgentsAndSessions({ state, post }: AgentsAndSessionsProps) {
                 busy={busy === session.key}
                 onAct={(action) =>
                   act(
-                    { type: "agents-act", target: "session", key: session.key, action },
+                    {
+                      type: "agents-act",
+                      target: "session",
+                      key: session.key,
+                      action,
+                    },
                     session.key,
                   )
                 }
               />
             ))}
             {cut.hidden > 0 && (
-              <Box as="li" sx={{ px: 3, py: 1, borderTop: "1px solid", borderColor: "border.muted" }}>
+              <Box
+                as="li"
+                sx={{
+                  px: 3,
+                  py: 1,
+                  borderTop: "1px solid",
+                  borderColor: "border.muted",
+                }}
+              >
                 <Button
                   size="small"
                   variant="invisible"
@@ -404,14 +442,27 @@ export function AgentsAndSessions({ state, post }: AgentsAndSessionsProps) {
                 busy={busy === session.key}
                 onAct={(action) =>
                   act(
-                    { type: "agents-act", target: "session", key: session.key, action },
+                    {
+                      type: "agents-act",
+                      target: "session",
+                      key: session.key,
+                      action,
+                    },
                     session.key,
                   )
                 }
               />
             ))}
             {all && state.sessions.length > HOME_SESSIONS_SHOWN && (
-              <Box as="li" sx={{ px: 3, py: 1, borderTop: "1px solid", borderColor: "border.muted" }}>
+              <Box
+                as="li"
+                sx={{
+                  px: 3,
+                  py: 1,
+                  borderTop: "1px solid",
+                  borderColor: "border.muted",
+                }}
+              >
                 <Button
                   size="small"
                   variant="invisible"

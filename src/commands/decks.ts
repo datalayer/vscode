@@ -13,7 +13,9 @@
  * extension manages; the decks page opens in an editor tab framing the
  * server's own origin (`ui/decks/decksPanelHtml`), where its agent finds
  * its MCP server in `/config` and the deck's editing tools as the page's
- * own. One tab per folder, revealed when open.
+ * own. One tab per folder, revealed when open. In a window that reaches the
+ * server through a forwarded address that is not loopback (a codespace, a
+ * tunnel in a browser), the MCP server refuses the page: the person is told.
  *
  * @module commands/decks
  */
@@ -22,6 +24,7 @@ import {
   DECKS_INSTALL_LINE,
   DECKS_WORDS,
   deckPageUrl,
+  onLoopback,
 } from "@datalayer/agent-runtimes/lib/portable/decksServer";
 import * as vscode from "vscode";
 
@@ -105,9 +108,19 @@ class DeckViews implements vscode.Disposable {
     const external = await vscode.env.asExternalUri(
       vscode.Uri.parse(server.origin),
     );
-    const src = deckPageUrl(external.toString(true), deckId);
+    const address = external.toString(true);
+    const src = deckPageUrl(new URL(address).origin, deckId);
     let panel = this.panels.get(key);
+    if (panel && !deckId) {
+      // The decks, open already: brought forward as they are, not loaded again.
+      panel.reveal();
+      return;
+    }
     if (!panel) {
+      if (!onLoopback(address)) {
+        // The MCP server answers its own loopback page only: said, not left to fail in the page.
+        void vscode.window.showWarningMessage(DECKS_WORDS.forwarded(address));
+      }
       panel = vscode.window.createWebviewPanel(
         DECKS_VIEW_TYPE,
         title,
@@ -130,6 +143,20 @@ class DeckViews implements vscode.Disposable {
     panel.title = title;
     panel.webview.html = decksPanelHtml(src, title);
     panel.reveal();
+  }
+
+  /**
+   * Closes every view whose folder has no server running: one that exited,
+   * was stopped, or whose folder left the workspace.
+   *
+   * @param live - The folders with a server running.
+   */
+  closeAllBut(live: ReadonlySet<string>): void {
+    for (const [key, panel] of [...this.panels]) {
+      if (!live.has(key)) {
+        panel.dispose();
+      }
+    }
   }
 
   /**
@@ -240,12 +267,9 @@ export function registerDecksCommands(
     }),
     // A server that exits or is stopped closes its view: a command starts it again.
     decks.onDidChange(() => {
-      const live = new Set(decks.list().map((server) => server.folder.uri.fsPath));
-      for (const folder of vscode.workspace.workspaceFolders ?? []) {
-        if (!live.has(folder.uri.fsPath)) {
-          views.close(folder);
-        }
-      }
+      views.closeAllBut(
+        new Set(decks.list().map((server) => server.folder.uri.fsPath)),
+      );
     }),
   );
 }

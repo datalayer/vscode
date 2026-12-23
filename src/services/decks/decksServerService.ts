@@ -11,7 +11,9 @@
  * loopback port the extension picks, ready once `GET /config` answers and
  * names its MCP server, its output in the *Datalayer: Decks* channel,
  * stopped on deactivation, when the folder closes and on *Datalayer: Stop
- * the Decks Server*.
+ * the Decks Server* — one still starting too. `decks` is always run without
+ * a shell (`decksInvocation`), with the trimmed environment: a deck's title
+ * is an argument, never a command line.
  *
  * The server carries the deck's agent's MCP server at `/mcp` of its own
  * origin (file tools on the folder), which answers that origin's page only:
@@ -36,6 +38,7 @@ import {
   type DecksDetection,
   decksDetection,
   decksEnvironment,
+  decksInvocation,
   decksNewArguments,
   decksOriginOf,
   decksServerArguments,
@@ -44,7 +47,7 @@ import {
   type DecksRefusalReason,
   VSCODE_DECKS_HOST,
 } from "@datalayer/agent-runtimes/lib/portable/decksServer";
-import { type ChildProcess, spawn } from "child_process";
+import { type ChildProcess, execFile, spawn } from "child_process";
 import * as net from "net";
 import * as os from "os";
 import * as readline from "readline";
@@ -54,9 +57,57 @@ import { getValidatedSettingsGroup } from "../config/settingsValidator";
 import {
   exists,
   firstLine,
-  run,
   terminate,
 } from "../localRuntime/localRuntimeService";
+
+/** How long `decks about` and `decks new` have to answer. */
+const DECKS_COMMAND_TIMEOUT_MS = 30_000;
+
+/**
+ * Runs `decks` to completion, stdout and stderr together: no shell
+ * (`decksInvocation`), the trimmed environment.
+ *
+ * @param path - Where `decks` is.
+ * @param args - Its arguments.
+ *
+ * @returns Whether it exited 0, and what it wrote.
+ */
+export function runDecks(
+  path: string,
+  args: readonly string[],
+): Promise<{ ok: boolean; output: string }> {
+  return new Promise((resolve) => {
+    let invocation: ReturnType<typeof decksInvocation>;
+    try {
+      invocation = decksInvocation(process.platform, path, args);
+    } catch (error) {
+      resolve({
+        ok: false,
+        output: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    execFile(
+      invocation.command,
+      invocation.args,
+      {
+        encoding: "utf8",
+        timeout: DECKS_COMMAND_TIMEOUT_MS,
+        env: decksEnvironment(process.env),
+        shell: invocation.shell,
+        maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
+      },
+      (error, stdout, stderr) => {
+        const output = `${stdout}${stderr ? `\n${stderr}` : ""}`;
+        resolve({
+          ok: !error,
+          output: error && !output.trim() ? error.message : output,
+        });
+      },
+    );
+  });
+}
 
 /** A decks server running for one folder. */
 export interface DecksServer {
@@ -103,9 +154,7 @@ export function freeLoopbackPort(): Promise<number> {
       const address = probe.address();
       const port = typeof address === "object" && address ? address.port : 0;
       probe.close(() =>
-        port
-          ? resolve(port)
-          : reject(new Error("No free port on 127.0.0.1.")),
+        port ? resolve(port) : reject(new Error("No free port on 127.0.0.1.")),
       );
     });
   });
@@ -115,6 +164,9 @@ export function freeLoopbackPort(): Promise<number> {
 export class DecksServerService implements vscode.Disposable {
   private readonly running = new Map<string, Running>();
   private readonly starting = new Map<string, Promise<DecksServer>>();
+  /** Every process spawned and not exited, by folder: one still starting is stopped as one running is. */
+  private readonly children = new Map<string, ChildProcess>();
+  private disposed = false;
   private readonly changed = new vscode.EventEmitter<void>();
   private readonly subscriptions: vscode.Disposable[] = [];
   private channel: vscode.OutputChannel | undefined;
@@ -132,13 +184,16 @@ export class DecksServerService implements vscode.Disposable {
     );
   }
 
-  /** Stops every server: the extension is deactivated. */
+  /** Stops every server, one still starting too: the extension is deactivated. */
   dispose(): void {
     for (const subscription of this.subscriptions) {
       subscription.dispose();
     }
+    // Every process is signalled before this returns; the wait is for their exits.
     void this.stop().finally(() => {
+      this.disposed = true;
       this.channel?.dispose();
+      this.channel = undefined;
       this.changed.dispose();
     });
   }
@@ -174,9 +229,7 @@ export class DecksServerService implements vscode.Disposable {
     if (!found) {
       return decksDetection(null, VSCODE_DECKS_HOST);
     }
-    const answer = await run(found, [...DECKS_VERSION_ARGUMENTS], {
-      NO_COLOR: "1",
-    });
+    const answer = await runDecks(found, DECKS_VERSION_ARGUMENTS);
     return decksDetection(
       {
         path: found,
@@ -217,20 +270,27 @@ export class DecksServerService implements vscode.Disposable {
    * @param folder - The workspace folder, or nothing for all.
    */
   async stop(folder?: vscode.WorkspaceFolder): Promise<void> {
-    const keys = folder ? [folder.uri.fsPath] : [...this.running.keys()];
+    const keys = folder ? [folder.uri.fsPath] : [...this.children.keys()];
+    const stopping: Promise<void>[] = [];
+    let listed = false;
     for (const key of keys) {
-      const entry = this.running.get(key);
-      if (!entry) {
+      const child = this.children.get(key);
+      if (!child) {
         continue;
       }
-      this.running.delete(key);
+      this.children.delete(key);
+      const name = this.running.get(key)?.server.folder.name ?? key;
+      listed = this.running.delete(key) || listed;
       this.log(
-        `Stopping the decks server of ${entry.server.folder.name} (pid ${entry.server.pid}).`,
+        `Stopping the decks server of ${name} (pid ${child.pid ?? "none"}).`,
       );
-      await terminate(entry.child);
-      this.log(DECKS_WORDS.stopped(entry.server.folder.name));
+      // Signalled now, each of them, before any is waited for.
+      stopping.push(
+        terminate(child).then(() => this.log(DECKS_WORDS.stopped(name))),
+      );
     }
-    if (keys.length > 0) {
+    await Promise.all(stopping);
+    if (listed && !this.disposed) {
       this.changed.fire();
     }
   }
@@ -260,14 +320,14 @@ export class DecksServerService implements vscode.Disposable {
     if (!detection.ok) {
       throw new DecksServerRefused(detection.reason, detection.sentence);
     }
-    const answer = await run(
-      detection.path,
-      decksNewArguments(id, title),
-      decksEnvironment(process.env),
+    const answer = await runDecks(detection.path, decksNewArguments(id, title));
+    this.log(
+      `[${server.folder.name}] decks new ${id}: ${firstLine(answer.output)}`,
     );
-    this.log(`[${server.folder.name}] decks new ${id}: ${firstLine(answer.output)}`);
     if (!answer.ok) {
-      throw new Error(`\`decks new ${id}\` refused: ${firstLine(answer.output)}`);
+      throw new Error(
+        `\`decks new ${id}\` refused: ${firstLine(answer.output)}`,
+      );
     }
     return id;
   }
@@ -291,12 +351,27 @@ export class DecksServerService implements vscode.Disposable {
     this.log(
       `\`decks ${args.join(" ")}\` (${detection.path}, datalayer_decks ${detection.version}).`,
     );
-    const child = spawn(detection.path, args, {
-      cwd: folder.uri.fsPath,
+    const key = folder.uri.fsPath;
+    if (this.disposed) {
+      throw new DecksServerRefused("failed", DECKS_WORDS.stopped(folder.name));
+    }
+    const invocation = decksInvocation(process.platform, detection.path, args);
+    const child = spawn(invocation.command, invocation.args, {
+      cwd: key,
       env: decksEnvironment(process.env),
       stdio: ["ignore", "pipe", "pipe"],
-      shell: process.platform === "win32" && /\.cmd$/i.test(detection.path),
+      shell: invocation.shell,
+      windowsHide: true,
     });
+    // Tracked from its spawn: stopped with the folder or the window while it starts.
+    this.children.set(key, child);
+    const forget = (): void => {
+      if (this.children.get(key) === child) {
+        this.children.delete(key);
+      }
+    };
+    child.once("exit", forget);
+    child.once("error", forget);
     const lastLines: string[] = [];
     for (const stream of [child.stdout, child.stderr]) {
       if (stream) {
@@ -313,8 +388,17 @@ export class DecksServerService implements vscode.Disposable {
     try {
       config = await this.awaitConfig(origin, child, folder, lastLines);
     } catch (error) {
-      await terminate(child);
+      forget();
+      // One that never spawned has no exit to wait for.
+      if (child.pid !== undefined) {
+        await terminate(child);
+      }
       throw error;
+    }
+    if (this.children.get(key) !== child) {
+      // Stopped as it answered: the folder closed, or the window.
+      await terminate(child);
+      throw new DecksServerRefused("failed", DECKS_WORDS.stopped(folder.name));
     }
     const server: DecksServer = {
       folder,
@@ -324,12 +408,14 @@ export class DecksServerService implements vscode.Disposable {
       version: detection.version,
       config,
     };
-    this.running.set(folder.uri.fsPath, { server, child });
+    this.running.set(key, { server, child });
     child.on("exit", (code, signal) => {
-      const entry = this.running.get(folder.uri.fsPath);
+      const entry = this.running.get(key);
       if (entry && entry.child === child) {
-        this.running.delete(folder.uri.fsPath);
-        this.log(`The decks server of ${folder.name} exited (${signal ?? code}).`);
+        this.running.delete(key);
+        this.log(
+          `The decks server of ${folder.name} exited (${signal ?? code}).`,
+        );
         this.changed.fire();
       }
     });
@@ -407,6 +493,9 @@ export class DecksServerService implements vscode.Disposable {
    * @param line - What to write.
    */
   private log(line: string): void {
+    if (this.disposed) {
+      return;
+    }
     if (!this.channel) {
       this.channel = vscode.window.createOutputChannel("Datalayer: Decks");
     }

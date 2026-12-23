@@ -19,8 +19,10 @@
  * to the runtimes service (`agentsLifecycleClient`: `POST
  * /api/runtimes/v1/runtimes/{uid}/pause|resume`, `DELETE …/{uid}`); a
  * session's to its agent's session API on the runtime that holds it
- * (`agentSessionsClient`: `stop`, `resume`, `remove`). A session paused
- * with its agent is resumed by resuming its agent.
+ * (`agentSessionsClient`: `resume`, `remove`, and `pauseSession`, which
+ * pauses as `agent sessions pause` does). A session paused with its agent
+ * is resumed by resuming its agent; one paused on its own before stays
+ * paused then, and is resumed itself once its agent runs.
  *
  * @module commands/agentsHome
  */
@@ -33,6 +35,7 @@ import {
   homeAgentsOf,
   type HomeSession,
   homeSessionsOf,
+  pauseSession,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
 import { agentSessionsClient } from "@datalayer/agent-runtimes/lib/portable/sessions";
 import {
@@ -41,20 +44,14 @@ import {
 } from "@datalayer/agent-runtimes/lib/portable/sessionList";
 import * as vscode from "vscode";
 
-import {
-  OPEN_AGENT_COMMAND,
-  type OpenAgentRequest,
-} from "../chat/openSession";
+import { OPEN_AGENT_COMMAND, type OpenAgentRequest } from "../chat/openSession";
 import {
   openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
 } from "../chat/sessionVerbs";
 import type { SessionSources } from "../providers/sessionsTreeProvider";
-import type {
-  AgentsHomeState,
-  HomePageMessage,
-} from "../ui/home/homeSnapshot";
+import type { AgentsHomeState, HomePageMessage } from "../ui/home/homeSnapshot";
 import { openSessionInChat } from "./sessions";
 
 /** What the agents and sessions are read from and acted on with. */
@@ -117,7 +114,11 @@ export class AgentsHome {
     if (signedIn) {
       try {
         for (const listed of await sources.datalayer()) {
-          entries.push({ ...listed, place: { kind: "datalayer" }, elsewhere: false });
+          entries.push({
+            ...listed,
+            place: { kind: "datalayer" },
+            elsewhere: false,
+          });
         }
       } catch (error) {
         problems.push(
@@ -143,7 +144,9 @@ export class AgentsHome {
     const sessions = homeSessionsOf(entries, agents);
     this.agents = agents;
     this.sessions = sessions;
-    this.records = new Map(records.map((record) => [String(record.uid), record]));
+    this.records = new Map(
+      records.map((record) => [String(record.uid), record]),
+    );
     this.entries = new Map();
     for (const session of sessions) {
       const entry = entries.find(
@@ -191,7 +194,10 @@ export class AgentsHome {
     });
   }
 
-  private async actOnAgent(uid: string, action: AgentsAct["action"]): Promise<string> {
+  private async actOnAgent(
+    uid: string,
+    action: AgentsAct["action"],
+  ): Promise<string> {
     const agent = this.agents.find((candidate) => candidate.uid === uid);
     if (!agent || !agent.actions.includes(action)) {
       return `${agent?.name ?? uid} does not offer ${action} now: refresh, then try again.`;
@@ -199,9 +205,15 @@ export class AgentsHome {
     switch (action) {
       case "new-session": {
         const record = this.records.get(uid) ?? {};
+        // The chat's picker keys a runtime by this name: never shown.
+        const runtimeName =
+          typeof record.runtime_name === "string" ? record.runtime_name : "";
+        if (!runtimeName) {
+          return `${agent.name} cannot be opened in the chat yet: the runtimes service has not said where it runs. Refresh, then try again.`;
+        }
         const request: OpenAgentRequest = {
           uid,
-          runtimeName: typeof record.runtime_name === "string" ? record.runtime_name : "",
+          runtimeName,
           givenName: agent.name,
         };
         await vscode.commands.executeCommand(OPEN_AGENT_COMMAND, request);
@@ -230,7 +242,10 @@ export class AgentsHome {
     }
   }
 
-  private async actOnSession(key: string, action: AgentsAct["action"]): Promise<string> {
+  private async actOnSession(
+    key: string,
+    action: AgentsAct["action"],
+  ): Promise<string> {
     const session = this.sessions.find((candidate) => candidate.key === key);
     const entry = this.entries.get(key);
     if (!session || !entry || !session.actions.includes(action)) {
@@ -245,7 +260,10 @@ export class AgentsHome {
       // Paused with its agent: it comes back with its agent.
       const agent = this.agents.find((one) => one.uid === session.resumeAgent);
       await this.lifecycle().resume(session.resumeAgent);
-      return HOME_WORDS.resumed(agent?.name ?? session.resumeAgent);
+      return HOME_WORDS.sessionResumedWithAgent(
+        title,
+        agent?.name ?? session.resumeAgent,
+      );
     }
     if (action === "remove") {
       const confirmed = await vscode.window.showWarningMessage(
@@ -280,7 +298,7 @@ export class AgentsHome {
     });
     switch (action) {
       case "pause":
-        await client.stop(session.uid);
+        await pauseSession(client, session.uid);
         return HOME_WORDS.sessionPaused(title);
       case "resume":
         await vscode.window.withProgress(
