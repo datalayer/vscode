@@ -46,6 +46,7 @@ import {
   localSessionFolder,
   OPEN_SESSION_COMMAND,
   type OpenSessionRequest,
+  openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
   studioPlaysUrl,
@@ -167,22 +168,8 @@ export function registerSessionsCommands(
     void vscode.window.showErrorMessage(refusalShown(error));
   };
 
-  const requestOf = (item: SessionItem): OpenSessionRequest => ({
-    place: item.place,
-    uid: item.row.uid,
-    ...(item.row.address ? { address: item.row.address } : {}),
-    agentUid: item.row.agentUid,
-    agent: item.row.agent,
-    title: item.row.title,
-    state: item.row.state,
-    agentspecUid: item.row.agentspecUid,
-    ...(item.row.runsOn?.kind === "runtime"
-      ? { runtimeUid: item.row.runsOn.uid }
-      : {}),
-    ...(item.row.runsOn?.kind === "team_run"
-      ? { teamRun: item.row.runsOn.executionId }
-      : {}),
-  });
+  const requestOf = (item: SessionItem): OpenSessionRequest =>
+    openSessionRequestOf(item.place, item.row);
 
   context.subscriptions.push(
     vscode.commands.registerCommand("datalayer.sessions.refresh", () =>

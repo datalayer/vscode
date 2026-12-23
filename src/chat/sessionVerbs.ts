@@ -284,6 +284,37 @@ export interface OpenSessionRequest {
   teamRun?: string;
 }
 
+/**
+ * The request that opens a listed session in the chat: its place, its
+ * address and agent, and where it runs on Datalayer (its runtime, or the
+ * team run whose seat it is). The Sessions view's rows and the Home page's
+ * rows open a session through it.
+ *
+ * @param place - Where the session is.
+ * @param row - The session as listed.
+ *
+ * @returns The request.
+ */
+export function openSessionRequestOf(
+  place: SessionPlace,
+  row: SessionRow,
+): OpenSessionRequest {
+  return {
+    place,
+    uid: row.uid,
+    ...(row.address ? { address: row.address } : {}),
+    agentUid: row.agentUid,
+    agent: row.agent,
+    title: row.title,
+    state: row.state,
+    agentspecUid: row.agentspecUid,
+    ...(row.runsOn?.kind === "runtime" ? { runtimeUid: row.runsOn.uid } : {}),
+    ...(row.runsOn?.kind === "team_run"
+      ? { teamRun: row.runsOn.executionId }
+      : {}),
+  };
+}
+
 /** The command the chat's provider registers to open a session; the tree calls it. */
 export const OPEN_SESSION_COMMAND = "datalayer.internal.agentChat.openSession";
 

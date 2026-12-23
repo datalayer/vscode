@@ -175,6 +175,12 @@ export const localSettingsSchema = z.object({
   agentPath: z.string().default(""),
 });
 
+/** Schema for the `datalayer.decks` settings group (the decks server started for a folder). */
+export const decksSettingsSchema = z.object({
+  /** Where `decks` is (datalayer_decks 1.0.30 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
+  path: z.string().default(""),
+});
+
 /** Schema for the `datalayer.agentReady` settings group. */
 export const agentReadySettingsSchema = z.object({
   /** The website the workspace is the source of; empty when it is none's. */
@@ -258,6 +264,9 @@ export type AgentChatSettings = z.infer<typeof agentChatSettingsSchema>;
 /** Validated local runtime settings (`datalayer.local`). */
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 
+/** Validated decks settings (`datalayer.decks`). */
+export type DecksSettings = z.infer<typeof decksSettingsSchema>;
+
 /** Validated settings for the `datalayer.agentReady` group. */
 export type AgentReadySettings = z.infer<typeof agentReadySettingsSchema>;
 
@@ -287,6 +296,8 @@ export interface DatalayerSettings {
   /** Agent chat sidebar configuration. */
   agentChat: AgentChatSettings;
   local: LocalSettings;
+  /** The decks server: where `decks` is. */
+  decks: DecksSettings;
   /** Agent Ready: the website the workspace is the source of. */
   agentReady: AgentReadySettings;
   /** Agent Server: the ports of its proxy and of its console. */
@@ -434,6 +445,7 @@ export function getValidatedSettings(): DatalayerSettings {
       "agentChat",
     ),
     local: validateSection("datalayer.local", localSettingsSchema, "local"),
+    decks: validateSection("datalayer.decks", decksSettingsSchema, "decks"),
     agentReady: validateSection(
       "datalayer.agentReady",
       agentReadySettingsSchema,
@@ -504,6 +516,8 @@ export function getValidatedSettingsGroup<K extends keyof DatalayerSettings>(
       ),
     local: () =>
       validateSection("datalayer.local", localSettingsSchema, "local"),
+    decks: () =>
+      validateSection("datalayer.decks", decksSettingsSchema, "decks"),
     agentReady: () =>
       validateSection(
         "datalayer.agentReady",

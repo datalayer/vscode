@@ -15,6 +15,12 @@
  * provider, and reads again when a provider says its tree changed. A button
  * of the overview runs only a command the overview itself names.
  *
+ * Above the tabs, the person's agents and sessions (`commands/agentsHome`):
+ * running, paused and always-on agents, the open and paused sessions cut
+ * to the first three and the last three, each row with its actions — open
+ * or join, a new session, pause, resume, remove — and the decks of a
+ * folder, opened or created (`commands/decks`).
+ *
  * The sidebar's *Home* view, first in the Datalayer container, is a tree of
  * one *Open Datalayer* row, and under it, while signed in, a *Profile* row
  * opening the Profile page (`commands/profile`); it is read again on each
@@ -48,6 +54,8 @@ import {
   type TreeProviderLike,
 } from "../ui/home/homeSnapshot";
 import { getHomeHtml } from "../ui/templates/homeTemplate";
+import type { AgentsHome } from "./agentsHome";
+import { DECKS_NEW_COMMAND, DECKS_OPEN_COMMAND } from "./decks";
 import { PROFILE_COMMAND } from "./profile";
 
 /** The command's id. */
@@ -55,6 +63,9 @@ export const HOME_COMMAND = "datalayer.home";
 
 /** The panel's view type. */
 export const HOME_VIEW_TYPE = "datalayer.home";
+
+/** How soon the agents are read again while one is starting, pausing or resuming. */
+const AGENTS_CHANGING_READ_MS = 5_000;
 
 /** The sidebar's *Home* view (the button). */
 export const HOME_BUTTON_VIEW = "datalayerHome";
@@ -87,6 +98,10 @@ export interface HomeServices {
    * with their notebooks and documents.
    */
   spaces: vscode.TreeDataProvider<unknown>;
+  /** The person's agents and sessions, above the tabs. */
+  agents: AgentsHome;
+  /** The events after which they are read again: a session or a runtime changed. */
+  agentsChanged: vscode.Event<unknown>[];
 }
 
 /**
@@ -191,6 +206,11 @@ class HomePanel implements vscode.Disposable {
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   /** Sections changed while the panel was hidden: read when it shows again. */
   private readonly stale = new Set<string>();
+  /** The agents and sessions changed while the panel was hidden. */
+  private agentsStale = false;
+  private agentsTimer: ReturnType<typeof setTimeout> | undefined;
+  /** What the last action did: said again when the block is read after it. */
+  private agentsSaid = "";
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -226,8 +246,15 @@ class HomePanel implements vscode.Disposable {
     const { authProvider, sections } = this.services;
     this.panelDisposables.push(
       vscode.window.onDidChangeActiveColorTheme(() => this.postTheme()),
-      authProvider.onAuthStateChanged(() => void this.postAll()),
+      authProvider.onAuthStateChanged(() => {
+        void this.postAll();
+        void this.postAgents();
+      }),
       panel.onDidChangeViewState(() => {
+        if (panel.visible && this.agentsStale) {
+          this.agentsStale = false;
+          this.scheduleAgents();
+        }
         if (panel.visible && this.stale.size > 0) {
           const ids = [...this.stale];
           this.stale.clear();
@@ -249,6 +276,9 @@ class HomePanel implements vscode.Disposable {
     for (const changed of this.services.factsChanged ?? []) {
       this.panelDisposables.push(changed(() => void this.postOverview()));
     }
+    for (const changed of this.services.agentsChanged) {
+      this.panelDisposables.push(changed(() => this.scheduleAgents()));
+    }
   }
 
   /** Closes the panel, when it is open. */
@@ -267,6 +297,11 @@ class HomePanel implements vscode.Disposable {
     }
     this.timers.clear();
     this.stale.clear();
+    if (this.agentsTimer) {
+      clearTimeout(this.agentsTimer);
+      this.agentsTimer = undefined;
+    }
+    this.agentsStale = false;
     this.commands.clear();
     this.panel = undefined;
   }
@@ -308,6 +343,20 @@ class HomePanel implements vscode.Disposable {
       case "ready":
         this.postTheme();
         await this.postAll();
+        await this.postAgents();
+        return;
+      case "agents-refresh":
+        await this.postAgents("");
+        return;
+      case "agents-act": {
+        const said = await this.services.agents.act(message);
+        await this.postAgents(said);
+        return;
+      }
+      case "decks":
+        await vscode.commands.executeCommand(
+          message.action === "new" ? DECKS_NEW_COMMAND : DECKS_OPEN_COMMAND,
+        );
         return;
       case "login":
         await vscode.commands.executeCommand("datalayer.login");
@@ -369,6 +418,54 @@ class HomePanel implements vscode.Disposable {
         });
       }, 300),
     );
+  }
+
+  /**
+   * Reads the agents and sessions again and posts them; while an agent is
+   * changing (starting, pausing, resuming), read again in a few seconds.
+   *
+   * @param said - What the last action did, said above them; the last one when not given.
+   */
+  private async postAgents(said?: string): Promise<void> {
+    if (!this.panel) {
+      return;
+    }
+    if (said !== undefined) {
+      this.agentsSaid = said;
+    }
+    const body = await this.services.agents.read(this.agentsSaid);
+    this.post({ type: "home-agents", body });
+    if (body.agents.some((agent) => agent.state === "changing")) {
+      if (this.agentsTimer) {
+        clearTimeout(this.agentsTimer);
+      }
+      this.agentsTimer = setTimeout(() => {
+        this.agentsTimer = undefined;
+        if (this.panel?.visible) {
+          void this.postAgents();
+        } else {
+          this.agentsStale = true;
+        }
+      }, AGENTS_CHANGING_READ_MS);
+    }
+  }
+
+  /** A session's or a runtime's change, read once its burst is over (or when the page shows again). */
+  private scheduleAgents(): void {
+    if (!this.panel) {
+      return;
+    }
+    if (!this.panel.visible) {
+      this.agentsStale = true;
+      return;
+    }
+    if (this.agentsTimer) {
+      clearTimeout(this.agentsTimer);
+    }
+    this.agentsTimer = setTimeout(() => {
+      this.agentsTimer = undefined;
+      void this.postAgents();
+    }, 300);
   }
 
   /** Posts the sign-in and every section, read again. */

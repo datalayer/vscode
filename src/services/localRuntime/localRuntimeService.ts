@@ -588,7 +588,7 @@ export class LocalRuntimeService extends BaseService {
  *
  * @returns Whether it is there.
  */
-async function exists(path: string): Promise<boolean> {
+export async function exists(path: string): Promise<boolean> {
   try {
     await fs.access(path);
     return true;
@@ -615,7 +615,7 @@ function message(error: unknown): string {
  *
  * @returns That line, trimmed, or `""`.
  */
-function firstLine(output: string): string {
+export function firstLine(output: string): string {
   return (
     output
       .split("\n")
@@ -633,7 +633,7 @@ function firstLine(output: string): string {
  *
  * @returns Whether it exited 0, what it wrote, and its stdout alone.
  */
-function run(
+export function run(
   command: string,
   args: string[],
   extraEnv: Record<string, string> = {},
@@ -665,7 +665,7 @@ function run(
  *
  * @param child - The process stopped.
  */
-async function terminate(child: ChildProcess): Promise<void> {
+export async function terminate(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }
