@@ -171,7 +171,7 @@ export const agentChatSettingsSchema = z.object({
 export const localSettingsSchema = z.object({
   /** Whether a local runtime is started when a session or a Try asks for it. */
   enabled: z.boolean().default(true),
-  /** Where `agent` is (agent-runtimes 1.13.82 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
+  /** Where `agent` is (agent-runtimes 1.13.83 or later); empty looks on PATH, then under uv tool's and pipx's bins. */
   agentPath: z.string().default(""),
 });
 
