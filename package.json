@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -47,7 +47,7 @@
     "format:check": "prettier --check 'src/**/*.{ts,tsx,js,jsx,json,css,md}' 'webview/**/*.{ts,tsx,js,jsx,json,css,md}' '*.{js,json,md}' 'tsconfig*.json' '.vscode/*.json' '.github/workflows/*.yml'",
     "lint": "eslint src webview",
     "lint:fix": "eslint src webview --fix",
-    "package": "npm run clean:dist && npm run copy:pyodide && node scripts/build-webpack.js --mode production --devtool hidden-source-map",
+    "package": "npm run clean:dist && npm run copy:pyodide && node scripts/build-webpack.js --mode production --devtool hidden-source-map && node scripts/check-dist-syntax.js",
     "package:noclean": "npm run copy:pyodide && node scripts/build-webpack.js --mode production --devtool hidden-source-map",
     "postinstall": "bash scripts/apply-patches.sh && node scripts/downloadZmqBinaries.js",
     "pretest": "node scripts/fix-css-imports.js && npm run sync:pyodide-version && npm run compile-tests && npm run compile && npm run lint",
@@ -206,7 +206,8 @@
     "typedoc-plugin-markdown": "^4.11.0",
     "typescript": "5.9.3",
     "vitest": "^4.1.2",
-    "webpack": "^5.113.0",
+    "terser-webpack-plugin": "^5.6.1",
+    "webpack": "5.113.0",
     "webpack-bundle-analyzer": "^5.3.0",
     "webpack-cli": "^6.0.1"
   },

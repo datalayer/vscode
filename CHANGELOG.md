@@ -4,6 +4,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-25
+
+### Fixed
+
+- **A notebook, a document, a deck and the agent chat open again**: in 0.1.9 and 0.1.10 a notebook's view stayed blank and a document failed to load, because the build took a new default minimizer whose output did not parse or failed at load. The bundles are minified by terser again, named by the build; the build parses every bundle before it is packaged and fails on one that does not
+
 ## [0.1.10] - 2026-12-25
 
 ### Fixed

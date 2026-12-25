@@ -12,6 +12,7 @@ const path = require("path");
 const webpack = require("webpack");
 const miniSVGDataURI = require("mini-svg-data-uri");
 const CopyPlugin = require("copy-webpack-plugin");
+const TerserPlugin = require("terser-webpack-plugin");
 const { BundleAnalyzerPlugin } = require("webpack-bundle-analyzer");
 
 // Helper to resolve package paths in monorepo (hoisted node_modules)
@@ -1049,5 +1050,17 @@ if (process.env.ANALYZE === "true") {
 // limit (OOM even at --max-old-space-size=8192). Limiting parallelism to 1
 // keeps peak memory to a single config at a time. See: https://webpack.js.org/api/node/#multicompiler
 configs.parallelism = 1;
+
+// Every bundle is minified by terser, named here: webpack 5.114 replaced its
+// default minimizer, whose output did not parse in the notebook webview
+// ("Unexpected token '??'") and failed at load in the document webview
+// ("v is not defined"). The minimizer is a choice of this build, never the
+// default of whichever webpack is installed.
+for (const config of configs) {
+  config.optimization = {
+    ...config.optimization,
+    minimizer: [new TerserPlugin({ extractComments: true })],
+  };
+}
 
 module.exports = configs;
