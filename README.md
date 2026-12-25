@@ -19,7 +19,7 @@
 - **Agent Studio** is where you build your agents, set the scene and put them on stage: your agents, the scenes, the stages, the battles and their rankings, as the Studio on datalayer.ai shows them. [Talk to your agents →](guides/agents.md)
 - **Agent Server** is what runs and what is said to it: your running agents and their sessions, and, in front of your website and your API, every call an agent makes, decided by your policy. [Agent Server →](guides/agent-server.md) · [Sessions →](guides/sessions.md)
 
-Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**. **Home** holds _Open Datalayer_, your profile and your **Spaces**, with the notebooks and documents they hold.
+Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**. **Home** holds _Open Datalayer_, your profile and your **Spaces**, with the notebooks, documents, decks and spreadsheets they hold.
 
 - **Agent Ready**: your websites, each with its score and the score it would have with an agent server, what to fix first, and the files agents look for.
 - **Agent Studio**: the groups of the Studio, in its order. **Agents** lists the agents you build, each with its state (Draft, Running, Paused, Failed) and its last version; **Scenes** and **Battles** list yours and the catalogue's; **Stages** lists your agents at an address on Datalayer, live or paused, and Datalayer's public stages; **Rankings** lists every Battle played in the last 7 days, each configuration with its wins and its win rate. A group is read when you open it, and a row opens its page on datalayer.ai. **Create an Agent** and **Start a Coding Agent Here** are in the view's title.

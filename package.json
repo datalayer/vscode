@@ -347,6 +347,18 @@
         "icon": "$(file-text)"
       },
       {
+        "command": "datalayer.newRemoteDeckPrompt",
+        "title": "New Deck in a Space…",
+        "category": "Datalayer",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "datalayer.newRemoteSpreadsheetPrompt",
+        "title": "New Spreadsheet in a Space…",
+        "category": "Datalayer",
+        "icon": "$(table)"
+      },
+      {
         "command": "datalayer.showNotebookControllerStatus",
         "title": "Show Runtime Controllers Status",
         "category": "Datalayer"
@@ -1200,32 +1212,42 @@
       "view/item/context": [
         {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "1_create@1"
         },
         {
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "1_create@2"
         },
         {
+          "command": "datalayer.newRemoteDeckPrompt",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "group": "1_create@3"
+        },
+        {
+          "command": "datalayer.newRemoteSpreadsheetPrompt",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+          "group": "1_create@4"
+        },
+        {
           "command": "datalayer.openDocument",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "2_open@1"
         },
         {
           "command": "datalayer.downloadDocument",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "2_open@2"
         },
         {
           "command": "datalayer.renameItem",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "3_edit@1"
         },
         {
           "command": "datalayer.deleteItem",
-          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document)",
+          "when": "view == datalayerHome && (viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
           "group": "3_edit@2"
         },
         {
@@ -1239,6 +1261,16 @@
           "group": "1_create"
         },
         {
+          "command": "datalayer.newRemoteDeckPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "1_create"
+        },
+        {
+          "command": "datalayer.newRemoteSpreadsheetPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "1_create"
+        },
+        {
           "command": "datalayer.newRemoteDatalayerNotebookPrompt",
           "when": "view == datalayerHome && viewItem == space",
           "group": "inline@1"
@@ -1247,6 +1279,16 @@
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
           "when": "view == datalayerHome && viewItem == space",
           "group": "inline@2"
+        },
+        {
+          "command": "datalayer.newRemoteDeckPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "inline@3"
+        },
+        {
+          "command": "datalayer.newRemoteSpreadsheetPrompt",
+          "when": "view == datalayerHome && viewItem == space",
+          "group": "inline@4"
         },
         {
           "command": "datalayer.runtimes.terminate",
@@ -1477,6 +1519,16 @@
           "command": "datalayer.newRemoteLexicalDocumentPrompt",
           "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
           "group": "1_create@3"
+        },
+        {
+          "command": "datalayer.newRemoteDeckPrompt",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
+          "group": "1_create@4"
+        },
+        {
+          "command": "datalayer.newRemoteSpreadsheetPrompt",
+          "when": "view == datalayerHome && viewItem == home-spaces && datalayer.authenticated",
+          "group": "1_create@5"
         },
         {
           "command": "datalayer.refreshSpaces",

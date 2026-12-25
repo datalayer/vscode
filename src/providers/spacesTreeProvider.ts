@@ -23,6 +23,10 @@ import * as vscode from "vscode";
 import { getServiceContainer } from "../extension";
 import { ItemType, SpaceItem } from "../models/spaceItem";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
+import { SpaceFile } from "../services/documents/spaceFiles";
+
+/** What a space lists: its notebooks and documents, its decks and spreadsheets. */
+type SpaceEntry = NotebookDTO | LexicalDTO | SpaceFile;
 
 /**
  * Tree data provider for the Datalayer Spaces view.
@@ -41,7 +45,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
   private authService: DatalayerAuthProvider;
   private spacesCache: Map<string, SpaceDTO[]> = new Map();
   private projectsBySpaceId: Map<string, ProjectDTO> = new Map();
-  private itemsCache: Map<string, (NotebookDTO | LexicalDTO)[]> = new Map();
+  private itemsCache: Map<string, SpaceEntry[]> = new Map();
 
   /**
    * Creates a new SpacesTreeProvider for displaying user spaces in the explorer.
@@ -191,8 +195,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         await Promise.all(
           spaces.map(async (space) => {
             try {
-              const items = await space.getItems();
-              this.itemsCache.set(space.uid, items);
+              this.itemsCache.set(space.uid, await this.entriesOf(space));
             } catch (error) {
               console.error(
                 `Failed to fetch items for space ${space.uid}:`,
@@ -284,7 +287,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         ];
       }
 
-      let items: (NotebookDTO | LexicalDTO)[] = [];
+      let items: SpaceEntry[] = [];
 
       if (this.itemsCache.has(spaceId)) {
         items = this.itemsCache.get(spaceId)!;
@@ -296,14 +299,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         const targetSpace = spaces.find((s: SpaceDTO) => s.uid === spaceId);
 
         if (targetSpace) {
-          // Get items from the space - returns Notebook, Lexical, and Cell model instances
-          const allItems = (await targetSpace.getItems()) ?? [];
-          // Filter to only notebooks and lexicals
-          items = allItems.filter(
-            (item): item is NotebookDTO | LexicalDTO =>
-              item.type === ItemTypes.NOTEBOOK ||
-              item.type === ItemTypes.LEXICAL,
-          );
+          items = await this.entriesOf(targetSpace);
         } else {
           items = [];
         }
@@ -328,6 +324,18 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
       const result: SpaceItem[] = [];
 
       for (const item of items) {
+        if (item instanceof SpaceFile) {
+          const deck = item.info.kind === "deck";
+          result.push(
+            new SpaceItem(item.fileName, vscode.TreeItemCollapsibleState.None, {
+              type: deck ? ItemType.DECK : ItemType.SPREADSHEET,
+              document: item,
+              icon: this.fileIconOf(item),
+              spaceName: spaceName,
+            }),
+          );
+          continue;
+        }
         const itemType = item.type;
         let itemName = item.name || "";
 
@@ -363,7 +371,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
       if (result.length === 0 && items.length > 0) {
         return [
           new SpaceItem(
-            "No notebooks or .docs documents found",
+            "No notebooks, documents, decks or spreadsheets found",
             vscode.TreeItemCollapsibleState.None,
             {
               type: ItemType.ERROR,
@@ -386,6 +394,48 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         ),
       ];
     }
+  }
+
+  /**
+   * Reads what a space lists: its notebooks and documents through the
+   * client, its decks and spreadsheets through their own routes (the client
+   * leaves them out of a space's items).
+   *
+   * @param space - The space to read.
+   *
+   * @returns Its notebooks and documents, then its decks and spreadsheets.
+   */
+  private async entriesOf(space: SpaceDTO): Promise<SpaceEntry[]> {
+    const [items, files] = await Promise.all([
+      space.getItems(),
+      getServiceContainer().spaceFiles.list(space.uid),
+    ]);
+    return [
+      ...(items ?? []).filter(
+        (item) =>
+          item.type === ItemTypes.NOTEBOOK || item.type === ItemTypes.LEXICAL,
+      ),
+      ...files,
+    ];
+  }
+
+  /**
+   * The file icon of a deck or a spreadsheet, as its files have in the Explorer.
+   *
+   * @param file - The deck or the spreadsheet.
+   *
+   * @returns The icon, per color theme.
+   */
+  private fileIconOf(file: SpaceFile): { light: vscode.Uri; dark: vscode.Uri } {
+    const folder = vscode.Uri.joinPath(
+      getServiceContainer().context.extensionUri,
+      "resources",
+      "files",
+    );
+    return {
+      light: vscode.Uri.joinPath(folder, `${file.info.kind}-light.svg`),
+      dark: vscode.Uri.joinPath(folder, `${file.info.kind}-dark.svg`),
+    };
   }
 
   /**
