@@ -270,6 +270,8 @@ const tool = (
 
 const traffic: ServerTraffic = {
   days: 7,
+  recentDays: 7,
+  detailed: false,
   since: "",
   until: "",
   perDay: [],
@@ -290,6 +292,7 @@ const traffic: ServerTraffic = {
   byVia: [{ via: "mcp", turns: 9, perDay: [] }],
   visitors: { turns: 0, conversations: 0, stopped: 0 },
   feedback: { worked: 0, partly: 0, failed: 0 },
+  feedbackBy: { agents: [], ways: [] },
   intents: [
     { operation: "track_order", turns: 5, stopped: 0, ways: [], agents: [] },
   ],
