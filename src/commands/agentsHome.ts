@@ -78,6 +78,8 @@ export type AgentsAct = Extract<HomePageMessage, { type: "agents-act" }>;
 
 /** The Home page's agents and sessions: read, and acted on. */
 export class AgentsHome {
+  /** Counts the reads: only the last one started fills the rows acted on. */
+  private reads = 0;
   private agents: HomeAgent[] = [];
   private sessions: HomeSession[] = [];
   /** Each session's entry, by its key: the row its verbs need. */
@@ -99,6 +101,7 @@ export class AgentsHome {
    * @returns The page's block.
    */
   async read(said = ""): Promise<AgentsHomeState> {
+    const turn = ++this.reads;
     const { authProvider, sources } = this.services;
     const signedIn = authProvider.isAuthenticated();
     const problems: string[] = [];
@@ -145,6 +148,10 @@ export class AgentsHome {
       }
     }
     const sessions = homeSessionsOf(entries, agents);
+    if (turn !== this.reads) {
+      // Read again since: the rows acted on are the later read's, not these.
+      return { signedIn, agents, sessions, problems, said };
+    }
     this.agents = agents;
     this.sessions = sessions;
     this.records = new Map(

@@ -166,6 +166,8 @@ export class DecksServerService implements vscode.Disposable {
   private readonly starting = new Map<string, Promise<DecksServer>>();
   /** Every process spawned and not exited, by folder: one still starting is stopped as one running is. */
   private readonly children = new Map<string, ChildProcess>();
+  /** The folders stopped while their server was still to be spawned: the start ends there. */
+  private readonly cancelled = new Set<string>();
   private disposed = false;
   private readonly changed = new vscode.EventEmitter<void>();
   private readonly subscriptions: vscode.Disposable[] = [];
@@ -189,9 +191,11 @@ export class DecksServerService implements vscode.Disposable {
     for (const subscription of this.subscriptions) {
       subscription.dispose();
     }
-    // Every process is signalled before this returns; the wait is for their exits.
+    // Said before anything is waited for: a start still detecting or
+    // looking for a port spawns nothing after this. Every process is
+    // signalled before this returns; the wait is for their exits.
+    this.disposed = true;
     void this.stop().finally(() => {
-      this.disposed = true;
       this.channel?.dispose();
       this.channel = undefined;
       this.changed.dispose();
@@ -259,7 +263,11 @@ export class DecksServerService implements vscode.Disposable {
     if (pending) {
       return pending;
     }
-    const start = this.start(folder).finally(() => this.starting.delete(key));
+    this.cancelled.delete(key);
+    const start = this.start(folder).finally(() => {
+      this.starting.delete(key);
+      this.cancelled.delete(key);
+    });
     this.starting.set(key, start);
     return start;
   }
@@ -270,12 +278,19 @@ export class DecksServerService implements vscode.Disposable {
    * @param folder - The workspace folder, or nothing for all.
    */
   async stop(folder?: vscode.WorkspaceFolder): Promise<void> {
-    const keys = folder ? [folder.uri.fsPath] : [...this.children.keys()];
+    const keys = folder
+      ? [folder.uri.fsPath]
+      : [...new Set([...this.children.keys(), ...this.starting.keys()])];
     const stopping: Promise<void>[] = [];
     let listed = false;
     for (const key of keys) {
       const child = this.children.get(key);
       if (!child) {
+        if (this.starting.has(key)) {
+          // Not spawned yet (detecting, looking for a port): its start is
+          // told to end before it spawns.
+          this.cancelled.add(key);
+        }
         continue;
       }
       this.children.delete(key);
@@ -352,7 +367,8 @@ export class DecksServerService implements vscode.Disposable {
       `\`decks ${args.join(" ")}\` (${detection.path}, datalayer_decks ${detection.version}).`,
     );
     const key = folder.uri.fsPath;
-    if (this.disposed) {
+    if (this.disposed || this.cancelled.has(key)) {
+      // Stopped while it was detected or its port found: nothing is spawned.
       throw new DecksServerRefused("failed", DECKS_WORDS.stopped(folder.name));
     }
     const invocation = decksInvocation(process.platform, detection.path, args);

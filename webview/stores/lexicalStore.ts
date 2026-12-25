@@ -48,6 +48,8 @@ export interface LexicalState {
   isReady: boolean;
   /** Whether this is the first load of the document */
   isInitialLoad: boolean;
+  /** Counts the times the host replaced the document with the file read again */
+  contentRevision: number;
   /** Full URI of the document (used for outline and navigation context) */
   documentUri: string;
   /** ID of outline item to navigate to (null if no pending navigation) */
@@ -90,6 +92,8 @@ export interface LexicalState {
    * @param isInitial - True for the first load, false after initial rendering
    */
   setIsInitialLoad: (isInitial: boolean) => void;
+  /** Replaces the document with what the host read again from the file */
+  reloadContent: (content: string) => void;
   /**
    * Updates the document URI
    * @param uri - The new document URI
@@ -146,6 +150,8 @@ const initialState = {
   isReady: false,
   /** Default to initial load state */
   isInitialLoad: true,
+  /** Nothing replaced yet */
+  contentRevision: 0,
   /** Default to empty URI */
   documentUri: "",
   /** Default to no navigation target */
@@ -176,6 +182,12 @@ export const createLexicalStore = (): UseBoundStore<StoreApi<LexicalState>> =>
     setIsEditable: (editable) => set({ isEditable: editable }),
     setIsReady: (ready) => set({ isReady: ready }),
     setIsInitialLoad: (isInitial) => set({ isInitialLoad: isInitial }),
+    reloadContent: (content) =>
+      set((state) => ({
+        content,
+        isInitialLoad: true,
+        contentRevision: state.contentRevision + 1,
+      })),
     setDocumentUri: (uri) => set({ documentUri: uri }),
     setNavigationTarget: (itemId) => set({ navigationTarget: itemId }),
     setLexicalId: (lexicalId) => set({ lexicalId }),

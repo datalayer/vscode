@@ -58,6 +58,18 @@ describe("createLexicalStore", () => {
       expect(store.getState().isReady).toBe(true);
     });
 
+    it("reloadContent replaces the content and counts the replacement, an edit does not", () => {
+      const store = createLexicalStore();
+      store.getState().setIsInitialLoad(false);
+      store.getState().setContent("typed here");
+      expect(store.getState().contentRevision).toBe(0);
+      store.getState().reloadContent("read again from the file");
+      expect(store.getState().content).toBe("read again from the file");
+      expect(store.getState().contentRevision).toBe(1);
+      // The editor's own change after the load is not sent back as an edit.
+      expect(store.getState().isInitialLoad).toBe(true);
+    });
+
     it("setIsInitialLoad updates isInitialLoad", () => {
       const store = createLexicalStore();
       store.getState().setIsInitialLoad(false);

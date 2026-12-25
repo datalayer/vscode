@@ -556,8 +556,12 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
       document.onDidChangeContent((e) => {
         for (const webviewData of this.webviews.values()) {
           if (webviewData.resource === uri.toString()) {
-            this.postMessage(webviewData.webviewPanel, "update", {
-              content: e.content,
+            // The page reads an update's fields at the top of the message,
+            // the content as plain numbers.
+            void webviewData.webviewPanel.webview.postMessage({
+              type: "update",
+              reload: true,
+              content: Array.from(e.content ?? []),
             });
           }
         }

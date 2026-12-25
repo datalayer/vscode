@@ -79,12 +79,16 @@ export class LexicalDocument
     const dataFile =
       typeof backupId === "string" ? vscode.Uri.parse(backupId) : uri;
     const read = await LexicalDocument.readFile(dataFile);
-    // A backup holds what was not saved yet: the file itself was not read.
+    // A backup holds what was not saved yet: the file itself was not read,
+    // and the document is unsaved from the start, so a change of the file
+    // on disk asks instead of replacing what was recovered.
+    const restored = typeof backupId === "string";
     return new LexicalDocument(
       uri,
       read,
-      typeof backupId === "string" ? undefined : read.disk,
+      restored ? undefined : read.disk,
       delegate,
+      restored,
     );
   }
 
@@ -112,8 +116,19 @@ export class LexicalDocument
     }
 
     // Read local file
-    const fileData = new Uint8Array(await vscode.workspace.fs.readFile(uri));
+    return LexicalDocument.readOf(
+      new Uint8Array(await vscode.workspace.fs.readFile(uri)),
+    );
+  }
 
+  /**
+   * The document a file's bytes hold.
+   *
+   * @param fileData - The file as it is on disk.
+   *
+   * @returns The editor state, the title and the bytes themselves.
+   */
+  private static readOf(fileData: Uint8Array): ReadDocument {
     // An empty file is a new document.
     if (fileData.length === 0) {
       return { state: LexicalDocument.getDefaultContent(), disk: fileData };
@@ -311,12 +326,14 @@ export class LexicalDocument
    * @param initial - The document as it was read: its editor state and its title.
    * @param disk - The file's content when it was read from the file itself.
    * @param delegate - Delegate providing webview interaction capabilities.
+   * @param unsaved - Whether it opens with changes not saved yet (restored from a backup).
    */
   private constructor(
     uri: vscode.Uri,
     initial: ReadDocument,
     disk: Uint8Array | undefined,
     delegate: LexicalDocumentDelegate,
+    unsaved: boolean,
   ) {
     super();
     this._uri = uri;
@@ -324,6 +341,7 @@ export class LexicalDocument
     this._title = initial.title;
     this._diskData = disk;
     this._delegate = delegate;
+    this._isDirty = unsaved;
   }
 
   /**
@@ -445,7 +463,15 @@ export class LexicalDocument
    * @param _cancellation - Cancellation token (currently unused).
    */
   async revert(_cancellation: vscode.CancellationToken): Promise<void> {
-    const read = await LexicalDocument.readFile(this.uri);
+    this.replaceWith(await LexicalDocument.readFile(this.uri));
+  }
+
+  /**
+   * Makes the document what was just read, and tells the editors to show it.
+   *
+   * @param read - The document as it was read.
+   */
+  private replaceWith(read: ReadDocument): void {
     this._documentData = read.state;
     this._title = read.title;
     this._diskData = read.disk;
@@ -474,7 +500,10 @@ export class LexicalDocument
       this._isDirty,
     );
     if (change === "reload") {
-      await this.revert(new vscode.CancellationTokenSource().token);
+      // The bytes just read are the ones shown, with nothing awaited since
+      // the unsaved check: an edit arriving during a second read would be
+      // replaced without a word.
+      this.replaceWith(LexicalDocument.readOf(disk));
     }
     return change;
   }

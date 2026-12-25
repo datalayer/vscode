@@ -212,6 +212,8 @@ class HomePanel implements vscode.Disposable {
   private agentsTimer: ReturnType<typeof setTimeout> | undefined;
   /** What the last action did: said again when the block is read after it. */
   private agentsSaid = "";
+  /** Counts the reads of the agents and sessions: only the last one started is posted. */
+  private agentsTurn = 0;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -442,9 +444,12 @@ class HomePanel implements vscode.Disposable {
       this.agentsSaid = said;
     }
     const panel = this.panel;
+    const turn = ++this.agentsTurn;
     const body = await this.services.agents.read(this.agentsSaid);
-    if (this.panel !== panel) {
-      // Closed while it was read: nothing is posted, no timer left behind.
+    if (this.panel !== panel || turn !== this.agentsTurn) {
+      // Closed while it was read, or read again since (an action, the
+      // timer, a sign-out): nothing is posted, no timer left behind. A
+      // slower earlier read would draw what is no longer so.
       return;
     }
     this.post({ type: "home-agents", body });

@@ -322,6 +322,12 @@ interface CollaborationConfig {
  */
 export interface LexicalEditorProps {
   initialContent?: string;
+  /**
+   * Counts the times the host replaced the document (the file read again
+   * after it changed on disk): each new value loads `initialContent` into
+   * the mounted editor.
+   */
+  contentRevision?: number;
   onSave?: (content: string) => void;
   onContentChange?: (content: string) => void;
   className?: string;
@@ -404,25 +410,30 @@ function SavePlugin({ onSave }: { onSave?: (content: string) => void }) {
  * @param {object} props - Plugin properties
  * @param {string} [props.content] - JSON string representing the initial editor state
  * @param {boolean} [props.skipLoad] - Skip loading content (for collaborative mode)
+ * @param {number} [props.revision] - Counts the host's replacements of the document: a new value loads the content again
  * @returns {null} This is a React effect-only component
  */
 function LoadContentPlugin({
   content,
   skipLoad,
+  revision = 0,
 }: {
   content?: string;
   skipLoad?: boolean;
+  revision?: number;
 }) {
   const [editor] = useLexicalComposerContext();
-  const isFirstRender = useRef(true);
+  // The revision last loaded: the content of an ordinary local edit, which
+  // comes back through the same prop, is never loaded again.
+  const loaded = useRef<number | null>(null);
 
   useEffect(() => {
     // Skip loading if collaboration is enabled - content will come from collaboration provider
-    if (skipLoad || !content || !isFirstRender.current) {
+    if (skipLoad || !content || loaded.current === revision) {
       return;
     }
 
-    isFirstRender.current = false;
+    loaded.current = revision;
 
     // Defer to next microtask to avoid flushSync warning during lifecycle
     queueMicrotask(() => {
@@ -456,7 +467,7 @@ function LoadContentPlugin({
         );
       }
     });
-  }, [content, editor, skipLoad]);
+  }, [content, editor, skipLoad, revision]);
 
   return null;
 }
@@ -508,6 +519,7 @@ function JupyterKernelPlugins({
  */
 export function LexicalEditor({
   initialContent,
+  contentRevision,
   onSave,
   onContentChange,
   className = "",
@@ -720,6 +732,7 @@ export function LexicalEditor({
                 handleChange={handleChange}
                 onSave={onSave}
                 initialContent={initialContent}
+                contentRevision={contentRevision}
                 serviceManager={serviceManager}
                 documentUri={documentUri}
                 vscode={vscode}
@@ -756,6 +769,7 @@ function LexicalEditorInner({
   handleChange,
   onSave,
   initialContent,
+  contentRevision,
   serviceManager,
   documentUri,
   vscode,
@@ -836,6 +850,7 @@ function LexicalEditorInner({
         <SavePlugin onSave={editable ? onSave : undefined} />
         <LoadContentPlugin
           content={initialContent}
+          revision={contentRevision}
           skipLoad={collaboration?.enabled}
         />
         <CodeBlockHighlightPlugin />
