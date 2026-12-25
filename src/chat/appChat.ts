@@ -347,7 +347,7 @@ export function deploymentChoiceOf(raw: unknown): AppChatChoice | undefined {
   }
   if (deployment.always_on !== true) {
     return closed(
-      `${name} is not always on, so no runtime holds its agent: turn on Always on in its Ship tab to talk to it here.`,
+      `${name} is not always on, so no runtime holds its agent: turn on Always on in its Deploy tab to talk to it here.`,
     );
   }
   const url = text(alwaysOnRecord.url);
@@ -407,7 +407,7 @@ export function noneTalkableSentence(
     return "";
   }
   return choices.length === 0
-    ? "You have no deployed agents: ship one from the Studio's Ship tab to talk to it here."
+    ? "You have no deployed agents: deploy one from the Studio's Deploy tab to talk to it here."
     : "None of your agents can be talked to here now: each one says why — paused, not always-on, or its runtime not running.";
 }
 

@@ -17,6 +17,12 @@ import * as fs from "fs";
 import * as vscode from "vscode";
 
 import { DocumentBridge } from "../services/bridges/documentBridge";
+import {
+  type DiskChange,
+  diskChangeOf,
+  readDocsFileData,
+  writeDocsFileData,
+} from "../ui/files/docsFileData";
 import { Disposable } from "../utils/dispose";
 
 /**
@@ -32,6 +38,13 @@ export interface LexicalDocumentDelegate {
    * @returns Binary representation of the current lexical editor state
    */
   getFileData(): Promise<Uint8Array>;
+}
+
+/** A document as it is read: its editor state, its title, the file's own bytes. */
+interface ReadDocument {
+  readonly state: Uint8Array;
+  readonly title?: string;
+  readonly disk?: Uint8Array;
 }
 
 /**
@@ -65,8 +78,18 @@ export class LexicalDocument
   ): Promise<LexicalDocument> {
     const dataFile =
       typeof backupId === "string" ? vscode.Uri.parse(backupId) : uri;
-    const fileData = await LexicalDocument.readFile(dataFile);
-    return new LexicalDocument(uri, fileData, delegate);
+    const read = await LexicalDocument.readFile(dataFile);
+    // A backup holds what was not saved yet: the file itself was not read,
+    // and the document is unsaved from the start, so a change of the file
+    // on disk asks instead of replacing what was recovered.
+    const restored = typeof backupId === "string";
+    return new LexicalDocument(
+      uri,
+      read,
+      restored ? undefined : read.disk,
+      delegate,
+      restored,
+    );
   }
 
   /**
@@ -83,24 +106,37 @@ export class LexicalDocument
    *
    * @private
    */
-  private static async readFile(uri: vscode.Uri): Promise<Uint8Array> {
+  private static async readFile(uri: vscode.Uri): Promise<ReadDocument> {
     if (uri.scheme === "untitled") {
-      return LexicalDocument.getDefaultContent();
+      return { state: LexicalDocument.getDefaultContent() };
     }
 
     if (uri.scheme === "datalayer") {
-      return LexicalDocument.readDatalayerFile(uri);
+      return { state: await LexicalDocument.readDatalayerFile(uri) };
     }
 
     // Read local file
-    const fileData = new Uint8Array(await vscode.workspace.fs.readFile(uri));
+    return LexicalDocument.readOf(
+      new Uint8Array(await vscode.workspace.fs.readFile(uri)),
+    );
+  }
 
-    // Handle empty files gracefully - return valid empty Lexical state
+  /**
+   * The document a file's bytes hold.
+   *
+   * @param fileData - The file as it is on disk.
+   *
+   * @returns The editor state, the title and the bytes themselves.
+   */
+  private static readOf(fileData: Uint8Array): ReadDocument {
+    // An empty file is a new document.
     if (fileData.length === 0) {
-      return LexicalDocument.getDefaultContent();
+      return { state: LexicalDocument.getDefaultContent(), disk: fileData };
     }
 
-    return fileData;
+    // A file that is not a document is refused, with the reason: opened as
+    // an empty document, saving it would overwrite what it holds.
+    return { ...readDocsFileData(fileData), disk: fileData };
   }
 
   /**
@@ -198,6 +234,12 @@ export class LexicalDocument
    */
   private readonly _uri: vscode.Uri;
 
+  /** The title the `.docs` file was read with: written back around the editor state. */
+  private _title: string | undefined;
+
+  /** The file's content as it was last read or written: what a change on disk is measured against. */
+  private _diskData: Uint8Array | undefined;
+
   /**
    * The document's binary content.
    *
@@ -281,18 +323,25 @@ export class LexicalDocument
    * Creates a new LexicalDocument instance with the given URI and content.
    *
    * @param uri - Document URI identifying the file location.
-   * @param initialContent - Initial document content as binary data.
+   * @param initial - The document as it was read: its editor state and its title.
+   * @param disk - The file's content when it was read from the file itself.
    * @param delegate - Delegate providing webview interaction capabilities.
+   * @param unsaved - Whether it opens with changes not saved yet (restored from a backup).
    */
   private constructor(
     uri: vscode.Uri,
-    initialContent: Uint8Array,
+    initial: ReadDocument,
+    disk: Uint8Array | undefined,
     delegate: LexicalDocumentDelegate,
+    unsaved: boolean,
   ) {
     super();
     this._uri = uri;
-    this._documentData = initialContent;
+    this._documentData = initial.state;
+    this._title = initial.title;
+    this._diskData = disk;
     this._delegate = delegate;
+    this._isDirty = unsaved;
   }
 
   /**
@@ -371,12 +420,14 @@ export class LexicalDocument
       return;
     }
 
-    const fileData = await this._delegate.getFileData();
+    const state = await this._delegate.getFileData();
     if (cancellation.isCancellationRequested) {
       return;
     }
+    const fileData = writeDocsFileData(this._title, state);
     await vscode.workspace.fs.writeFile(this.uri, fileData);
-    this._documentData = fileData;
+    this._documentData = state;
+    this._diskData = fileData;
     this._isDirty = false;
   }
 
@@ -393,11 +444,14 @@ export class LexicalDocument
     targetResource: vscode.Uri,
     cancellation: vscode.CancellationToken,
   ): Promise<void> {
-    const fileData = await this._delegate.getFileData();
+    const state = await this._delegate.getFileData();
     if (cancellation.isCancellationRequested) {
       return;
     }
-    await vscode.workspace.fs.writeFile(targetResource, fileData);
+    await vscode.workspace.fs.writeFile(
+      targetResource,
+      writeDocsFileData(this._title, state),
+    );
   }
 
   /**
@@ -409,12 +463,49 @@ export class LexicalDocument
    * @param _cancellation - Cancellation token (currently unused).
    */
   async revert(_cancellation: vscode.CancellationToken): Promise<void> {
-    const diskContent = await LexicalDocument.readFile(this.uri);
-    this._documentData = diskContent;
+    this.replaceWith(await LexicalDocument.readFile(this.uri));
+  }
+
+  /**
+   * Makes the document what was just read, and tells the editors to show it.
+   *
+   * @param read - The document as it was read.
+   */
+  private replaceWith(read: ReadDocument): void {
+    this._documentData = read.state;
+    this._title = read.title;
+    this._diskData = read.disk;
     this._isDirty = false;
     this._onDidChangeDocument.fire({
-      content: diskContent,
+      content: read.state,
     });
+  }
+
+  /**
+   * The document's file changed on disk: another program wrote it. A
+   * document with nothing unsaved is read again; one with unsaved changes
+   * is left as it is, for the person to choose.
+   *
+   * @returns `none` when the file is the one this document read or wrote,
+   * `reload` when it was read again, `conflict` when both changed.
+   */
+  async diskChanged(): Promise<DiskChange> {
+    if (this._isCollaborative || this.uri.scheme !== "file") {
+      return "none";
+    }
+    const disk = new Uint8Array(await vscode.workspace.fs.readFile(this.uri));
+    const change = diskChangeOf(
+      disk,
+      this._diskData ?? new Uint8Array(),
+      this._isDirty,
+    );
+    if (change === "reload") {
+      // The bytes just read are the ones shown, with nothing awaited since
+      // the unsaved check: an edit arriving during a second read would be
+      // replaced without a word.
+      this.replaceWith(LexicalDocument.readOf(disk));
+    }
+    return change;
   }
 
   /**

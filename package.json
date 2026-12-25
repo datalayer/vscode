@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -87,16 +87,18 @@
     "@codemirror/search": "^6.5.11",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.3",
-    "@datalayer/agent-ready": "^0.0.8",
-    "@datalayer/agent-runtimes": "^1.13.31",
-    "@datalayer/agent-server": "^0.0.4",
+    "@datalayer/agent-ready": "^0.0.12",
+    "@datalayer/agent-runtimes": "^1.13.86",
+    "@datalayer/agent-server": "^0.0.8",
+    "@datalayer/cells": "^1.0.13",
     "@datalayer/core": "^1.3.3",
+    "@datalayer/decks": "^1.0.41",
     "@datalayer/design": "^1.0.18",
-    "@datalayer/docs": "^1.0.0",
-    "@datalayer/jupyter-react": "^2.0.21",
+    "@datalayer/docs": "^1.0.8",
+    "@datalayer/jupyter-react": "^2.0.30",
     "@datalayer/lexical-loro": "^1.0.6",
-    "@datalayer/primer-addons": "^1.0.56",
-    "@datalayer/reactor": "^1.3.2",
+    "@datalayer/primer-addons": "^1.0.65",
+    "@datalayer/reactor": "^1.5.5",
     "@excalidraw/excalidraw": "^0.18.0",
     "@github/keytar": "^7.10.6",
     "@jupyter/ydoc": "^4.1.1",
@@ -129,6 +131,8 @@
     "buffer": "^6.0.3",
     "cmake-ts": "^1.0.2",
     "codemirror": "^6.0.2",
+    "echarts": "^5.5.0",
+    "echarts-for-react": "^3.0.2",
     "lexical": "0.49.0",
     "pyodide": "0.29.4",
     "react": "19.2.8",
@@ -313,9 +317,21 @@
       },
       {
         "command": "datalayer.newLocalLexicalDocument",
-        "title": "New Datalayer Document…",
+        "title": "New Document",
         "category": "Datalayer",
         "icon": "$(file-text)"
+      },
+      {
+        "command": "datalayer.newLocalDeck",
+        "title": "New Deck",
+        "category": "Datalayer",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "datalayer.newLocalSpreadsheet",
+        "title": "New Spreadsheet",
+        "category": "Datalayer",
+        "icon": "$(table)"
       },
       {
         "command": "datalayer.newRemoteDatalayerNotebookPrompt",
@@ -671,6 +687,29 @@
         "category": "Datalayer Agent Server"
       },
       {
+        "command": "datalayer.decks.open",
+        "title": "Open Decks",
+        "category": "Datalayer",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "datalayer.decks.new",
+        "title": "New Deck on the Decks Server…",
+        "category": "Datalayer",
+        "icon": "$(add)"
+      },
+      {
+        "command": "datalayer.decks.openWithAgent",
+        "title": "Open the Deck with its Agent",
+        "category": "Datalayer",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "datalayer.decks.stop",
+        "title": "Stop the Decks Server",
+        "category": "Datalayer"
+      },
+      {
         "command": "datalayer.sessions.startHere",
         "title": "Start a Coding Agent Here",
         "category": "Datalayer Agent Server",
@@ -683,13 +722,13 @@
         "icon": "$(play)"
       },
       {
-        "command": "datalayer.apps.openValidate",
-        "title": "Open This Agent's Validate Tab",
+        "command": "datalayer.apps.openGovern",
+        "title": "Open This Agent's Govern Tab",
         "category": "Datalayer Agent Studio"
       },
       {
-        "command": "datalayer.apps.openShip",
-        "title": "Open This Agent's Ship Tab",
+        "command": "datalayer.apps.openDeploy",
+        "title": "Open This Agent's Deploy Tab",
         "category": "Datalayer Agent Studio"
       },
       {
@@ -1004,11 +1043,11 @@
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
-          "command": "datalayer.apps.openValidate",
+          "command": "datalayer.apps.openGovern",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
-          "command": "datalayer.apps.openShip",
+          "command": "datalayer.apps.openDeploy",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .py"
         },
         {
@@ -1584,8 +1623,21 @@
           "group": "navigation@11"
         },
         {
+          "command": "datalayer.newLocalDeck",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datalayer.newLocalSpreadsheet",
+          "group": "navigation@11"
+        },
+        {
+          "command": "datalayer.decks.openWithAgent",
+          "when": "resourceExtname == .deck",
+          "group": "navigation@12"
+        },
+        {
           "command": "datalayer.copyLocalFileToSpace",
-          "when": "resourceExtname == .ipynb || resourceExtname == .dlex || resourceExtname == .lexical",
+          "when": "resourceExtname == .ipynb || resourceExtname == .docs",
           "group": "5_cutcopypaste@100"
         },
         {
@@ -1607,13 +1659,18 @@
       "editor/title": [
         {
           "command": "datalayer.newLocalDatalayerNotebook",
-          "when": "resourceExtname == .ipynb || resourceExtname == .dlex || resourceExtname == .lexical",
+          "when": "resourceExtname == .ipynb || resourceExtname == .docs",
           "group": "navigation@1"
         },
         {
           "command": "datalayer.newLocalLexicalDocument",
-          "when": "resourceExtname == .ipynb || resourceExtname == .dlex || resourceExtname == .lexical",
+          "when": "resourceExtname == .ipynb || resourceExtname == .docs",
           "group": "navigation@2"
+        },
+        {
+          "command": "datalayer.decks.openWithAgent",
+          "when": "activeCustomEditorId == datalayer.deck-editor",
+          "group": "navigation@3"
         },
         {
           "command": "datalayer.agentChat.focus",
@@ -1656,7 +1713,7 @@
           "lexical"
         ],
         "toolReferenceName": "getActiveDocument",
-        "modelDescription": "**CRITICAL: Always call this tool FIRST before running ANY operation on Jupyter Notebooks (.ipynb) or Lexical documents (.lexical).** Returns the URI and filename of the currently active document in VS Code. This tool identifies which document is active so subsequent operations know which document to act on. Returns: document URI (required for all operations), filename, and type (notebook/lexical/other). WORKFLOW for Lexical documents: 1) Call getActiveDocument to identify the document, 2) Call listAvailableBlocks to see what block types and metadata formats are supported, 3) Then call insertBlock/readAllBlocks/etc with proper metadata. Use this whenever the user asks to perform an action on 'this notebook', 'this file', 'current document', or before executing any document operations like readAllCells, readAllBlocks, executeCode, etc.",
+        "modelDescription": "**CRITICAL: Always call this tool FIRST before running ANY operation on Jupyter Notebooks (.ipynb) or Lexical documents (.docs).** Returns the URI and filename of the currently active document in VS Code. This tool identifies which document is active so subsequent operations know which document to act on. Returns: document URI (required for all operations), filename, and type (notebook/lexical/other). WORKFLOW for Lexical documents: 1) Call getActiveDocument to identify the document, 2) Call listAvailableBlocks to see what block types and metadata formats are supported, 3) Then call insertBlock/readAllBlocks/etc with proper metadata. Use this whenever the user asks to perform an action on 'this notebook', 'this file', 'current document', or before executing any document operations like readAllCells, readAllBlocks, executeCode, etc.",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -1722,7 +1779,7 @@
           "properties": {
             "name": {
               "type": "string",
-              "description": "Name of the lexical document (e.g., 'meeting-notes' or 'notes.lexical'). Extension '.lexical' is added automatically if missing."
+              "description": "Name of the lexical document (e.g., 'meeting-notes' or 'notes.docs'). Extension '.docs' is added automatically if missing."
             },
             "description": {
               "type": "string",
@@ -1867,7 +1924,7 @@
           "insert"
         ],
         "toolReferenceName": "insertCell",
-        "modelDescription": "Insert cells into Jupyter notebooks (.ipynb files ONLY). For Lexical documents (.dlex), use insertBlock with type=\"jupyter-cell\" instead. IMPORTANT: Call readAllCells first to see the current notebook structure and determine the correct insertion point. Then, insert a code or markdown cell into a Jupyter notebook at a specified position or at the end **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Insert cells into Jupyter notebooks (.ipynb files ONLY). For Lexical documents (.docs), use insertBlock with type=\"jupyter-cell\" instead. IMPORTANT: Call readAllCells first to see the current notebook structure and determine the correct insertion point. Then, insert a code or markdown cell into a Jupyter notebook at a specified position or at the end **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2087,7 +2144,7 @@
           "edit"
         ],
         "toolReferenceName": "insertBlock",
-        "modelDescription": "Insert blocks into Lexical documents (.dlex files). IMPORTANT: Lexical documents support EXECUTABLE JUPYTER CELLS - use type='jupyter-cell' to insert Python/R/Julia code cells that can be executed via kernel (just like .ipynb notebooks). Other block types: paragraph, heading, code (non-executable syntax highlighting), quote, list, table, collapsible, equation, image, youtube, horizontalrule. CRITICAL: DO NOT use markdown syntax in source field. Heading blocks use PLAIN TEXT (no # symbols) - specify tag metadata (h1-h6) instead. Inline formatting like **bold** or *italic* is automatically converted. ALWAYS call listAvailableBlocks FIRST to see block types and required metadata format. When inserting MULTIPLE blocks sequentially (e.g., creating a document outline with heading + paragraph + code), ALWAYS use afterId: 'BOTTOM' for each insertion to append blocks in order. For single insertions, call readAllBlocks first to see document structure. Position blocks using afterId: 'TOP' (beginning), 'BOTTOM' (end - REQUIRED for sequential inserts), or a specific block_id value from readAllBlocks. To insert blocks INSIDE a collapsible: 1) First insert collapsible (type='collapsible'), which returns a blockId, 2) Then insert nested blocks with metadata.collapsible set to that RETURNED BLOCK ID (NOT 'TOP' or 'BOTTOM'). Example: result = insertBlock({type: 'collapsible', source: 'Section', afterId: 'BOTTOM'}); insertBlock({type: 'paragraph', source: 'text', metadata: {collapsible: result.blockId}, afterId: 'BOTTOM'}). DO NOT use position markers (TOP/BOTTOM) as collapsible IDs - they are only for afterId positioning. Works on active .lexical/.dlex file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Insert blocks into Lexical documents (.docs files). IMPORTANT: Lexical documents support EXECUTABLE JUPYTER CELLS - use type='jupyter-cell' to insert Python/R/Julia code cells that can be executed via kernel (just like .ipynb notebooks). Other block types: paragraph, heading, code (non-executable syntax highlighting), quote, list, table, collapsible, equation, image, youtube, horizontalrule. CRITICAL: DO NOT use markdown syntax in source field. Heading blocks use PLAIN TEXT (no # symbols) - specify tag metadata (h1-h6) instead. Inline formatting like **bold** or *italic* is automatically converted. ALWAYS call listAvailableBlocks FIRST to see block types and required metadata format. When inserting MULTIPLE blocks sequentially (e.g., creating a document outline with heading + paragraph + code), ALWAYS use afterId: 'BOTTOM' for each insertion to append blocks in order. For single insertions, call readAllBlocks first to see document structure. Position blocks using afterId: 'TOP' (beginning), 'BOTTOM' (end - REQUIRED for sequential inserts), or a specific block_id value from readAllBlocks. To insert blocks INSIDE a collapsible: 1) First insert collapsible (type='collapsible'), which returns a blockId, 2) Then insert nested blocks with metadata.collapsible set to that RETURNED BLOCK ID (NOT 'TOP' or 'BOTTOM'). Example: result = insertBlock({type: 'collapsible', source: 'Section', afterId: 'BOTTOM'}); insertBlock({type: 'paragraph', source: 'text', metadata: {collapsible: result.blockId}, afterId: 'BOTTOM'}). DO NOT use position markers (TOP/BOTTOM) as collapsible IDs - they are only for afterId positioning. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2127,7 +2184,7 @@
           "modify"
         ],
         "toolReferenceName": "updateBlock",
-        "modelDescription": "Update an existing block in the currently open Lexical document. CRITICAL: DO NOT use markdown syntax (like # for headings) in source field - use plain text and specify block type/metadata instead. Inline formatting like **bold** or *italic* is automatically converted. Use listAvailableBlocks to get available block types. Can modify block type, source content, and/or metadata. Requires id from readAllBlocks. At least one of type, source, or metadata must be provided. Metadata is merged with existing metadata. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Update an existing block in the currently open Lexical document. CRITICAL: DO NOT use markdown syntax (like # for headings) in source field - use plain text and specify block type/metadata instead. Inline formatting like **bold** or *italic* is automatically converted. Use listAvailableBlocks to get available block types. Can modify block type, source content, and/or metadata. Requires id from readAllBlocks. At least one of type, source, or metadata must be provided. Metadata is merged with existing metadata. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2164,7 +2221,7 @@
           "edit"
         ],
         "toolReferenceName": "deleteBlocks",
-        "modelDescription": "Delete one or more blocks from the currently open Lexical document by block_id. Pass array of block IDs to delete. WORKFLOW: 1) Call readAllBlocks to get block_id values, 2) Pass block_id array to delete. Validates all IDs exist before deletion. This permanently removes blocks and changes appear immediately. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Delete one or more blocks from the currently open Lexical document by block_id. Pass array of block IDs to delete. WORKFLOW: 1) Call readAllBlocks to get block_id values, 2) Pass block_id array to delete. Validates all IDs exist before deletion. This permanently removes blocks and changes appear immediately. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2192,7 +2249,7 @@
           "single"
         ],
         "toolReferenceName": "readBlock",
-        "modelDescription": "Read a single block from the currently open Lexical document by its block_id. Use listAvailableBlocks to get available block types. Returns the block with: block_id, block_type (e.g. 'heading', 'paragraph', 'jupyter-cell'), source (content as string), metadata (properties like level, language). Use block_id values from readAllBlocks. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Read a single block from the currently open Lexical document by its block_id. Use listAvailableBlocks to get available block types. Returns the block with: block_id, block_type (e.g. 'heading', 'paragraph', 'jupyter-cell'), source (content as string), metadata (properties like level, language). Use block_id values from readAllBlocks. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2217,7 +2274,7 @@
           "all"
         ],
         "toolReferenceName": "readAllBlocks",
-        "modelDescription": "Read all blocks from the currently open Lexical document. Use listAvailableBlocks to get available block types. Supports two response formats: 'brief' (default, ~1,100 tokens) returns block_id, block_type, and 40-char content preview for structure queries; 'detailed' (~20,000 tokens) returns full content with source, metadata, and properties. Use brief when you need to see document structure, count blocks, or quickly scan content. Use detailed when you need to read full content. Brief format preview shows: lists as comma-separated items, code/jupyter-cell as first line, horizontalrule as empty string. Returns array of blocks with: block_id (stable identifier for insertion), block_type (e.g. 'heading', 'paragraph', 'jupyter-cell'), preview (brief only), and optionally source/metadata (detailed only). CRITICAL: Use the block_id values from this result for insertBlock's afterId parameter. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Read all blocks from the currently open Lexical document. Use listAvailableBlocks to get available block types. Supports two response formats: 'brief' (default, ~1,100 tokens) returns block_id, block_type, and 40-char content preview for structure queries; 'detailed' (~20,000 tokens) returns full content with source, metadata, and properties. Use brief when you need to see document structure, count blocks, or quickly scan content. Use detailed when you need to read full content. Brief format preview shows: lists as comma-separated items, code/jupyter-cell as first line, horizontalrule as empty string. Returns array of blocks with: block_id (stable identifier for insertion), block_type (e.g. 'heading', 'paragraph', 'jupyter-cell'), preview (brief only), and optionally source/metadata (detailed only). CRITICAL: Use the block_id values from this result for insertBlock's afterId parameter. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2244,7 +2301,7 @@
           "jupyter"
         ],
         "toolReferenceName": "runBlock",
-        "modelDescription": "Execute a single block in the currently open Lexical document by block_id. WORKFLOW: 1) Call readAllBlocks to get block_id values, 2) Pass block_id to execute. Validates block exists before execution. Only works on executable blocks (jupyter-cell or code blocks with executable: true). Optional timeout (timeoutSeconds) and streaming (stream, progressInterval) parameters available. Triggers execution and returns immediately. Use readBlock after execution to check results. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Execute a single block in the currently open Lexical document by block_id. WORKFLOW: 1) Call readAllBlocks to get block_id values, 2) Pass block_id to execute. Validates block exists before execution. Only works on executable blocks (jupyter-cell or code blocks with executable: true). Optional timeout (timeoutSeconds) and streaming (stream, progressInterval) parameters available. Triggers execution and returns immediately. Use readBlock after execution to check results. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2283,7 +2340,7 @@
           "jupyter"
         ],
         "toolReferenceName": "runAllBlocks",
-        "modelDescription": "Execute all executable blocks in the currently open Lexical document in sequence. Only runs executable blocks (jupyter-cell or code blocks with executable: true). Non-executable blocks are skipped. Triggers execution and returns immediately with count of blocks executed. Use readAllBlocks after execution to check results. Works on active .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Execute all executable blocks in the currently open Lexical document in sequence. Only runs executable blocks (jupyter-cell or code blocks with executable: true). Non-executable blocks are skipped. Triggers execution and returns immediately with count of blocks executed. Use readAllBlocks after execution to check results. Works on active .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2325,7 +2382,7 @@
           "inspection"
         ],
         "toolReferenceName": "executeCodeInDocument",
-        "modelDescription": "Execute code directly in the document kernel without creating blocks. Runs code and returns execution results immediately. Useful for quick computations, variable inspection, or running commands that should not appear in the document. Works on the active kernel for the currently open .lexical file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
+        "modelDescription": "Execute code directly in the document kernel without creating blocks. Runs code and returns execution results immediately. Useful for quick computations, variable inspection, or running commands that should not appear in the document. Works on the active kernel for the currently open .docs file. **IMPORTANT: Always ensure you call getActiveDocument before running this operation.**",
         "canBeReferencedInPrompt": true,
         "inputSchema": {
           "type": "object",
@@ -2595,12 +2652,17 @@
         "datalayer.local.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Start a local runtime (`agent serve local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
+          "description": "Start a local runtime (`agent run local:`) in a workspace folder when a session or a Try asks for it: a coding agent runs in that folder, behind the Shield, on your own machine. Off, nothing local is started."
         },
         "datalayer.local.agentPath": {
           "type": "string",
           "default": "",
-          "description": "Where `agent` is (the agent-runtimes command, 1.10.11 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+          "description": "Where `agent` is (the agent-runtimes command, 1.13.83 or later). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install 'agent-runtimes[shield]'`."
+        },
+        "datalayer.decks.path": {
+          "type": "string",
+          "default": "",
+          "description": "Where `decks` is (datalayer_decks 1.0.30 or later, whose server gives a deck's agent its MCP server). Empty, it is looked for on PATH, then under uv tool's and pipx's bins. Install it with `uv tool install datalayer_decks`. A folder's decks server is started when you open or create a deck, on a free port of 127.0.0.1, and stopped with the folder or the window."
         },
         "datalayer.agentReady.url": {
           "type": "string",
@@ -2641,16 +2703,91 @@
       },
       {
         "viewType": "datalayer.lexical-editor",
-        "displayName": "Datalayer Lexical Editor",
+        "displayName": "Datalayer Document",
         "selector": [
           {
-            "filenamePattern": "*.dlex"
-          },
-          {
-            "filenamePattern": "*.lexical"
+            "filenamePattern": "*.docs"
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "datalayer.deck-editor",
+        "displayName": "Datalayer Deck",
+        "selector": [
+          {
+            "filenamePattern": "*.deck"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "datalayer.cells-editor",
+        "displayName": "Datalayer Spreadsheet",
+        "selector": [
+          {
+            "filenamePattern": "*.cells"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "languages": [
+      {
+        "id": "datalayer-deck",
+        "aliases": [
+          "Datalayer Deck"
+        ],
+        "extensions": [
+          ".deck"
+        ],
+        "icon": {
+          "light": "./resources/files/deck-light.svg",
+          "dark": "./resources/files/deck-dark.svg"
+        }
+      },
+      {
+        "id": "datalayer-cells",
+        "aliases": [
+          "Datalayer Spreadsheet"
+        ],
+        "extensions": [
+          ".cells"
+        ],
+        "icon": {
+          "light": "./resources/files/cells-light.svg",
+          "dark": "./resources/files/cells-dark.svg"
+        }
+      },
+      {
+        "id": "datalayer-docs",
+        "aliases": [
+          "Datalayer Document"
+        ],
+        "extensions": [
+          ".docs"
+        ],
+        "icon": {
+          "light": "./resources/files/docs-light.svg",
+          "dark": "./resources/files/docs-dark.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "datalayer-deck",
+        "scopeName": "source.datalayer.deck",
+        "path": "./resources/syntaxes/deck.tmLanguage.json"
+      },
+      {
+        "language": "datalayer-cells",
+        "scopeName": "source.datalayer.cells",
+        "path": "./resources/syntaxes/cells.tmLanguage.json"
+      },
+      {
+        "language": "datalayer-docs",
+        "scopeName": "source.datalayer.docs",
+        "path": "./resources/syntaxes/docs.tmLanguage.json"
       }
     ],
     "chatParticipants": [
@@ -2658,7 +2795,7 @@
         "id": "datalayer",
         "name": "datalayer",
         "fullName": "Datalayer Assistant",
-        "description": "AI assistant specialized in Datalayer notebooks and lexical documents. Type @datalayer or @d to invoke. Automatically understands .ipynb and .dlex files.",
+        "description": "AI assistant specialized in Datalayer notebooks and lexical documents. Type @datalayer or @d to invoke. Automatically understands .ipynb and .docs files.",
         "isSticky": true,
         "disambiguation": [
           {

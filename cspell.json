@@ -18,6 +18,8 @@
     "**/*.wasm"
   ],
   "words": [
+    "dlex",
+    "KRUNNING",
     "agentclientprotocol",
     "agentcore",
     "agentspec",
@@ -58,7 +60,7 @@
     "debouncer",
     "deserialized",
     "displayhook",
-    "dlex",
+    "docs",
     "earthdata",
     "ename",
     "evals",

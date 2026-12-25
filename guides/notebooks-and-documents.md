@@ -4,9 +4,11 @@
 
 **Jupyter notebooks** (`.ipynb`): full notebook editing, run on Datalayer cloud CPUs or GPUs, local Python kernels (direct ZMQ, no Jupyter server needed) or remote Jupyter servers, switched from the kernel picker.
 
-**Datalayer documents** (`.dlex`): a rich-text editor with real-time collaboration, for reports mixing text, images, tables, equations and executable code blocks.
+**Datalayer documents** (`.docs`): a rich-text editor with real-time collaboration, for reports mixing text, images, tables, equations and executable code blocks.
 
-Both follow your VS Code theme.
+**Decks** (`.deck`) and **spreadsheets** (`.cells`) have editors of their own too: see [Decks, spreadsheets and documents](decks-spreadsheets-documents.md).
+
+All follow your VS Code theme.
 
 ## The Datalayer sidebar
 

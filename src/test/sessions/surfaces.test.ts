@@ -43,7 +43,7 @@ interface Surfaces {
 
 /** The stub runtime, started for the suite: its address, stopped after. */
 async function startStub(): Promise<{ url: string; child: ChildProcess }> {
-  const child = spawn(process.execPath, [STUB_AGENT, "serve", "local:"], {
+  const child = spawn(process.execPath, [STUB_AGENT, "run", "local:"], {
     cwd: path.resolve(__dirname, "../../../../src/test/fixtures"),
     stdio: ["ignore", "pipe", "pipe"],
   });

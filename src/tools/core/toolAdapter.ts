@@ -554,7 +554,7 @@ export class VSCodeToolAdapter<
         throw new Error(
           `No active Lexical document found. ` +
             `Currently active: "${activeFileName}". ` +
-            `Please open a .dlex file or use the #file:filename.dlex variable to specify which file to edit.`,
+            `Please open a .docs file or use the #file:filename.docs variable to specify which file to edit.`,
         );
       }
     }

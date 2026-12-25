@@ -1,0 +1,9 @@
+{
+  "name": "Datalayer Document",
+  "scopeName": "source.datalayer.docs",
+  "patterns": [
+    {
+      "include": "source.json"
+    }
+  ]
+}

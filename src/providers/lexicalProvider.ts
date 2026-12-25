@@ -5,11 +5,10 @@
  */
 
 /**
- * Custom editor provider for Lexical document files (.dlex).
+ * Custom editor provider for Lexical document files (.docs).
  * Handles webview lifecycle management, document editing, and collaboration features
  * for both local and Datalayer platform documents.
  *
- * Supports both .dlex (new) and .lexical (legacy) file extensions for backward compatibility.
  *
  * @module providers/lexicalProvider
  *
@@ -38,6 +37,7 @@ import {
 import { LoroWebSocketAdapter } from "../services/collaboration/loroWebSocketAdapter";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
+import type { DiskChange } from "../ui/files/docsFileData";
 import { disposeAll } from "../utils/dispose";
 import { getNonce } from "../utils/webviewSecurity";
 import { BaseDocumentProvider } from "./baseDocumentProvider";
@@ -142,7 +142,7 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
 
       const uri = vscode.Uri.joinPath(
         workspaceFolders[0]!.uri,
-        `new-${Date.now()}.dlex`,
+        `new-${Date.now()}.docs`,
       ).with({ scheme: "untitled" });
 
       vscode.commands.executeCommand(
@@ -556,13 +556,65 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
       document.onDidChangeContent((e) => {
         for (const webviewData of this.webviews.values()) {
           if (webviewData.resource === uri.toString()) {
-            this.postMessage(webviewData.webviewPanel, "update", {
-              content: e.content,
+            // The page reads an update's fields at the top of the message,
+            // the content as plain numbers.
+            void webviewData.webviewPanel.webview.postMessage({
+              type: "update",
+              reload: true,
+              content: Array.from(e.content ?? []),
             });
           }
         }
       }),
     );
+
+    if (uri.scheme === "file") {
+      // The file rewritten by another program (an agent, git, `datalayer
+      // docs`): read again when nothing is unsaved here, asked otherwise.
+      const watcher = vscode.workspace.createFileSystemWatcher(
+        new vscode.RelativePattern(
+          vscode.Uri.joinPath(uri, ".."),
+          uri.path.split("/").pop() ?? "",
+        ),
+      );
+      listeners.push(
+        watcher,
+        watcher.onDidChange(async () => {
+          let change: DiskChange;
+          try {
+            change = await document.diskChanged();
+          } catch (error) {
+            void vscode.window.showErrorMessage(
+              `${uri.path.split("/").pop()} changed on disk and could not be read again: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            );
+            return;
+          }
+          if (change !== "conflict") {
+            return;
+          }
+          const reload = "Read the file again";
+          const picked = await vscode.window.showWarningMessage(
+            `${uri.path.split("/").pop()} changed on disk, and has changes here that are not saved.`,
+            reload,
+            "Keep mine",
+          );
+          if (picked === reload) {
+            // VS Code's own revert of the active editor: it reads the file
+            // again through `revertCustomDocument` and clears its dirty mark.
+            for (const entry of this.webviews.values()) {
+              if (entry.resource === uri.toString()) {
+                entry.webviewPanel.reveal();
+              }
+            }
+            await vscode.commands.executeCommand(
+              "workbench.action.files.revert",
+            );
+          }
+        }),
+      );
+    }
 
     // Store document instance for dirty state tracking
     this.documents.set(uri.toString(), document);
@@ -794,7 +846,7 @@ export class LexicalProvider extends BaseDocumentProvider<LexicalDocument> {
    * providing instant completions when the user presses Tab.
    *
    * @param lexicalId - Unique lexical document identifier.
-   * @param documentData - Raw .dlex file bytes containing Lexical editor state JSON.
+   * @param documentData - Raw .docs file bytes containing Lexical editor state JSON.
    */
   private async createProactiveLSPDocuments(
     lexicalId: string,

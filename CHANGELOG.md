@@ -4,6 +4,24 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-25
+
+### Added
+
+- **A deck (`.deck`) opens in a deck editor**: the slides, the toolbar above them (thumbnails, notes, play, present, draw, the appearance, template, layout and slide panels, add and remove a slide), a deck's own components and its specification as YAML, with the Datalayer design SVG components. The file is the deck's YAML: what you change is an edit of the file, saved as any file. **Datalayer: New Deck** creates one, with nothing to install
+- **A spreadsheet (`.cells`) opens in a spreadsheet editor**: sheets, formulas, formats and charts over the workbook's JSON. **Datalayer: New Spreadsheet** creates one
+- **Save, Save As, Revert, Auto Save, hot exit, undo and redo are VS Code's own in the deck and the spreadsheet editors**, and a file another program rewrites while it is open (an agent, `git`, `datalayer decks`, `datalayer cells`) is shown as rewritten
+- **Open the Deck with its Agent** (`datalayer.decks.openWithAgent`, in the deck editor's title bar and a `.deck` file's Explorer menu): the deck of the active editor on its folder's decks server, with the agent that writes it. The server serves the `.deck` files of the folder, at its root or one folder down
+- **New deck, New spreadsheet and New document on the Home page**, and **New Deck** and **New Spreadsheet** in the Explorer's menu
+- **`.deck`, `.cells` and `.docs` files have their icon**, and their text is highlighted (YAML, JSON) when opened as text
+- **A document changed on disk by another program is read again** while it is open; with changes that are not saved, you are asked which to keep
+
+### Changed
+
+- **Documents are `.docs` files** (they were `.dlex`, and `.lexical` before): rename yours, the content is unchanged. A `.docs` file holds the document as `datalayer docs` keeps it (`{"title": …, "content": …}`) or the editor state alone; the title a file has is kept when it is saved. A `.dlex` or `.lexical` file no longer opens in the document editor, and a `.docs` file that is not a document is refused with the reason instead of opening empty
+- **Datalayer: New Datalayer Document… is Datalayer: New Document**, and **Datalayer: New Deck… is Datalayer: New Deck on the Decks Server…** (it creates the starter deck through `decks new`, as before); no command id changed
+- **Cloud documents are listed and downloaded as `.docs`**
+
 ## [0.1.8] - 2026-12-15
 
 ### Changed

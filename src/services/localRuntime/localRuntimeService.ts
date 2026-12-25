@@ -6,7 +6,7 @@
 
 /**
  * The local runtime and the harness on this machine: one
- * `agent serve local:` per workspace folder, started by the extension when a
+ * `agent run local:` per workspace folder, started by the extension when a
  * session or a Try asks for it (never at activation), its port read from its
  * first line that names one, its output in the *Datalayer: Local runtime*
  * channel, stopped on deactivation, on *Datalayer: Stop the local runtime*
@@ -379,7 +379,7 @@ export class LocalRuntimeService extends BaseService {
   }
 
   /**
-   * Starts `agent serve local:` for a folder and waits until it answers.
+   * Starts `agent run local:` for a folder and waits until it answers.
    *
    * @param folder - The workspace folder it serves.
    *
@@ -458,9 +458,9 @@ export class LocalRuntimeService extends BaseService {
   }
 
   /**
-   * Reads the port `agent serve local:` prints, logging its lines meanwhile.
+   * Reads the port `agent run local:` prints, logging its lines meanwhile.
    *
-   * @param child - The `agent serve local:` process.
+   * @param child - The `agent run local:` process.
    * @param folder - The folder it serves, named in the refusal.
    *
    * @returns The port, once printed.
@@ -533,7 +533,7 @@ export class LocalRuntimeService extends BaseService {
    * Waits until the runtime answers `/health`, or refuses in a sentence.
    *
    * @param url - The runtime's address.
-   * @param child - The `agent serve local:` process, watched for an early exit.
+   * @param child - The `agent run local:` process, watched for an early exit.
    * @param folder - The folder it serves, named in the refusal.
    */
   private async awaitHealth(
@@ -588,7 +588,7 @@ export class LocalRuntimeService extends BaseService {
  *
  * @returns Whether it is there.
  */
-async function exists(path: string): Promise<boolean> {
+export async function exists(path: string): Promise<boolean> {
   try {
     await fs.access(path);
     return true;
@@ -615,7 +615,7 @@ function message(error: unknown): string {
  *
  * @returns That line, trimmed, or `""`.
  */
-function firstLine(output: string): string {
+export function firstLine(output: string): string {
   return (
     output
       .split("\n")
@@ -633,7 +633,7 @@ function firstLine(output: string): string {
  *
  * @returns Whether it exited 0, what it wrote, and its stdout alone.
  */
-function run(
+export function run(
   command: string,
   args: string[],
   extraEnv: Record<string, string> = {},
@@ -665,7 +665,7 @@ function run(
  *
  * @param child - The process stopped.
  */
-async function terminate(child: ChildProcess): Promise<void> {
+export async function terminate(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }

@@ -225,8 +225,7 @@ export class SpaceItem extends vscode.TreeItem {
       case ".csv":
         return new vscode.ThemeIcon("table");
       case ".txt":
-      case ".dlex":
-      case ".lexical": // Legacy support
+      case ".docs":
         return new vscode.ThemeIcon("file-text");
       case ".pdf":
         return new vscode.ThemeIcon("file-pdf");

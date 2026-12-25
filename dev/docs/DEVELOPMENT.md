@@ -260,7 +260,7 @@ Three critical UX issues with inline LLM completions in the Lexical editor have 
 
 ##### How to Test
 
-1. Open a `.dlex` file with Python code cells
+1. Open a `.docs` file with Python code cells
 2. Type code - inline completion should appear after 500ms pause
 3. Press Tab to trigger LSP dropdown - inline completion should disappear
 4. **Test dynamic filtering**:
@@ -1053,7 +1053,7 @@ useEffect(() => {
 
 #### Lexical Editor LSP Integration
 
-The extension also provides **LSP integration for Lexical editors** (`.dlex` files), enabling the same IntelliSense features for Python and Markdown code blocks within Lexical documents.
+The extension also provides **LSP integration for Lexical editors** (`.docs` files), enabling the same IntelliSense features for Python and Markdown code blocks within Lexical documents.
 
 **Architecture Differences from Notebooks**:
 
@@ -1188,7 +1188,7 @@ editor.registerCommand(
 
 **Testing Lexical LSP**:
 
-1. Open `.dlex` file in VS Code
+1. Open `.docs` file in VS Code
 2. Create Python code block: `import sys`
 3. New line: Type `sys.` and press Tab → Should see dropdown with completions
 4. Markdown code block: Type `[link](./` and press Tab → Should see file suggestions

@@ -9,13 +9,14 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 | Datalayer              | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
 | Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
 | Datalayer Agent Studio | Refresh Agent Studio, Open on Datalayer; on a live stage: Talk to This Stage in the Datalayer Chat; Open the Datalayer Chat, Create an Agent                                                |
-|                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Ship Tab                                                                                                 |
+|                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Deploy Tab                                                                                               |
 | Datalayer Agent Server | Check agent-server.yaml, Start the Agent Server, Refresh Agent Server, Open the Console, Grant a Waiting Call, Refuse a Waiting Call                                                        |
 |                        | Running agents: Create an Agent Runtime, Refresh Agents, Terminate All Agent Runtimes, Refresh Snapshots                                                                                    |
 |                        | Sessions: Refresh Sessions, Filter Sessions, Import a Conversation…; on a session: Resume, Switch Agent…, Fork…, Export…, Rename…, End, Reveal in Explorer, Open in Agent Studio on the Web |
 |                        | On this machine: Start a Coding Agent Here, Check a Coding Agent on This Machine, Set a Harness Credential, Start the Local Runtime, Stop the Local Runtime                                 |
 | Datalayer              | Home, Profile, Login to Datalayer, Logout from Datalayer, Help and Feedback, Open Home Folder                                                                                               |
-|                        | New Notebook…, New Datalayer Document…, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                                    |
+|                        | Decks: Open Decks, New Deck on the Decks Server…, Open the Deck with its Agent, Stop the Decks Server                                                                                       |
+|                        | New Notebook…, New Document, New Deck, New Spreadsheet, Select or Switch Runtime, Terminate Runtime, Terminate Runtimes, Show Runtime Controllers Status                                    |
 
 A command that acts on one row (a session, a runtime, a snapshot, a file of a space, an address of your site) is on that row, as an icon or in its right-click menu, and not in the palette.
 
@@ -52,8 +53,12 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 
 **Local runtime**
 
-- `datalayer.local.enabled`: start a local runtime (`agent serve local:`) in a workspace folder when a session asks for it (default: on).
-- `datalayer.local.agentPath`: where `agent` (agent-runtimes 1.10.11 or later) is; empty looks on PATH, then under uv tool's and pipx's bins.
+- `datalayer.local.enabled`: start a local runtime (`agent run local:`) in a workspace folder when a session asks for it (default: on).
+- `datalayer.local.agentPath`: where `agent` (agent-runtimes 1.13.83 or later) is; empty looks on PATH, then under uv tool's and pipx's bins.
+
+**Decks**
+
+- `datalayer.decks.path`: where `decks` (datalayer_decks 1.0.30 or later) is; empty looks on PATH, then under uv tool's and pipx's bins. A folder's decks server starts when you open or create a deck there.
 
 **Runtimes**
 

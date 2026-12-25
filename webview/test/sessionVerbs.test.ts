@@ -13,6 +13,7 @@
  * answered, the extension's own two entries.
  */
 
+import { sessionRowOf } from "@datalayer/agent-runtimes/lib/portable/activity";
 import {
   agentSessionInfoOf,
   RuntimeRefusal,
@@ -25,6 +26,7 @@ import {
   importedSaid,
   localSessionFolder,
   OPEN_SESSION_COMMAND,
+  openSessionRequestOf,
   refusalShown,
   sessionTargetOf,
   studioPlaysUrl,
@@ -221,5 +223,46 @@ describe("the extension's own entries", () => {
       "datalayer.internal.agentChat.openSession",
     );
     expect(CHAT_CANNOT_OPEN_SENTENCE).toContain("cannot open a session");
+  });
+});
+
+describe("the request that opens a listed session", () => {
+  it("says its place, address, agent and the runtime it runs on", () => {
+    const row = sessionRowOf({
+      uid: "S1",
+      agent_uid: AGENT,
+      agentspec_uid: "spec-1",
+      agent: "writer",
+      title: "A talk",
+      state: "paused",
+      runs_on: { kind: "runtime", uid: "01m5d3e8" },
+    });
+    expect(openSessionRequestOf({ kind: "datalayer" }, row)).toEqual({
+      place: { kind: "datalayer" },
+      uid: "S1",
+      address: `${AGENT}:S1`,
+      agentUid: AGENT,
+      agent: "writer",
+      title: "A talk",
+      state: "paused",
+      agentspecUid: "spec-1",
+      runtimeUid: "01m5d3e8",
+    });
+  });
+
+  it("names the team run of a seat", () => {
+    const row = sessionRowOf({
+      uid: "S2",
+      state: "open",
+      runs_on: { kind: "team_run", execution_id: "exec-1", seat: "writer" },
+    });
+    expect(openSessionRequestOf({ kind: "datalayer" }, row)).toMatchObject({
+      uid: "S2",
+      agentUid: "",
+      teamRun: "exec-1",
+    });
+    expect(openSessionRequestOf({ kind: "datalayer" }, row)).not.toHaveProperty(
+      "address",
+    );
   });
 });

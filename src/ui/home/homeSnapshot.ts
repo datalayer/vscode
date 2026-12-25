@@ -22,8 +22,14 @@ import {
   SESSION_STATES,
   type SessionState,
 } from "@datalayer/agent-runtimes/lib/portable/activity";
+import type {
+  HomeAction,
+  HomeAgent,
+  HomeSession,
+} from "@datalayer/agent-runtimes/lib/portable/agentsHome";
 
 import type { HomeOverview } from "../../products/overview";
+import { FILE_KINDS, type FileKind } from "../files/fileKinds";
 
 /** A command as a tree item carries it. */
 export interface TreeCommandLike {
@@ -108,6 +114,28 @@ export interface HomeState {
   sections: HomeSection[];
 }
 
+/** What a row of the agents and sessions offers (agent-runtimes' `HomeAction`). */
+export const HOME_ACTIONS = [
+  "open",
+  "new-session",
+  "pause",
+  "resume",
+  "remove",
+] as const satisfies readonly HomeAction[];
+
+/** The person's agents and sessions, as the page's first block shows them. */
+export interface AgentsHomeState {
+  signedIn: boolean;
+  /** Running first, then changing, then paused (`homeAgentsOf`). */
+  agents: HomeAgent[];
+  /** Open and paused, most recently active first (`homeSessionsOf`); the page cuts them. */
+  sessions: HomeSession[];
+  /** A list that could not be read, in a sentence each. */
+  problems: string[];
+  /** What the last action did, or why it was refused; `""` for nothing. */
+  said: string;
+}
+
 /** Messages from the page to the host. */
 export type HomePageMessage =
   | { type: "ready" }
@@ -115,14 +143,24 @@ export type HomePageMessage =
   | { type: "refresh"; section: string }
   /** A button of the overview: one of the commands the overview itself names. */
   | { type: "act"; command: string }
-  | { type: "login" };
+  | { type: "login" }
+  /** The agents and sessions read again. */
+  | { type: "agents-refresh" }
+  /** A row's action: an agent by its runtime's uid, a session by its key. */
+  | { type: "agents-act"; target: "agent"; uid: string; action: HomeAction }
+  | { type: "agents-act"; target: "session"; key: string; action: HomeAction }
+  /** Decks: open the decks of a folder, or create one there. */
+  | { type: "decks"; action: "open" | "new" }
+  /** A new deck, spreadsheet or document, opened in its editor. */
+  | { type: "new-file"; kind: FileKind };
 
 /** Messages from the host to the page. */
 export type HomeHostMessage =
   | { type: "theme-changed"; theme: "light" | "dark" }
   | { type: "home-state"; body: HomeState }
   | { type: "home-overview"; body: HomeOverview }
-  | { type: "home-section"; body: HomeSection };
+  | { type: "home-section"; body: HomeSection }
+  | { type: "home-agents"; body: AgentsHomeState };
 
 /** How deep and how wide a snapshot reads. */
 export interface SnapshotOptions {
@@ -420,6 +458,31 @@ export function pageMessageOf(message: unknown): HomePageMessage | undefined {
       return typeof raw.command === "string"
         ? { type: "act", command: raw.command }
         : undefined;
+    case "agents-refresh":
+      return { type: "agents-refresh" };
+    case "agents-act": {
+      const action = (HOME_ACTIONS as readonly unknown[]).includes(raw.action)
+        ? (raw.action as HomeAction)
+        : undefined;
+      if (!action) {
+        return undefined;
+      }
+      if (raw.target === "agent" && typeof raw.uid === "string" && raw.uid) {
+        return { type: "agents-act", target: "agent", uid: raw.uid, action };
+      }
+      if (raw.target === "session" && typeof raw.key === "string" && raw.key) {
+        return { type: "agents-act", target: "session", key: raw.key, action };
+      }
+      return undefined;
+    }
+    case "decks":
+      return raw.action === "open" || raw.action === "new"
+        ? { type: "decks", action: raw.action }
+        : undefined;
+    case "new-file": {
+      const info = FILE_KINDS.find((known) => known.kind === raw.kind);
+      return info ? { type: "new-file", kind: info.kind } : undefined;
+    }
     default:
       return undefined;
   }

@@ -116,7 +116,7 @@ function classifyDocumentType(uri: vscode.Uri, fileName: string): DocumentType {
   if (ext === ".ipynb") {
     return "notebook";
   }
-  if (ext === ".dlex" || ext === ".lexical") {
+  if (ext === ".docs") {
     return "lexical";
   }
   if (TEXT_EXTENSIONS.has(ext)) {

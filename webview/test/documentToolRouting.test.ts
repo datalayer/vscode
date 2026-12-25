@@ -159,7 +159,7 @@ function activate(uri: string, viewType = "datalayer.jupyter-notebook") {
 
 const A = "file:///work/a.ipynb";
 const B = "datalayer://space/b.ipynb";
-const D = "file:///work/notes.dlex";
+const D = "file:///work/notes.docs";
 
 describe("the document registry's open editors", () => {
   let registry: DocumentRegistry;

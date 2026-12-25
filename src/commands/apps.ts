@@ -9,7 +9,7 @@
  * application* runs the agent spec (`agent/v1`) or `app.py` open in the
  * editor on this machine (`agent specs run <file> --web --watch`) and shows
  * its Preview in a panel beside the editor, reloaded when the file is saved;
- * *Open its Validate tab* and *Open its Ship tab* open the agent's tabs in
+ * *Open its Govern tab* and *Open its Deploy tab* open the agent's tabs in
  * the Studio in the browser, the agent's uid asked once per
  * file and kept in the workspace state. A file that is neither is refused
  * in a sentence; `agent` missing is refused with the install line.
@@ -37,10 +37,10 @@ import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeS
 
 /** The commands. */
 export const TRY_HERE_COMMAND = "datalayer.apps.tryHere";
-/** The command that opens the application's Validate tab in the browser. */
-export const OPEN_VALIDATE_COMMAND = "datalayer.apps.openValidate";
-/** The command that opens the application's Ship tab in the browser. */
-export const OPEN_SHIP_COMMAND = "datalayer.apps.openShip";
+/** The command that opens the agent's Govern tab in the browser. */
+export const OPEN_GOVERN_COMMAND = "datalayer.apps.openGovern";
+/** The command that opens the application's Deploy tab in the browser. */
+export const OPEN_DEPLOY_COMMAND = "datalayer.apps.openDeploy";
 
 /** How long `agent specs run --web` may take to say where it serves. */
 const SERVE_TIMEOUT_MS = 90_000;
@@ -102,12 +102,12 @@ export function registerAppsCommands(
       },
     ),
     vscode.commands.registerCommand(
-      OPEN_VALIDATE_COMMAND,
-      (resource?: vscode.Uri) => openTab(context, "validate", resource),
+      OPEN_GOVERN_COMMAND,
+      (resource?: vscode.Uri) => openTab(context, "govern", resource),
     ),
     vscode.commands.registerCommand(
-      OPEN_SHIP_COMMAND,
-      (resource?: vscode.Uri) => openTab(context, "ship", resource),
+      OPEN_DEPLOY_COMMAND,
+      (resource?: vscode.Uri) => openTab(context, "deploy", resource),
     ),
   );
 }
@@ -248,17 +248,17 @@ async function tryHere(
 }
 
 /**
- * Opens the agent's Validate or Ship tab in the browser.
+ * Opens the agent's Govern or Deploy tab in the browser.
  *
  * @param context - The extension context, for the file's agent uid.
- * @param tab - `validate` or `ship`.
+ * @param tab - `govern` or `deploy`.
  * @param resource - The file the command was run on, when it was.
  *
  * @returns Once the browser was asked, or the person told what is missing.
  */
 async function openTab(
   context: vscode.ExtensionContext,
-  tab: "validate" | "ship",
+  tab: "govern" | "deploy",
   resource?: vscode.Uri,
 ): Promise<string | undefined> {
   let file: { path: string; content: string };

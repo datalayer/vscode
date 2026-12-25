@@ -20,7 +20,7 @@ export const createLexicalTool: ToolDefinition = {
       name: {
         type: "string",
         description:
-          "Name of the lexical document (e.g., 'meeting-notes' or 'notes.lexical'). Extension '.lexical' is added automatically if missing.",
+          "Name of the lexical document (e.g., 'meeting-notes' or 'notes.docs'). Extension '.docs' is added automatically if missing.",
       },
       description: {
         type: "string",

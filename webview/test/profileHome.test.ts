@@ -236,6 +236,17 @@ describe("the Home view", () => {
         getChildren: (element?: unknown) =>
           element === group ? [space] : element ? [] : [group],
       } as never,
+      agents: {
+        read: async () => ({
+          signedIn: false,
+          agents: [],
+          sessions: [],
+          problems: [],
+          said: "",
+        }),
+        act: async () => "",
+      } as never,
+      agentsChanged: [],
     });
     const tree = host.trees.get(HOME_BUTTON_VIEW)!;
     let changes = 0;

@@ -217,7 +217,7 @@ export const DOCUMENT_TOOL_WORDS = {
     target === "notebook"
       ? "No Datalayer notebook is open in VS Code: ask the person to open one and call the tool again."
       : target === "lexical"
-        ? "No Datalayer document (.dlex) is open in VS Code: ask the person to open one and call the tool again."
+        ? "No Datalayer document (.docs) is open in VS Code: ask the person to open one and call the tool again."
         : "No Datalayer notebook or document is open in VS Code: ask the person to open one and call the tool again.",
   /** The extension host did not answer the call. */
   notAnswered: "VS Code did not answer in time.",

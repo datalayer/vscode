@@ -5,7 +5,7 @@
  */
 
 /**
- * Simple document creation commands for local notebooks and lexical documents.
+ * Simple creation commands for local notebooks, documents, decks and spreadsheets.
  * These commands just create local untitled files in the workspace.
  *
  * @module commands/create
@@ -20,8 +20,38 @@
 
 import * as vscode from "vscode";
 
+import {
+  CELLS_FILE,
+  DECK_FILE,
+  type FileKindInfo,
+  untitledNameOf,
+} from "../ui/files/fileKinds";
+
 /**
- * Registers simple create commands for local notebook and lexical document creation.
+ * Opens a new, not yet saved file of a kind in its editor: in the first
+ * workspace folder when there is one, nowhere otherwise. Saving it asks
+ * where.
+ *
+ * @param info - The kind.
+ */
+async function openNewFile(info: FileKindInfo): Promise<void> {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  const taken = vscode.workspace.textDocuments.map(
+    (document) => document.uri.path.split("/").pop() ?? "",
+  );
+  if (folder) {
+    const entries = await vscode.workspace.fs.readDirectory(folder.uri);
+    taken.push(...entries.map(([name]) => name));
+  }
+  const name = untitledNameOf(info, taken);
+  const uri = folder
+    ? vscode.Uri.joinPath(folder.uri, name).with({ scheme: "untitled" })
+    : vscode.Uri.from({ scheme: "untitled", path: name });
+  await vscode.commands.executeCommand("vscode.openWith", uri, info.viewType);
+}
+
+/**
+ * Registers the create commands: a local notebook, document, deck or spreadsheet.
  *
  * @param context - Extension context for command subscriptions.
  *
@@ -70,4 +100,23 @@ export function registerCreateCommands(context: vscode.ExtensionContext): void {
       },
     ),
   );
+
+  for (const info of [DECK_FILE, CELLS_FILE]) {
+    context.subscriptions.push(
+      vscode.commands.registerCommand(
+        info.newCommand,
+        async (): Promise<void> => {
+          try {
+            await openNewFile(info);
+          } catch (error) {
+            vscode.window.showErrorMessage(
+              `Failed to create the ${info.noun}: ${
+                error instanceof Error ? error.message : "Unknown error"
+              }`,
+            );
+          }
+        },
+      ),
+    );
+  }
 }

@@ -6,6 +6,8 @@
     "webview/lexical/main.ts",
     "webview/datasource/main.tsx",
     "webview/datasource/editMain.tsx",
+    "webview/deck/main.tsx",
+    "webview/cells/main.tsx",
     "webview/showcase/index.tsx"
   ],
   "project": ["src/**/*.ts", "webview/**/*.ts", "webview/**/*.tsx"],

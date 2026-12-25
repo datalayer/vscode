@@ -27,7 +27,7 @@ suite("Document Utils Tests", () => {
     test("detects lexical type from document with type property", () => {
       const document = {
         type: ItemTypes.LEXICAL,
-        name: "test.dlex",
+        name: "test.docs",
       } as unknown as Document;
       const result = detectDocumentType(document);
 
@@ -178,34 +178,34 @@ suite("Document Utils Tests", () => {
       assert.strictEqual(result, "my-notebook.ipynb");
     });
 
-    test("adds .dlex extension to lexical document without extension", () => {
+    test("adds .docs extension to lexical document without extension", () => {
       const document = {
         type: ItemTypes.LEXICAL,
         name: "my-document",
       } as unknown as Document;
       const result = getDocumentDisplayName(document);
 
-      assert.strictEqual(result, "my-document.dlex");
+      assert.strictEqual(result, "my-document.docs");
     });
 
-    test("preserves existing .dlex extension on lexical document", () => {
+    test("preserves existing .docs extension on lexical document", () => {
       const document = {
         type: ItemTypes.LEXICAL,
-        name: "my-document.dlex",
+        name: "my-document.docs",
       } as unknown as Document;
       const result = getDocumentDisplayName(document);
 
-      assert.strictEqual(result, "my-document.dlex");
+      assert.strictEqual(result, "my-document.docs");
     });
 
-    test("preserves existing .lexical extension (legacy support)", () => {
+    test("a .lexical name is not a document file's: .docs is added", () => {
       const document = {
         type: ItemTypes.LEXICAL,
         name: "my-document.lexical",
       } as unknown as Document;
       const result = getDocumentDisplayName(document);
 
-      assert.strictEqual(result, "my-document.lexical");
+      assert.strictEqual(result, "my-document.lexical.docs");
     });
 
     test("returns name unchanged for cell type", () => {
@@ -251,7 +251,7 @@ suite("Document Utils Tests", () => {
       };
       const result = getDocumentDisplayName(document, typeInfo);
 
-      assert.strictEqual(result, "notes.dlex");
+      assert.strictEqual(result, "notes.docs");
     });
 
     test("handles names with multiple dots", () => {
@@ -275,14 +275,14 @@ suite("Document Utils Tests", () => {
       assert.strictEqual(result, "notebook.IPYNB.ipynb");
     });
 
-    test("extension check is case-sensitive for .dlex", () => {
+    test("extension check is case-sensitive for .docs", () => {
       const document = {
         type: ItemTypes.LEXICAL,
-        name: "document.DLEX",
+        name: "document.DOCS",
       } as unknown as Document;
       const result = getDocumentDisplayName(document);
 
-      assert.strictEqual(result, "document.DLEX.dlex");
+      assert.strictEqual(result, "document.DOCS.docs");
     });
 
     test("handles empty name for notebook", () => {
@@ -302,7 +302,7 @@ suite("Document Utils Tests", () => {
       } as unknown as Document;
       const result = getDocumentDisplayName(document);
 
-      assert.strictEqual(result, ".dlex");
+      assert.strictEqual(result, ".docs");
     });
 
     test("handles empty name for unknown type", () => {

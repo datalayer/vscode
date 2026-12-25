@@ -44,6 +44,7 @@ import { serverViewNodes } from "../../products/agentServerHosted";
 import { PRODUCT_VIEWS } from "../../products/overview";
 import type { Hosted } from "../../products/productNode";
 import { AgentChatViewProvider } from "../../providers/agentChatViewProvider";
+import { FileEditorProvider } from "../../providers/fileEditorProvider";
 import { GroupedTreeProvider } from "../../providers/groupedTreeProvider";
 import { LexicalProvider } from "../../providers/lexicalProvider";
 import { NotebookProvider } from "../../providers/notebookProvider";
@@ -148,6 +149,7 @@ export async function initializeUI(
 
   context.subscriptions.push(NotebookProvider.register(context));
   context.subscriptions.push(LexicalProvider.register(context));
+  context.subscriptions.push(FileEditorProvider.register(context));
 
   // Initialize auth listener by passing authProvider directly (no circular dependency)
   const lexicalProvider = LexicalProvider.getInstance();

@@ -36,7 +36,7 @@ export interface DocumentAnalysisResult {
 /** View types that indicate a local Datalayer document. */
 const DATALAYER_VIEW_TYPES = new Set([
   "datalayer.jupyter-notebook",
-  "datalayer.lexical",
+  "datalayer.docs",
   "datalayer.lexical-editor",
 ]);
 
@@ -103,7 +103,7 @@ function classifyTab(
       `[DocumentAnalysis] Categorized as LOCAL DATALAYER (fallback - .ipynb file)`,
     );
     localDatalayerDocuments.push(uriString);
-  } else if (uriString.endsWith(".dlex") || uriString.endsWith(".lexical")) {
+  } else if (uriString.endsWith(".docs")) {
     ServiceLoggers.main.debug(
       `[DocumentAnalysis] Categorized as LOCAL DATALAYER (lexical file)`,
     );
@@ -251,7 +251,7 @@ export function isDatalayerNotebook(uri: vscode.Uri): boolean {
   if (uri.scheme === "file" || uri.scheme === "untitled") {
     const fsPath = uri.fsPath;
     const isNotebook = fsPath.endsWith(".ipynb");
-    const isLexical = fsPath.endsWith(".dlex") || fsPath.endsWith(".lexical");
+    const isLexical = fsPath.endsWith(".docs");
 
     if (!isNotebook && !isLexical) {
       return false;
@@ -267,7 +267,7 @@ export function isDatalayerNotebook(uri: vscode.Uri): boolean {
           if (tabUri?.toString() === uri.toString()) {
             return (
               viewType === "datalayer.jupyter-notebook" ||
-              viewType === "datalayer.lexical" ||
+              viewType === "datalayer.docs" ||
               viewType === "datalayer.lexical-editor"
             );
           }
@@ -275,7 +275,7 @@ export function isDatalayerNotebook(uri: vscode.Uri): boolean {
       }
     }
 
-    // If not found in tabs, assume it's a Datalayer document if it's .ipynb or .dlex/.lexical
+    // If not found in tabs, assume it's a Datalayer document if it's .ipynb or .docs
     // (Better to assume Datalayer than native for tool operations)
     return true;
   }
@@ -304,8 +304,6 @@ export function isCloudNotebook(uri: vscode.Uri): boolean {
 export function isLocalNotebook(uri: vscode.Uri): boolean {
   return (
     (uri.scheme === "file" || uri.scheme === "untitled") &&
-    (uri.fsPath.endsWith(".ipynb") ||
-      uri.fsPath.endsWith(".dlex") ||
-      uri.fsPath.endsWith(".lexical"))
+    (uri.fsPath.endsWith(".ipynb") || uri.fsPath.endsWith(".docs"))
   );
 }

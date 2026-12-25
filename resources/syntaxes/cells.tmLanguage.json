@@ -1,0 +1,9 @@
+{
+  "name": "Datalayer Spreadsheet",
+  "scopeName": "source.datalayer.cells",
+  "patterns": [
+    {
+      "include": "source.json"
+    }
+  ]
+}

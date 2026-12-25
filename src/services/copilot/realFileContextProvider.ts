@@ -88,7 +88,7 @@ export class RealFileContextProvider {
       const fileName = path.basename(uri.fsPath);
       const fileType = uri.fsPath.endsWith(".ipynb")
         ? "Jupyter Notebook"
-        : uri.fsPath.endsWith(".lexical")
+        : uri.fsPath.endsWith(".docs")
           ? "Lexical Document"
           : "File";
 

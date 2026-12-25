@@ -58,6 +58,18 @@ describe("createLexicalStore", () => {
       expect(store.getState().isReady).toBe(true);
     });
 
+    it("reloadContent replaces the content and counts the replacement, an edit does not", () => {
+      const store = createLexicalStore();
+      store.getState().setIsInitialLoad(false);
+      store.getState().setContent("typed here");
+      expect(store.getState().contentRevision).toBe(0);
+      store.getState().reloadContent("read again from the file");
+      expect(store.getState().content).toBe("read again from the file");
+      expect(store.getState().contentRevision).toBe(1);
+      // The editor's own change after the load is not sent back as an edit.
+      expect(store.getState().isInitialLoad).toBe(true);
+    });
+
     it("setIsInitialLoad updates isInitialLoad", () => {
       const store = createLexicalStore();
       store.getState().setIsInitialLoad(false);
@@ -66,8 +78,8 @@ describe("createLexicalStore", () => {
 
     it("setDocumentUri updates documentUri", () => {
       const store = createLexicalStore();
-      store.getState().setDocumentUri("file:///test.lexical");
-      expect(store.getState().documentUri).toBe("file:///test.lexical");
+      store.getState().setDocumentUri("file:///test.docs");
+      expect(store.getState().documentUri).toBe("file:///test.docs");
     });
 
     it("setNavigationTarget updates navigationTarget", () => {
@@ -147,7 +159,7 @@ describe("createLexicalStore", () => {
       state.setIsEditable(false);
       state.setIsReady(true);
       state.setIsInitialLoad(false);
-      state.setDocumentUri("file:///changed.lexical");
+      state.setDocumentUri("file:///changed.docs");
       state.setNavigationTarget("heading-99");
       state.setLexicalId("lex-changed");
       state.setTheme("light");

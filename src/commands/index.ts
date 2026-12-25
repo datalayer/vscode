@@ -33,7 +33,10 @@ import { OutlineTreeProvider } from "../providers/outlineTreeProvider";
 import type { ProductTreeProvider } from "../providers/productTreeProvider";
 import type { ProjectsTreeProvider } from "../providers/projectsTreeProvider";
 import { RuntimesTreeProvider } from "../providers/runtimesTreeProvider";
-import type { SessionsTreeProvider } from "../providers/sessionsTreeProvider";
+import {
+  sessionSourcesOf,
+  type SessionsTreeProvider,
+} from "../providers/sessionsTreeProvider";
 import { SettingsTreeProvider } from "../providers/settingsTreeProvider";
 import { SmartDynamicControllerManager } from "../providers/smartDynamicControllerManager";
 import { SpacesTreeProvider } from "../providers/spacesTreeProvider";
@@ -41,6 +44,7 @@ import type { StudioTreeProvider } from "../providers/studioTreeProvider";
 import { DocumentBridge } from "../services/bridges/documentBridge";
 import { getValidatedSettingsGroup } from "../services/config/settingsValidator";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
+import { DecksServerService } from "../services/decks/decksServerService";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import type { Reading } from "../services/products/reading";
 import { registerAgentChatCommands } from "./agentChat";
@@ -53,10 +57,12 @@ import {
   type HostedServerAccess,
   registerAgentServerCommands,
 } from "./agentServer";
+import { AgentsHome } from "./agentsHome";
 import { registerAppsCommands } from "./apps";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";
 import { registerDatasourcesCommands } from "./datasources";
+import { registerDecksCommands } from "./decks";
 import { registerDocumentCommands } from "./documents";
 import { HOME_BUTTON_VIEW, registerHomeCommands } from "./home";
 import { getConnectedRuntime, registerInternalCommands } from "./internal";
@@ -198,6 +204,22 @@ export function registerAllCommands(
       services.agentStudioTreeProvider.onDidReadAgents,
     ],
     spaces: services.homeSpacesTreeProvider,
+    // Above the tabs: the person's agents and sessions, each row's actions.
+    agents: new AgentsHome({
+      authProvider: services.authProvider,
+      listRuntimes: () => getServiceContainer().datalayer.listRuntimes(),
+      sources: sessionSourcesOf(services.authProvider, services.localRuntimes),
+      runtimesUrl: () => getValidatedSettingsGroup("services").runtimesUrl,
+      changed: () => {
+        services.sessionsTreeProvider.refresh();
+        services.runtimesTreeProvider.refresh();
+      },
+    }),
+    agentsChanged: [
+      services.sessionsTreeProvider.onDidChangeTreeData,
+      services.runtimesTreeProvider.onDidChangeTreeData,
+      services.localRuntimes.onDidChange,
+    ],
     sections: [
       {
         // The Home view's group: the person's spaces.
@@ -263,6 +285,8 @@ export function registerAllCommands(
 
   // The local runtime and the Sessions view's verbs
   registerLocalRuntimeCommands(context, services.localRuntimes);
+  // Decks in an editor tab, each folder's decks server a managed process.
+  registerDecksCommands(context, new DecksServerService());
   registerSessionsCommands(context, {
     authProvider: services.authProvider,
     datalayer: getServiceContainer().datalayer,

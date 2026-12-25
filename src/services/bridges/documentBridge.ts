@@ -371,7 +371,7 @@ export class DocumentBridge {
 
     try {
       // Create a clean filename without UID visible
-      const extension = isNotebook ? ".ipynb" : isLexical ? ".lexical" : "";
+      const extension = isNotebook ? ".ipynb" : isLexical ? ".docs" : "";
       const cleanName = docName.replace(/\.[^/.]+$/, "");
 
       // Create a subdirectory using the space name for better organization

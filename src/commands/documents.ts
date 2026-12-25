@@ -578,9 +578,9 @@ export function registerDocumentCommands(
               defaultFilename = `${defaultFilename}${extension}`;
             }
           } else if (isLexical) {
-            extension = ".dlex";
-            // Strip existing .lexical or .dlex extensions
-            defaultFilename = defaultFilename.replace(/\.(lexical|dlex)$/, "");
+            extension = ".docs";
+            // The name the server holds may end in .lexical or .docs: saved as .docs.
+            defaultFilename = defaultFilename.replace(/\.(lexical|docs)$/, "");
             defaultFilename = `${defaultFilename}${extension}`;
           } else {
             vscode.window.showErrorMessage(
@@ -598,7 +598,7 @@ export function registerDocumentCommands(
                   "All Files": ["*"],
                 }
               : {
-                  "Lexical Documents": ["dlex"],
+                  "Lexical Documents": ["docs"],
                   "All Files": ["*"],
                 },
             title: `Download ${isNotebook ? "Notebook" : "Document"} from ${spaceName}`,
@@ -690,7 +690,7 @@ export function registerDocumentCommands(
 
   /**
    * Command: datalayer.copyLocalFileToSpace
-   * Copies local .ipynb or .dlex/.lexical files to the user's default Datalayer space.
+   * Copies local .ipynb or .docs files to the user's default Datalayer space.
    * Supports single file or multiple file selection.
    * Uses single-step upload via multipart/form-data for efficient file transfer.
    * If user is not authenticated, prompts for login first.
@@ -727,16 +727,12 @@ export function registerDocumentCommands(
           // Filter to only supported file types
           const supportedFiles = filesToCopy.filter((fileUri) => {
             const fileName = fileUri.fsPath.split(/[\\/]/).pop() || "";
-            return (
-              fileName.endsWith(".ipynb") ||
-              fileName.endsWith(".dlex") ||
-              fileName.endsWith(".lexical")
-            );
+            return fileName.endsWith(".ipynb") || fileName.endsWith(".docs");
           });
 
           if (supportedFiles.length === 0) {
             vscode.window.showErrorMessage(
-              "No supported files selected. Only .ipynb, .dlex, and .lexical files are supported.",
+              "No supported files selected. Only .ipynb and .docs files are supported.",
             );
             return;
           }
@@ -745,7 +741,7 @@ export function registerDocumentCommands(
           const filteredCount = filesToCopy.length - supportedFiles.length;
           if (filteredCount > 0) {
             vscode.window.showWarningMessage(
-              `${filteredCount} file(s) skipped (unsupported type). Only .ipynb, .dlex, and .lexical files are supported.`,
+              `${filteredCount} file(s) skipped (unsupported type). Only .ipynb and .docs files are supported.`,
             );
           }
 
@@ -812,14 +808,10 @@ export function registerDocumentCommands(
 
                   // Determine file type
                   const isNotebook = fileName.endsWith(".ipynb");
-                  const isLexical =
-                    fileName.endsWith(".dlex") || fileName.endsWith(".lexical");
+                  const isLexical = fileName.endsWith(".docs");
 
                   // Create document name (strip extension)
-                  const docName = fileName.replace(
-                    /\.(ipynb|dlex|lexical)$/,
-                    "",
-                  );
+                  const docName = fileName.replace(/\.(ipynb|docs)$/, "");
 
                   // Create Blob from content
                   const blob = new Blob([content], {

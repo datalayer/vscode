@@ -62,6 +62,8 @@ interface WebviewMessage {
   body?: any;
   requestId?: number;
   content?: number[];
+  /** The host read the file again: the content replaces the mounted editor's. */
+  reload?: boolean;
   editable?: boolean;
   collaboration?: CollaborationConfig;
   userInfo?: { username: string; userColor: string }; // User info for comments (always sent if logged in)
@@ -111,6 +113,16 @@ function LexicalWebviewInner({
 
       switch (message.type) {
         case "update": {
+          if (message.reload) {
+            // The file changed on disk with nothing unsaved here: only the
+            // content is replaced, the rest of the page stays as it is.
+            const text = new TextDecoder().decode(
+              new Uint8Array(message.content ?? []),
+            );
+            vscode.setState({ content: text });
+            store.getState().reloadContent(text);
+            break;
+          }
           // CRITICAL: Detect when webview is reused for a different document
           if (
             message.documentId &&
@@ -421,6 +433,7 @@ function LexicalWebviewInner({
   // Use the store as a hook for reactive values in JSX
   const isReady = store((state) => state.isReady);
   const content = store((state) => state.content);
+  const contentRevision = store((state) => state.contentRevision);
   const isEditable = store((state) => state.isEditable);
   const collaborationConfig = store((state) => state.collaborationConfig);
   const userInfo = store((state) => state.userInfo);
@@ -458,6 +471,7 @@ function LexicalWebviewInner({
                 return (
                   <LexicalEditor
                     initialContent={content}
+                    contentRevision={contentRevision}
                     onSave={handleSave}
                     onContentChange={handleContentChange}
                     showToolbar={true}

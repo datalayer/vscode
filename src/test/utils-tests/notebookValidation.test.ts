@@ -25,7 +25,7 @@ suite("Notebook Validation Tests", () => {
     });
 
     test("returns true for datalayer:// scheme with lexical file", () => {
-      const uri = vscode.Uri.parse("datalayer://space/doc.lexical");
+      const uri = vscode.Uri.parse("datalayer://space/doc.docs");
       assert.strictEqual(isDatalayerNotebook(uri), true);
     });
 

@@ -80,10 +80,7 @@ export function getDocumentDisplayName(
   if (typeInfo.isNotebook) {
     return baseName.endsWith(".ipynb") ? baseName : `${baseName}.ipynb`;
   } else if (typeInfo.isLexical) {
-    // Support both .dlex (new) and .lexical (legacy)
-    return baseName.endsWith(".dlex") || baseName.endsWith(".lexical")
-      ? baseName
-      : `${baseName}.dlex`;
+    return baseName.endsWith(".docs") ? baseName : `${baseName}.docs`;
   }
 
   return baseName;

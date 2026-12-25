@@ -27,7 +27,7 @@ Each is one view of the **Datalayer** sidebar, between **Home** and **Settings**
 
 Agent Ready and Agent Server run on your machine and need no account. Signed in, each view also shows what you have **On Datalayer**, beside what is on this machine: the websites you follow and their past audits in Agent Ready; your websites, the traffic that reached your agents, the actions and the calls waiting for you in Agent Server. The **Outline** view shows while the open notebook or document has an outline.
 
-**Datalayer: Home** opens the three products on one page: the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
+**Datalayer: Home** opens your agents and sessions first, then the three products on one page. **Your agents and sessions**: your agents on Datalayer, running, starting or pausing, then paused, each with its phase, how many sessions are on it and an _always-on_ mark when it is one; your open and paused sessions, on Datalayer and on this machine, most recent first, cut to the first three and the last three with a row that shows them all. Each row has its actions: **Open** a session in the Datalayer Chat (join it), **New session** on a running agent, **Pause**, **Resume** and **Remove** (asked first: removing an agent ends its sessions, their conversations kept as ended history). Pausing a session leaves its agent running with its other sessions; a session paused with its agent comes back when you resume the agent (one you paused on its own before stays paused until you resume it). Every refusal is the service's own sentence, above the lists. Then the ring they form around your agent (Ready measures, Studio builds, Serve answers, and what you serve is measured again), each step opening its view; your score today beside the score with Agent Server, the steps to get set up, then each product, in its colour of the ring, with its figures and its actions. The ring follows your color theme and stands still when your system asks for reduced motion.
 
 The status bar (bottom right) shows your last Agent Ready score and the number of calls waiting at the Agent Server; a click opens the view. When a call starts waiting, a notification offers **Grant**, **Refuse** and **Open**; `datalayer.agentServer.notifyApprovals` turns it off.
 
@@ -62,7 +62,7 @@ The **Sessions** group of the **Agent Server** view lists your conversations, on
 
 ## A coding agent in your folder
 
-Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.10.11 or later) once:
+Run Claude Code, Codex or another coding agent of the catalogue in a workspace folder, behind the Shield, through a local runtime. Install `agent` (agent-runtimes 1.13.83 or later) once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -71,6 +71,36 @@ uv tool install 'agent-runtimes[shield]'
 Then **Datalayer Agent Server: Check a Coding Agent on This Machine**, and **Datalayer Agent Server: Start a Coding Agent Here**.
 
 [More about local coding agents →](guides/sessions.md#a-coding-agent-in-your-folder)
+
+## Decks
+
+A deck is a `.deck` file, its content the YAML of the deck: open one and it shows in the deck editor (see [Decks, spreadsheets and documents](#decks-spreadsheets-and-documents)), with nothing to install.
+
+An agent beside the deck writes and changes it for you. **Datalayer: Open the Deck with its Agent** (the editor's title bar, or a `.deck` file's menu in the Explorer) opens the deck of the active editor with its agent; **Datalayer: Open Decks** opens the decks of a folder; **Datalayer: New Deck on the Decks Server…** asks a title and creates the starter deck there. What the agent writes is the same `.deck` file: the deck editor follows it. Install `decks` once:
+
+```bash
+uv tool install datalayer_decks
+```
+
+The first deck you open in a folder starts that folder's **decks server** (`decks server`, datalayer_decks 1.0.30 or later) in the background, on a free port of 127.0.0.1 only: one per folder, its output in the _Datalayer: Decks_ channel, stopped when the folder closes, when VS Code closes, or with **Datalayer: Stop the Decks Server**. In a window that reaches the server through a forwarded address that is not this machine's own (a codespace, a tunnel in a browser), the deck opens but its agent's file tools are refused, and the extension says so: they answer a page of the server's own 127.0.0.1 address only. Decks are kept as YAML in `~/.datalayer/decks` (or `DATALAYER_DECKS_DIR`).
+
+The deck opens in an editor tab from the server's own address. The agent beside it changes the deck with the deck's own tools, and reads and writes the files of your folder through the server's MCP server (`list_files`, `read_file`, `write_file`, nothing outside the folder), which answers that page on this machine only. Pick its model from the chat's footer; sign in to Datalayer in the deck's panel the first time (its inference is Datalayer's, billed in credits).
+
+## Decks, spreadsheets and documents
+
+Three kinds of files open in an editor of their own, each a plain file of your folder that `git` follows:
+
+| File     | What it is                                             | Create it with                 |
+| -------- | ------------------------------------------------------ | ------------------------------ |
+| `.deck`  | a slide deck, written as YAML                          | **Datalayer: New Deck**        |
+| `.cells` | a spreadsheet: sheets, formulas, charts, as JSON       | **Datalayer: New Spreadsheet** |
+| `.docs`  | a rich-text document with executable code blocks, JSON | **Datalayer: New Document**    |
+
+The three commands are also on the Home page and in the Explorer's menu. A new file opens unsaved, with a starter content; saving it asks where. Save, Save As, Revert, Auto Save and hot exit work as for any file. A file changed by another program while it is open (an agent, `git`, the `datalayer` command line) is read again; a document with changes that are not saved asks first. In a deck or a spreadsheet, undo and redo are VS Code's own. _Reopen Editor With… → Text Editor_ shows the file's text.
+
+Documents were `.dlex` (and `.lexical`) files before: rename yours to `.docs`, their content is unchanged.
+
+[More about the three editors →](guides/decks-spreadsheets-documents.md)
 
 ## Notebooks and documents
 
@@ -96,7 +126,7 @@ All commands and settings: [guides/commands-and-settings.md](guides/commands-and
 
 ## Support
 
-[GitHub issues](https://github.com/datalayer/vscode/issues) · [Datalayer docs](https://docs.datalayer.ai) · [datalayer.ai](https://datalayer.ai)
+[support@datalayer.ai](mailto:support@datalayer.ai) · [GitHub issues](https://github.com/datalayer/vscode/issues) · [Datalayer docs](https://docs.datalayer.ai) · [datalayer.ai](https://datalayer.ai)
 
 ## License
 
