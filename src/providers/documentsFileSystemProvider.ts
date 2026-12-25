@@ -8,6 +8,12 @@
  * Virtual file system provider for Datalayer documents.
  * Maps remote documents to clean datalayer:// URIs for VS Code integration.
  *
+ * A notebook or a document is a file downloaded to a temporary folder, which
+ * its URI is mapped to. A deck or a spreadsheet of a space is read from and
+ * written to Datalayer directly: its path names the item
+ * (`services/documents/spaceFiles`), reading the file fetches its content
+ * and writing it saves it, so VS Code's own Save is the save to Datalayer.
+ *
  * @module providers/documentsFileSystemProvider
  *
  * @see https://code.visualstudio.com/api/extension-guides/virtual-documents
@@ -16,6 +22,35 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
+
+import {
+  type SpaceFile,
+  spaceFileOfPath,
+  spaceFilePathOf,
+  type SpaceFiles,
+} from "../services/documents/spaceFiles";
+import type { FileKindInfo } from "../ui/files/fileKinds";
+
+/** What `stat` answers of a deck or a spreadsheet of a space. */
+interface SpaceFileStat {
+  /** When this window last saved it: zero until it does. */
+  mtime: number;
+  /** The size of its content as last read or saved, in bytes. */
+  size: number;
+}
+
+/**
+ * The failure of a read or a save on Datalayer, as VS Code shows it.
+ *
+ * @param error - What the route threw.
+ *
+ * @returns A file system error that says Datalayer's sentence.
+ */
+function unavailable(error: unknown): vscode.FileSystemError {
+  return vscode.FileSystemError.Unavailable(
+    error instanceof Error ? error.message : String(error),
+  );
+}
 
 /**
  * Virtual file system provider that maps Datalayer documents to clean URI scheme.
@@ -30,6 +65,8 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
   private virtualToReal: Map<string, string> = new Map();
   private realToVirtual: Map<string, vscode.Uri> = new Map();
   private context?: vscode.ExtensionContext;
+  private spaceFiles?: SpaceFiles;
+  private spaceFileStats: Map<string, SpaceFileStat> = new Map();
 
   private _emitter = new vscode.EventEmitter<vscode.FileChangeEvent[]>();
   /**
@@ -56,10 +93,110 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
    * Restores any previously saved mappings from globalState.
    *
    * @param context - Extension context for accessing globalState.
+   * @param spaceFiles - The routes a space's decks and spreadsheets are read and saved through.
    */
-  initialize(context: vscode.ExtensionContext): void {
+  initialize(context: vscode.ExtensionContext, spaceFiles: SpaceFiles): void {
     this.context = context;
+    this.spaceFiles = spaceFiles;
     this.loadMappings();
+  }
+
+  /**
+   * The URI a deck or a spreadsheet of a space is opened at.
+   *
+   * @param file - The item.
+   * @param spaceName - The name of its space, shown as the file's folder.
+   *
+   * @returns Its `datalayer:` URI, whose path names the item.
+   */
+  uriOfSpaceFile(file: SpaceFile, spaceName?: string): vscode.Uri {
+    return vscode.Uri.file(spaceFilePathOf(file, spaceName)).with({
+      scheme: "datalayer",
+    });
+  }
+
+  /**
+   * The deck or the spreadsheet of a space a URI names.
+   *
+   * @param uri - A `datalayer:` URI.
+   *
+   * @returns The item's kind and uid, or undefined for a file mapped to a
+   * downloaded one and for any other path.
+   */
+  private spaceFileOf(
+    uri: vscode.Uri,
+  ): { info: FileKindInfo; uid: string } | undefined {
+    return this.getRealPath(uri) ? undefined : spaceFileOfPath(uri.path);
+  }
+
+  /**
+   * The routes a space's decks and spreadsheets are read and saved through.
+   *
+   * @returns What reads and saves them on Datalayer, given at initialization.
+   *
+   * @throws When the provider is asked for a file before it is initialized.
+   */
+  private routes(): SpaceFiles {
+    if (!this.spaceFiles) {
+      throw vscode.FileSystemError.Unavailable(
+        "The Datalayer file system is not initialized.",
+      );
+    }
+    return this.spaceFiles;
+  }
+
+  /**
+   * Reads a deck or a spreadsheet of a space from Datalayer.
+   *
+   * @param file - The item the URI names.
+   * @param file.info - Its kind.
+   * @param file.uid - Its uid.
+   *
+   * @returns Its content, as bytes.
+   */
+  private async readSpaceFile(file: {
+    info: FileKindInfo;
+    uid: string;
+  }): Promise<Uint8Array> {
+    let text: string;
+    try {
+      text = await this.routes().read(file.info, file.uid);
+    } catch (error) {
+      throw unavailable(error);
+    }
+    const bytes = new TextEncoder().encode(text);
+    this.spaceFileStats.set(file.uid, {
+      mtime: this.spaceFileStats.get(file.uid)?.mtime ?? 0,
+      size: bytes.byteLength,
+    });
+    return bytes;
+  }
+
+  /**
+   * Saves a deck or a spreadsheet of a space to Datalayer.
+   *
+   * @param file - The item the URI names.
+   * @param file.info - Its kind.
+   * @param file.uid - Its uid.
+   * @param content - Its content, whole.
+   */
+  private async writeSpaceFile(
+    file: { info: FileKindInfo; uid: string },
+    content: Uint8Array,
+  ): Promise<void> {
+    try {
+      await this.routes().save(
+        file.info,
+        file.uid,
+        new TextDecoder().decode(content),
+      );
+    } catch (error) {
+      throw unavailable(error);
+    }
+    this.spaceFileStats.set(file.uid, {
+      mtime: Date.now(),
+      size: content.byteLength,
+    });
   }
 
   /**
@@ -210,6 +347,19 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
    *
    */
   stat(uri: vscode.Uri): vscode.FileStat {
+    const spaceFile = this.spaceFileOf(uri);
+    if (spaceFile) {
+      // Nothing is asked of Datalayer here: reading the file is what says
+      // whether the item is there. The time moves when this window saves,
+      // so VS Code never takes its own save for a change made elsewhere.
+      const known = this.spaceFileStats.get(spaceFile.uid);
+      return {
+        type: vscode.FileType.File,
+        ctime: 0,
+        mtime: known?.mtime ?? 0,
+        size: known?.size ?? 0,
+      };
+    }
     const realPath = this.getRealPath(uri);
     if (!realPath || !fs.existsSync(realPath)) {
       throw vscode.FileSystemError.FileNotFound(uri);
@@ -276,7 +426,8 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   /**
-   * Reads the contents of a file from the mapped real path.
+   * Reads the contents of a file: a deck or a spreadsheet of a space from
+   * Datalayer, any other file from the mapped real path.
    * Mappings are restored from persistent storage during initialization,
    * so this should always find the real path for valid documents.
    *
@@ -284,9 +435,13 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
    *
    * @returns The file contents as a byte array.
    *
-   * @throws If the file is not found or has no mapping.
+   * @throws If the file is not found or has no mapping, or with Datalayer's sentence when it refuses the read.
    */
-  readFile(uri: vscode.Uri): Uint8Array {
+  readFile(uri: vscode.Uri): Uint8Array | Promise<Uint8Array> {
+    const spaceFile = this.spaceFileOf(uri);
+    if (spaceFile) {
+      return this.readSpaceFile(spaceFile);
+    }
     const realPath = this.getRealPath(uri);
 
     if (!realPath) {
@@ -301,7 +456,8 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
   }
 
   /**
-   * Writes data to a file at the mapped real path.
+   * Writes data to a file: a deck or a spreadsheet of a space is saved to
+   * Datalayer, any other file is written at the mapped real path.
    *
    * @param uri - The URI of the file to write.
    * @param content - The binary content to write to disk.
@@ -309,13 +465,19 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
    * @param options.create - Whether to create the file if it does not exist.
    * @param options.overwrite - Whether to overwrite existing file content.
    *
-   * @throws If the file is not found or cannot be written.
+   * @returns Nothing, once Datalayer has saved a deck or a spreadsheet of a space.
+   *
+   * @throws If the file is not found or cannot be written, or with Datalayer's sentence when it refuses the save.
    */
   writeFile(
     uri: vscode.Uri,
     content: Uint8Array,
     options: { create: boolean; overwrite: boolean },
-  ): void {
+  ): void | Promise<void> {
+    const spaceFile = this.spaceFileOf(uri);
+    if (spaceFile) {
+      return this.writeSpaceFile(spaceFile, content);
+    }
     const realPath = this.getRealPath(uri);
     if (!realPath) {
       throw vscode.FileSystemError.FileNotFound(uri);

@@ -247,7 +247,7 @@ export async function activate(
 
     await runActivationStep("Registering filesystem provider", () => {
       const fileSystemProvider = DatalayerFileSystemProvider.getInstance();
-      fileSystemProvider.initialize(context);
+      fileSystemProvider.initialize(context, services!.spaceFiles);
       context.subscriptions.push(
         vscode.workspace.registerFileSystemProvider(
           "datalayer",

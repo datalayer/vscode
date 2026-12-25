@@ -17,6 +17,7 @@ import * as vscode from "vscode";
 
 import { DocumentBridge } from "../services/bridges/documentBridge";
 import { Disposable } from "../utils/dispose";
+import { sameNotebook } from "./notebookSameness";
 
 /**
  * Represents an edit operation performed on a notebook document.
@@ -281,6 +282,16 @@ export class NotebookDocument
   makeEdit(edit: NotebookEdit): void {
     // Skip dirty state tracking for collaborative Datalayer notebooks
     if (this.uri.scheme === "datalayer") {
+      return;
+    }
+
+    // The editor sends the notebook back as soon as it opens it, rewritten
+    // (its kernel's name, each cell marked editable): the same notebook is
+    // not an edit, and the tab must not show as unsaved.
+    if (
+      edit.type === "content-update" &&
+      sameNotebook(this._documentData, edit.content)
+    ) {
       return;
     }
 

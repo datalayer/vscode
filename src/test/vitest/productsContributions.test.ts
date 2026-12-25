@@ -76,6 +76,8 @@ const PRODUCT_COMMANDS = [
 const SPACES_COMMANDS = [
   "datalayer.newRemoteDatalayerNotebookPrompt",
   "datalayer.newRemoteLexicalDocumentPrompt",
+  "datalayer.newRemoteDeckPrompt",
+  "datalayer.newRemoteSpreadsheetPrompt",
   "datalayer.refreshSpaces",
   "datalayer.openDocument",
   "datalayer.renameItem",
@@ -554,21 +556,35 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       .map((entry) => entry.command)
       .sort();
 
-  it("keep every action of a notebook, a document, a space and a project, in the Home view", () => {
-    expect(inHome("(viewItem == notebook || viewItem == document)")).toEqual([
+  it("keep every action of a notebook, a document, a space and a project, in the Home view, a deck and a spreadsheet with them", () => {
+    expect(
+      inHome(
+        "(viewItem == notebook || viewItem == document || viewItem == deck || viewItem == spreadsheet)",
+      ),
+    ).toEqual([
       "datalayer.deleteItem",
       "datalayer.downloadDocument",
       "datalayer.newRemoteDatalayerNotebookPrompt",
+      "datalayer.newRemoteDeckPrompt",
       "datalayer.newRemoteLexicalDocumentPrompt",
+      "datalayer.newRemoteSpreadsheetPrompt",
       "datalayer.openDocument",
       "datalayer.renameItem",
     ]);
+    // No row of a space's file is left with the menu of two kinds only.
+    expect(
+      rows.filter((entry) =>
+        /viewItem == (notebook|document)\b/.test(entry.when ?? ""),
+      ),
+    ).toHaveLength(8);
     expect([...new Set(inHome("viewItem == space"))]).toEqual([
       "datalayer.newRemoteDatalayerNotebookPrompt",
+      "datalayer.newRemoteDeckPrompt",
       "datalayer.newRemoteLexicalDocumentPrompt",
+      "datalayer.newRemoteSpreadsheetPrompt",
     ]);
-    // Each of the two, in line on the row and in its menu.
-    expect(inHome("viewItem == space")).toHaveLength(4);
+    // Each of the four, in line on the row and in its menu.
+    expect(inHome("viewItem == space")).toHaveLength(8);
     expect(
       rows
         .filter((entry) =>
@@ -586,7 +602,7 @@ describe("the spaces, moved from Agent Studio to Home", () => {
     ]);
   });
 
-  it("keep every action of the Spaces row: create, new notebook, new document, refresh", () => {
+  it("keep every action of the Spaces row: create, new notebook, new document, new deck, new spreadsheet, refresh", () => {
     const group = rows.filter((entry) =>
       (entry.when ?? "").startsWith(
         "view == datalayerHome && viewItem == home-spaces",
@@ -597,8 +613,34 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       ["datalayer.spaces.create", "1_create@1"],
       ["datalayer.newRemoteDatalayerNotebookPrompt", "1_create@2"],
       ["datalayer.newRemoteLexicalDocumentPrompt", "1_create@3"],
+      ["datalayer.newRemoteDeckPrompt", "1_create@4"],
+      ["datalayer.newRemoteSpreadsheetPrompt", "1_create@5"],
       ["datalayer.refreshSpaces", "2_list@1"],
     ]);
+  });
+
+  it("offer a new deck and a new spreadsheet wherever a new notebook and a new document are", () => {
+    const placesOf = (command: string): string[] =>
+      rows
+        .filter((entry) => entry.command === command)
+        .map((entry) => `${entry.when} ${(entry.group ?? "").split("@")[0]}`)
+        .sort();
+    const places = placesOf("datalayer.newRemoteLexicalDocumentPrompt");
+    expect(places).toHaveLength(4);
+    expect(placesOf("datalayer.newRemoteDatalayerNotebookPrompt")).toEqual(
+      places,
+    );
+    expect(placesOf("datalayer.newRemoteDeckPrompt")).toEqual(places);
+    expect(placesOf("datalayer.newRemoteSpreadsheetPrompt")).toEqual(places);
+    const titles = new Map(
+      contributes.commands.map((one) => [one.command, one.title]),
+    );
+    expect(titles.get("datalayer.newRemoteDeckPrompt")).toBe(
+      "New Deck in a Space…",
+    );
+    expect(titles.get("datalayer.newRemoteSpreadsheetPrompt")).toBe(
+      "New Spreadsheet in a Space…",
+    );
   });
 
   it("refresh and create from the Home view's title too", () => {
@@ -644,6 +686,10 @@ describe("the spaces, moved from Agent Studio to Home", () => {
       "datalayer.downloadDocument",
       "RemoteDatalayerNotebook",
       "RemoteLexicalDocument",
+      "RemoteDeck",
+      "RemoteSpreadsheet",
+      "viewItem == deck",
+      "viewItem == spreadsheet",
     ]) {
       expect(studio.includes(gone), gone).toBe(false);
     }

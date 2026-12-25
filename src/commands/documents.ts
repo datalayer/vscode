@@ -17,6 +17,8 @@
  * - `datalayer.openDocument` - Opens documents with type detection and appropriate editor
  * - `datalayer.createNotebookInSpace` - Creates new Jupyter notebook in selected space
  * - `datalayer.createLexicalInSpace` - Creates new lexical document in selected space
+ * - `datalayer.newRemoteDeckPrompt` - Creates a new deck in a space and opens it
+ * - `datalayer.newRemoteSpreadsheetPrompt` - Creates a new spreadsheet in a space and opens it
  * - `datalayer.renameItem` - Renames documents with validation and confirmation
  * - `datalayer.deleteItem` - Deletes documents with mandatory confirmation dialog
  * - `datalayer.downloadDocument` - Downloads documents to local filesystem
@@ -30,16 +32,98 @@ import * as vscode from "vscode";
 
 import { getServiceContainer } from "../extension";
 import { Document } from "../models/spaceItem";
+import { DatalayerFileSystemProvider } from "../providers/documentsFileSystemProvider";
 import { SpacesTreeProvider } from "../providers/spacesTreeProvider";
 import { DocumentBridge } from "../services/bridges/documentBridge";
+import { SpaceFile } from "../services/documents/spaceFiles";
 import {
   CommonConfirmations,
   showTwoStepConfirmation,
 } from "../ui/dialogs/confirmationDialog";
 import {
+  CELLS_FILE,
+  DECK_FILE,
+  type FileKindInfo,
+} from "../ui/files/fileKinds";
+import {
   detectDocumentType,
   getDocumentDisplayName,
 } from "../utils/documentUtils";
+
+/** The commands that create a deck and a spreadsheet in a space. */
+const NEW_SPACE_FILE_COMMANDS: readonly {
+  info: FileKindInfo;
+  command: string;
+}[] = [
+  { info: DECK_FILE, command: "datalayer.newRemoteDeckPrompt" },
+  { info: CELLS_FILE, command: "datalayer.newRemoteSpreadsheetPrompt" },
+];
+
+/**
+ * A noun with its first letter upper-case, as a prompt starts with it.
+ *
+ * @param noun - What a person calls a kind: `deck`, `spreadsheet`.
+ *
+ * @returns `Deck`, `Spreadsheet`.
+ */
+function capitalized(noun: string): string {
+  return noun.charAt(0).toUpperCase() + noun.slice(1);
+}
+
+/**
+ * Opens a deck or a spreadsheet of a space in its editor: the editor of a
+ * local `.deck` or `.cells` file, over the item's content on Datalayer.
+ *
+ * @param file - The deck or the spreadsheet.
+ * @param spaceName - The name of its space, shown as the file's folder.
+ */
+async function openSpaceFile(
+  file: SpaceFile,
+  spaceName?: string,
+): Promise<void> {
+  await vscode.commands.executeCommand(
+    "vscode.openWith",
+    DatalayerFileSystemProvider.getInstance().uriOfSpaceFile(file, spaceName),
+    file.info.viewType,
+  );
+}
+
+/**
+ * Downloads a deck or a spreadsheet of a space to a local file the person names.
+ *
+ * @param file - The deck or the spreadsheet.
+ * @param spaceName - The name of its space, said in the dialog's title.
+ */
+async function downloadSpaceFile(
+  file: SpaceFile,
+  spaceName: string,
+): Promise<void> {
+  const noun = capitalized(file.info.noun);
+  const uri = await vscode.window.showSaveDialog({
+    defaultUri: vscode.Uri.file(file.fileName),
+    filters: {
+      [`${noun}s`]: [file.info.extension.slice(1)],
+      "All Files": ["*"],
+    },
+    title: `Download ${noun} from ${spaceName}`,
+  });
+  if (!uri) {
+    return;
+  }
+  await vscode.window.withProgress(
+    {
+      location: vscode.ProgressLocation.Notification,
+      title: `Downloading "${file.name}"...`,
+      cancellable: false,
+    },
+    async () => {
+      fs.writeFileSync(uri.fsPath, await file.getContent(), "utf8");
+    },
+  );
+  vscode.window.showInformationMessage(
+    `Successfully downloaded "${file.name}" to ${uri.fsPath}`,
+  );
+}
 
 /**
  * Registers all document-related VS Code commands for the Datalayer extension.
@@ -73,11 +157,11 @@ export function registerDocumentCommands(
             return;
           }
 
-          let document: Document;
+          let document: Document | SpaceFile;
 
           // Type guard for tree item with data property
           const itemWithData = documentOrItem as {
-            data?: { document?: Document; spaceName?: string };
+            data?: { document?: Document | SpaceFile; spaceName?: string };
           };
 
           if (itemWithData.data && itemWithData.data.document) {
@@ -85,8 +169,13 @@ export function registerDocumentCommands(
             spaceName =
               itemWithData.data.spaceName ?? spaceName ?? "Unknown Space";
           } else {
-            document = documentOrItem as Document;
+            document = documentOrItem as Document | SpaceFile;
             spaceName = spaceName ?? "Unknown Space";
+          }
+
+          if (document instanceof SpaceFile) {
+            await openSpaceFile(document, spaceName);
+            return;
           }
 
           const docName = getDocumentDisplayName(document);
@@ -392,6 +481,97 @@ export function registerDocumentCommands(
   );
 
   /**
+   * Commands: datalayer.newRemoteDeckPrompt, datalayer.newRemoteSpreadsheetPrompt
+   * Create a deck or a spreadsheet in a Datalayer space and open it in its editor.
+   * From a space's row the space is the row's; from anywhere else it is asked.
+   */
+  for (const { info, command } of NEW_SPACE_FILE_COMMANDS) {
+    context.subscriptions.push(
+      vscode.commands.registerCommand(command, async (spaceItem?: unknown) => {
+        let file: SpaceFile;
+        let spaceName: string;
+        try {
+          const itemWithData = spaceItem as {
+            data?: { space?: SpaceDTO };
+            parent?: { data?: { space?: SpaceDTO } };
+          };
+          let space =
+            itemWithData?.data?.space ?? itemWithData?.parent?.data?.space;
+          if (!space) {
+            const spaces = await datalayer.getMySpaces();
+            if (!spaces || spaces.length === 0) {
+              vscode.window.showErrorMessage("No spaces available");
+              return;
+            }
+            const selectedSpace = await vscode.window.showQuickPick(
+              spaces.map((s) => ({
+                label: s.variant === "default" ? `${s.name} (Default)` : s.name,
+                space: s,
+              })),
+              { placeHolder: `Select a space to create the ${info.noun} in` },
+            );
+            if (!selectedSpace) {
+              return;
+            }
+            space = selectedSpace.space;
+          }
+          const target = space;
+          spaceName = target.name;
+
+          const name = await vscode.window.showInputBox({
+            prompt: `Enter ${info.noun} name`,
+            placeHolder: `My ${capitalized(info.noun)}`,
+            validateInput: (value) =>
+              !value || value.trim().length === 0
+                ? `${capitalized(info.noun)} name is required`
+                : null,
+          });
+          if (!name) {
+            return;
+          }
+          const description = await vscode.window.showInputBox({
+            prompt: `Enter ${info.noun} description (optional)`,
+            placeHolder: `A brief description of the ${info.noun}`,
+          });
+
+          file = await vscode.window.withProgress(
+            {
+              location: vscode.ProgressLocation.Notification,
+              title: `Creating ${info.noun} "${name}" in space "${target.name}"...`,
+              cancellable: false,
+            },
+            () =>
+              getServiceContainer().spaceFiles.create(
+                info,
+                target.uid,
+                name.trim(),
+                description || "",
+              ),
+          );
+          spacesTreeProvider.refreshSpace(target.uid);
+        } catch (error) {
+          vscode.window.showErrorMessage(
+            `The ${info.noun} was not created: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`,
+          );
+          return;
+        }
+        // Created: a failure from here on is the editor's, said as such.
+        try {
+          await openSpaceFile(file, spaceName);
+        } catch (error) {
+          vscode.window.showErrorMessage(
+            `The ${info.noun} "${file.name}" is created, and did not open: ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`,
+          );
+        }
+      }),
+    );
+  }
+
+  /**
    * Command: datalayer.renameItem
    * Renames a document with input validation and confirmation.
    * Preserves existing description while updating the name.
@@ -402,7 +582,7 @@ export function registerDocumentCommands(
       async (item: unknown) => {
         try {
           const itemWithData = item as {
-            data?: { document?: Document };
+            data?: { document?: Document | SpaceFile };
           };
 
           if (!itemWithData.data?.document) {
@@ -482,7 +662,7 @@ export function registerDocumentCommands(
       async (item: unknown) => {
         try {
           const itemWithData = item as {
-            data?: { document?: Document };
+            data?: { document?: Document | SpaceFile };
           };
 
           if (!itemWithData.data?.document) {
@@ -553,7 +733,7 @@ export function registerDocumentCommands(
       async (item: unknown) => {
         try {
           const itemWithData = item as {
-            data?: { document?: Document; spaceName?: string };
+            data?: { document?: Document | SpaceFile; spaceName?: string };
           };
 
           if (!itemWithData.data?.document) {
@@ -564,8 +744,12 @@ export function registerDocumentCommands(
           }
 
           const document = itemWithData.data.document;
-          const docName = document.name;
           const spaceName = itemWithData.data.spaceName || "Unknown Space";
+          if (document instanceof SpaceFile) {
+            await downloadSpaceFile(document, spaceName);
+            return;
+          }
+          const docName = document.name;
           const typeInfo = detectDocumentType(document);
           const { isNotebook, isLexical } = typeInfo;
 

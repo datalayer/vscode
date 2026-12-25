@@ -22,6 +22,14 @@ Each file is saved as any file of VS Code: Save, Save As, Revert File, Auto Save
 
 In a deck and a spreadsheet, undo and redo (Ctrl+Z, Ctrl+Shift+Z) are VS Code's: they undo the edits of the file, in order. A document has its own undo, on its toolbar.
 
+## A deck or a spreadsheet of a space
+
+The **Spaces** group of the **Home** view lists the decks and the spreadsheets of each space, beside its notebooks and documents. **New Deck in a Space…** and **New Spreadsheet in a Space…**, on a space's row, in its menu and in the command palette, create one in the space (a starter deck, a workbook of one empty sheet) and open it.
+
+One opens in the same editor as a file of your folder, on its content on Datalayer: nothing is downloaded to your folder. Save (Ctrl+S) saves it to Datalayer, whole, and the tab is marked unsaved until then, as for a file. When Datalayer refuses a save (a deck that is not a deck, a space you may not change), VS Code says its reason and the tab stays unsaved. What somebody else saved meanwhile is read when you open the tab again or run _Revert File_; your save replaces theirs. Save As writes a copy to your folder.
+
+On its row: **Open**, **Download** (a `.deck` or a `.cells` file), **Rename…** and **Delete**.
+
 ## A file changed by another program
 
 An agent, `git` or the `datalayer` command line may rewrite a file while it is open. A deck or a spreadsheet shows the file as rewritten, as a text file does. A document with nothing unsaved is read again; with changes that are not saved, you are asked whether to read the file again or keep yours.

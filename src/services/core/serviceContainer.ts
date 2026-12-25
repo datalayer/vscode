@@ -11,11 +11,13 @@
  * @module services/core/serviceContainer
  */
 
+import { requestDatalayerAPI } from "@datalayer/core/lib/api/DatalayerApi";
 import * as vscode from "vscode";
 
 import { DocumentBridge } from "../bridges/documentBridge";
 import { KernelBridge } from "../bridges/kernelBridge";
 import { DocumentRegistry } from "../documents/documentRegistry";
+import { SpaceFiles } from "../documents/spaceFiles";
 import type { IAuthProvider } from "../interfaces/IAuthProvider";
 import type { IDocumentBridge } from "../interfaces/IDocumentBridge";
 import type { IErrorHandler } from "../interfaces/IErrorHandler";
@@ -48,6 +50,7 @@ export interface IServiceContainer extends ILifecycle {
 
   // Document services
   readonly documentRegistry: DocumentRegistry;
+  readonly spaceFiles: SpaceFiles;
 
   // The local runtimes
   readonly localRuntimes: LocalRuntimeService;
@@ -117,6 +120,12 @@ export class ServiceContainer implements IServiceContainer {
    * @private
    */
   private _documentRegistry?: DocumentRegistry;
+
+  /**
+   * Lazily initialized routes of a space's decks and spreadsheets.
+   * @private
+   */
+  private _spaceFiles?: SpaceFiles;
 
   /**
    * Creates a new service container instance.
@@ -223,6 +232,19 @@ export class ServiceContainer implements IServiceContainer {
       this._documentRegistry = new DocumentRegistry();
     }
     return this._documentRegistry;
+  }
+
+  /**
+   * The decks and the spreadsheets of spaces, read and saved on Spacer with
+   * the signed-in client's token.
+   *
+   * @returns The routes, created on first access.
+   */
+  get spaceFiles(): SpaceFiles {
+    if (!this._spaceFiles) {
+      this._spaceFiles = new SpaceFiles(this.datalayer, requestDatalayerAPI);
+    }
+    return this._spaceFiles;
   }
 
   /**

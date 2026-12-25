@@ -19,6 +19,8 @@ import { ItemTypes } from "@datalayer/core/lib/client/constants";
 import * as path from "path";
 import * as vscode from "vscode";
 
+import type { SpaceFile } from "../services/documents/spaceFiles";
+
 /**
  * Type alias for any Datalayer document model (Notebook or Lexical).
  */
@@ -36,6 +38,10 @@ export enum ItemType {
   NOTEBOOK = "notebook",
   /** Generic document */
   DOCUMENT = "document",
+  /** A space's deck, opened in the deck editor */
+  DECK = "deck",
+  /** A space's spreadsheet, opened in the spreadsheet editor */
+  SPREADSHEET = "spreadsheet",
   /** Folder container */
   FOLDER = "folder",
   /** Notebook cell */
@@ -55,8 +61,10 @@ export interface SpaceItemData {
   type: ItemType;
   /** Datalayer Space model instance (for SPACE type) */
   space?: SpaceDTO;
-  /** Datalayer Notebook or Lexical model instance (for NOTEBOOK/DOCUMENT types) */
-  document?: Document;
+  /** Datalayer Notebook or Lexical model instance (for NOTEBOOK/DOCUMENT types), the deck or the spreadsheet (for DECK/SPREADSHEET types) */
+  document?: Document | SpaceFile;
+  /** The file icon of a deck or a spreadsheet, per color theme */
+  icon?: { light: vscode.Uri; dark: vscode.Uri };
   /** Project metadata when the space variant is "project" */
   project?: ProjectDTO;
   /** Error message (for ERROR type) */
@@ -147,6 +155,8 @@ export class SpaceItem extends vscode.TreeItem {
         return this.label;
       case ItemType.NOTEBOOK:
       case ItemType.DOCUMENT:
+      case ItemType.DECK:
+      case ItemType.SPREADSHEET:
       case ItemType.CELL:
         // For documents, use label + space name
         // Since we can't call async methods in getTooltip
@@ -163,9 +173,10 @@ export class SpaceItem extends vscode.TreeItem {
 
   /**
    * Selects appropriate VS Code theme icon based on item type.
-   * @returns Theme icon matching the item type or undefined.
+   * @returns Theme icon matching the item type, the file icon of a deck or a spreadsheet, or undefined.
    */
-  private getIcon(): vscode.ThemeIcon | undefined {
+  private getIcon():
+    vscode.ThemeIcon | { light: vscode.Uri; dark: vscode.Uri } | undefined {
     switch (this.data.type) {
       case ItemType.ROOT:
         return new vscode.ThemeIcon("menu");
@@ -181,6 +192,9 @@ export class SpaceItem extends vscode.TreeItem {
         return new vscode.ThemeIcon("notebook");
       case ItemType.DOCUMENT:
         return this.getDocumentIcon();
+      case ItemType.DECK:
+      case ItemType.SPREADSHEET:
+        return this.data.icon;
       case ItemType.FOLDER:
         return new vscode.ThemeIcon("folder");
       case ItemType.CELL:
@@ -256,6 +270,18 @@ export class SpaceItem extends vscode.TreeItem {
       return {
         command: "datalayer.openDocument",
         title: "Open",
+        arguments: [this.data.document, this.data.spaceName],
+      };
+    } else if (this.data.type === ItemType.DECK && this.data.document) {
+      return {
+        command: "datalayer.openDocument",
+        title: "Open Deck",
+        arguments: [this.data.document, this.data.spaceName],
+      };
+    } else if (this.data.type === ItemType.SPREADSHEET && this.data.document) {
+      return {
+        command: "datalayer.openDocument",
+        title: "Open Spreadsheet",
         arguments: [this.data.document, this.data.spaceName],
       };
     } else if (this.data.type === ItemType.CELL && this.data.document) {
