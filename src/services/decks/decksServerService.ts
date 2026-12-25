@@ -30,6 +30,8 @@
 
 import {
   candidateDecksPaths,
+  deckIdOf,
+  deckIdsOf,
   DECKS_START_TIMEOUT_MS,
   DECKS_VERSION_ARGUMENTS,
   DECKS_WORDS,
@@ -41,10 +43,8 @@ import {
   decksInvocation,
   decksNewArguments,
   decksOriginOf,
-  decksServerArguments,
-  deckIdOf,
-  deckIdsOf,
   type DecksRefusalReason,
+  decksServerArguments,
   VSCODE_DECKS_HOST,
 } from "@datalayer/agent-runtimes/lib/portable/decksServer";
 import { type ChildProcess, execFile, spawn } from "child_process";
@@ -144,7 +144,7 @@ interface Running {
 /**
  * A free port on loopback: listened on, then let go for the server.
  *
- * @returns The port.
+ * @returns A port number nothing listens on.
  */
 export function freeLoopbackPort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -245,7 +245,7 @@ export class DecksServerService implements vscode.Disposable {
    *
    * @param folder - The workspace folder: its files are the agent's.
    *
-   * @returns The running server.
+   * @returns The folder's server, started when none ran.
    *
    * @throws DecksServerRefused when `decks` is absent, too old, unanswered, or the start fails.
    */
@@ -300,7 +300,7 @@ export class DecksServerService implements vscode.Disposable {
    * made from its title and free in the server's store.
    *
    * @param server - The folder's running server.
-   * @param title - The deck's title.
+   * @param title - What the person named the deck.
    *
    * @returns The new deck's id.
    *
@@ -427,7 +427,7 @@ export class DecksServerService implements vscode.Disposable {
   /**
    * Waits until the server answers `/config` naming its MCP server, or refuses in a sentence.
    *
-   * @param origin - The server's origin.
+   * @param origin - Scheme, host and port the server answers on.
    * @param child - The process, watched for an early exit.
    * @param folder - The folder it serves, named in the refusal.
    * @param lastLines - Its last lines, said when it exits.

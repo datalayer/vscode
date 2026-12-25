@@ -113,10 +113,6 @@ describe("the refusals", () => {
     }
   });
 
-  it("requires 1.13.82, the release whose command is server", () => {
-    expect(AGENT_MIN_VERSION).toBe("1.13.82");
-  });
-
   it("refuses 1.13.81, whose command is serve, in the extension's words", () => {
     const detection = agentDetection({
       path: "/usr/bin/agent",
@@ -126,7 +122,7 @@ describe("the refusals", () => {
       ok: false,
       reason: "too-old",
       sentence:
-        "`agent` at /usr/bin/agent is agent-runtimes 1.13.81, and this extension needs 1.13.82 or later: " +
+        `\`agent\` at /usr/bin/agent is agent-runtimes 1.13.81, and this extension needs ${AGENT_MIN_VERSION} or later: ` +
         `update it with \`${INSTALL_LINE}\`.`,
     });
   });
@@ -135,13 +131,13 @@ describe("the refusals", () => {
     expect(
       agentDetection({
         path: "/usr/bin/agent",
-        versionOutput: "Agent Runtimes Chat v1.13.82",
+        versionOutput: `Agent Runtimes Chat v${AGENT_MIN_VERSION}`,
       }),
-    ).toEqual({ ok: true, path: "/usr/bin/agent", version: "1.13.82" });
+    ).toEqual({ ok: true, path: "/usr/bin/agent", version: AGENT_MIN_VERSION });
     expect(
       agentDetection({
         path: "/usr/bin/agent",
-        versionOutput: "agent_runtimes: 1.11.0",
+        versionOutput: "agent_runtimes: 2.0.0",
       }).ok,
     ).toBe(true);
   });

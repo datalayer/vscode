@@ -48,7 +48,6 @@ import { DecksServerService } from "../services/decks/decksServerService";
 import type { LocalRuntimeService } from "../services/localRuntime/localRuntimeService";
 import type { Reading } from "../services/products/reading";
 import { registerAgentChatCommands } from "./agentChat";
-import { AgentsHome } from "./agentsHome";
 import {
   type AgentReadyServices,
   registerAgentReadyCommands,
@@ -58,6 +57,7 @@ import {
   type HostedServerAccess,
   registerAgentServerCommands,
 } from "./agentServer";
+import { AgentsHome } from "./agentsHome";
 import { registerAppsCommands } from "./apps";
 import { registerAuthCommands } from "./auth";
 import { registerCreateCommands } from "./create";

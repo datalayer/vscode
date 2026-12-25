@@ -37,11 +37,11 @@ import {
   homeSessionsOf,
   pauseSession,
 } from "@datalayer/agent-runtimes/lib/portable/agentsHome";
-import { agentSessionsClient } from "@datalayer/agent-runtimes/lib/portable/sessions";
 import {
   heldElsewhere,
   type SessionEntry,
 } from "@datalayer/agent-runtimes/lib/portable/sessionList";
+import { agentSessionsClient } from "@datalayer/agent-runtimes/lib/portable/sessions";
 import * as vscode from "vscode";
 
 import { OPEN_AGENT_COMMAND, type OpenAgentRequest } from "../chat/openSession";
@@ -56,8 +56,11 @@ import { openSessionInChat } from "./sessions";
 
 /** What the agents and sessions are read from and acted on with. */
 export interface AgentsHomeServices {
+  /** Who is signed in, and their token. */
   authProvider: {
+    /** The person's token; empty when signed out. */
     getToken(): string;
+    /** Whether someone is signed in. */
     isAuthenticated(): boolean;
   };
   /** The SDK's runtimes, as the Agents view lists them. */
@@ -71,7 +74,7 @@ export interface AgentsHomeServices {
 }
 
 /** An action asked by the page. */
-type AgentsAct = Extract<HomePageMessage, { type: "agents-act" }>;
+export type AgentsAct = Extract<HomePageMessage, { type: "agents-act" }>;
 
 /** The Home page's agents and sessions: read, and acted on. */
 export class AgentsHome {
@@ -186,7 +189,12 @@ export class AgentsHome {
     }
   }
 
-  private lifecycle() {
+  /**
+   * The lifecycle client, on the runtimes service with the person's token.
+   *
+   * @returns The client, made for this call.
+   */
+  private lifecycle(): ReturnType<typeof agentsLifecycleClient> {
     return agentsLifecycleClient({
       runtimesUrl: this.services.runtimesUrl(),
       getAccessToken: () => this.services.authProvider.getToken() || undefined,
@@ -194,6 +202,14 @@ export class AgentsHome {
     });
   }
 
+  /**
+   * Carries one action out on an agent, and says what happened.
+   *
+   * @param uid - Which agent the row is.
+   * @param action - What the row asked for.
+   *
+   * @returns The sentence shown once it is done.
+   */
   private async actOnAgent(
     uid: string,
     action: AgentsAct["action"],
@@ -242,6 +258,14 @@ export class AgentsHome {
     }
   }
 
+  /**
+   * Carries one action out on a session, and says what happened.
+   *
+   * @param key - The session's key as the page lists it.
+   * @param action - What the row asked for.
+   *
+   * @returns The sentence shown once it is done.
+   */
   private async actOnSession(
     key: string,
     action: AgentsAct["action"],

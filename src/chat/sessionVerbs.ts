@@ -293,7 +293,7 @@ export interface OpenSessionRequest {
  * @param place - Where the session is.
  * @param row - The session as listed.
  *
- * @returns The request.
+ * @returns What the chat is asked to open.
  */
 export function openSessionRequestOf(
   place: SessionPlace,

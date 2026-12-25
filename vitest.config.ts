@@ -40,7 +40,11 @@ export default defineConfig({
     // same for docs' `lib`, whose `.docs` file helpers the extension reads.
     server: {
       deps: {
-        inline: [/@datalayer\/agent-runtimes/, /@datalayer\/docs/],
+        inline: [
+          /@datalayer\/agent-runtimes/,
+          /@datalayer\/docs/,
+          /@datalayer\/decks/,
+        ],
       },
     },
     coverage: {

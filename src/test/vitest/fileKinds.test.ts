@@ -12,8 +12,7 @@
  */
 
 import { readFileSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -34,7 +33,7 @@ import {
   starterTextOf,
 } from "../../ui/files/fileStarters";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(__dirname, "../../..");
 const manifest = JSON.parse(
   readFileSync(resolve(root, "package.json"), "utf8"),
 ) as {

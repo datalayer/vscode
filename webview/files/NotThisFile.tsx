@@ -19,6 +19,7 @@ import { AlertIcon, FileCodeIcon } from "@primer/octicons-react";
 
 import { postToHost } from "./useTextFile";
 
+/** What the notice names: the file, the kind expected, and why it is not one. */
 export interface NotThisFileProps {
   /** The file's name. */
   fileName: string;

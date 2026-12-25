@@ -18,6 +18,8 @@
     "**/*.wasm"
   ],
   "words": [
+    "dlex",
+    "KRUNNING",
     "agentclientprotocol",
     "agentcore",
     "agentspec",

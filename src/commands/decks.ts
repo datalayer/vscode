@@ -317,7 +317,7 @@ export function registerDecksCommands(
       }
       const folder =
         running.length === 1
-          ? running[0].folder
+          ? running[0]?.folder
           : await vscode.window.showWorkspaceFolderPick({
               placeHolder: "Stop the decks server of which folder?",
             });

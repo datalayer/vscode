@@ -290,7 +290,9 @@ const traffic: ServerTraffic = {
   byVia: [{ via: "mcp", turns: 9, perDay: [] }],
   visitors: { turns: 0, conversations: 0, stopped: 0 },
   feedback: { worked: 0, partly: 0, failed: 0 },
-  intents: [{ operation: "track_order", turns: 5 }],
+  intents: [
+    { operation: "track_order", turns: 5, stopped: 0, ways: [], agents: [] },
+  ],
 };
 
 const website: Site = {

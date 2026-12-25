@@ -70,6 +70,7 @@ const ONE_LINE = {
 export interface AgentsAndSessionsProps {
   /** What the host read last; undefined before it answered. */
   state: AgentsHomeState | undefined;
+  /** Sends a message to the host. */
   post: (message: HomePageMessage) => void;
 }
 
