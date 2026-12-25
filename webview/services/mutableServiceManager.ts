@@ -23,6 +23,7 @@
 
 import { ServerConnection, ServiceManager } from "@jupyterlab/services";
 
+import { createServiceManager } from "./serviceManager";
 import {
   ServiceManagerFactory,
   type ServiceManagerType,
@@ -161,6 +162,15 @@ export class MutableServiceManager {
     this._disposeCurrentManager();
     // DO NOT clear _subProxies! Keeps existing proxy references working
     // this._subProxies.clear(); // ❌ REMOVED
+    // A server on plain http (a Jupyter server of this machine or of the
+    // local network) is reached through the extension: the webview's policy
+    // lets it connect to https and wss only, and such a server sends no
+    // cross-origin headers.
+    if (/^http:\/\//i.test(url)) {
+      this._serviceManager = createServiceManager(url, token);
+      this._notifyListeners();
+      return;
+    }
     const serverSettings = ServerConnection.makeSettings({
       baseUrl: url,
       token,
