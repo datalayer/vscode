@@ -17,7 +17,8 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 
-const VERSION = "1.13.31";
+// Above any floor the extension asks for: the suite does not follow each bump.
+const VERSION = "99.0.0";
 // The ULID of the stub's one agent, `default`, under which its sessions are addressed.
 const AGENT_UID = "01J0STVB0000000000000000AA";
 const args = process.argv.slice(2);
