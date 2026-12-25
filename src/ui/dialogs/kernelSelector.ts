@@ -12,7 +12,6 @@
  */
 
 import type { AgentRuntimesClient as DatalayerClient } from "@datalayer/agent-runtimes/lib/client/AgentRuntimesClient";
-import type { RuntimeDTO } from "@datalayer/agent-runtimes/lib/models/RuntimeDTO";
 import * as vscode from "vscode";
 
 import { DatalayerAuthProvider } from "../../services/core/authProvider";
@@ -217,34 +216,7 @@ export async function showKernelSelector(
         const kernelInfo = await showJupyterServerPicker();
         if (kernelInfo && documentUri) {
           try {
-            const parsedURL = new URL(kernelInfo.serverUrl || "");
-            const token = parsedURL.searchParams.get("token") ?? "";
-            parsedURL.search = "";
-            const baseUrl = parsedURL.toString();
-
-            // Create a runtime-like object for the Jupyter server
-            const jupyterRuntime: Record<string, unknown> = {
-              uid: `jupyter-${Date.now()}`,
-              givenName: "Jupyter Server",
-              name: "Jupyter Server",
-              ingress: baseUrl,
-              token: token,
-              status: "ready",
-              environmentName: "jupyter",
-              runtimeName: "jupyter-server",
-              burningRate: 0,
-            };
-
-            // If we have a document URI, connect it to the Jupyter server
-            if (documentUri) {
-              await kernelBridge.connectWebviewDocument(
-                documentUri,
-                jupyterRuntime as unknown as RuntimeDTO,
-              );
-            }
-
-            // Connect to Jupyter server via kernel bridge
-            await kernelBridge.connectWebviewDocumentToLocalKernel(
+            await kernelBridge.connectWebviewDocumentToJupyterServer(
               documentUri,
               kernelInfo,
             );
@@ -253,7 +225,7 @@ export async function showKernelSelector(
             );
           } catch (error) {
             vscode.window.showErrorMessage(
-              `Failed to connect to Jupyter server: ${error}`,
+              `Failed to connect to the Jupyter server: ${error instanceof Error ? error.message : String(error)}`,
             );
           }
         }

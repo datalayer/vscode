@@ -44,8 +44,6 @@ export enum ItemType {
   SPREADSHEET = "spreadsheet",
   /** Folder container */
   FOLDER = "folder",
-  /** Notebook cell */
-  CELL = "cell",
   /** Loading indicator */
   LOADING = "loading",
   /** Error state */
@@ -157,7 +155,6 @@ export class SpaceItem extends vscode.TreeItem {
       case ItemType.DOCUMENT:
       case ItemType.DECK:
       case ItemType.SPREADSHEET:
-      case ItemType.CELL:
         // For documents, use label + space name
         // Since we can't call async methods in getTooltip
         if (this.data.spaceName) {
@@ -197,8 +194,6 @@ export class SpaceItem extends vscode.TreeItem {
         return this.data.icon;
       case ItemType.FOLDER:
         return new vscode.ThemeIcon("folder");
-      case ItemType.CELL:
-        return new vscode.ThemeIcon("code");
       case ItemType.LOADING:
         return new vscode.ThemeIcon("loading~spin");
       case ItemType.ERROR:
@@ -282,12 +277,6 @@ export class SpaceItem extends vscode.TreeItem {
       return {
         command: "datalayer.openDocument",
         title: "Open Spreadsheet",
-        arguments: [this.data.document, this.data.spaceName],
-      };
-    } else if (this.data.type === ItemType.CELL && this.data.document) {
-      return {
-        command: "datalayer.openDocument",
-        title: "Open Cell",
         arguments: [this.data.document, this.data.spaceName],
       };
     } else if (this.data.type === ItemType.ERROR) {

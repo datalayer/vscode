@@ -9,8 +9,9 @@
  * Detects notebook type and connects kernels accordingly.
  *
  * A document is connected to a remote runtime (`connectWebviewDocument`), to
- * a local ZMQ kernel it spawns (`connectWebviewDocumentToLocalKernel`), or to
- * Pyodide (`connectWebviewDocumentToPyodide`, a pseudo-runtime whose ingress
+ * a Jupyter server named by its URL and token
+ * (`connectWebviewDocumentToJupyterServer`), to a local ZMQ kernel it spawns
+ * (`connectWebviewDocumentToLocalKernel`), or to Pyodide (`connectWebviewDocumentToPyodide`, a pseudo-runtime whose ingress
  * is `http://pyodide-local`). The webview is told in order:
  * `kernel-starting` (it shows a spinner), then `kernel-selected` (it creates
  * its service manager); for Pyodide, `kernel-selected` is sent again once
@@ -25,6 +26,10 @@ import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models/RuntimeDT
 import * as vscode from "vscode";
 
 import { DatalayerAuthProvider } from "../core/authProvider";
+import {
+  ensureJupyterServerKernel,
+  jupyterServerRuntime,
+} from "../kernel/jupyterServer";
 import { LocalKernelClient } from "../kernel/localKernelClient";
 import type { NativeKernelInfo } from "../kernel/nativeKernelIntegration";
 import { ServiceLoggers } from "../logging/loggers";
@@ -300,16 +305,74 @@ export class KernelBridge implements vscode.Disposable {
   }
 
   /**
-   * Connects a webview document to a local kernel (Python environment, Jupyter kernel, or Jupyter server).
+   * Connects a webview document (notebook or lexical) to a Jupyter server
+   * named by its URL and token. The server is asked for a running kernel
+   * first (its default one is started when it runs none); only then is the
+   * webview told `kernel-starting` and `kernel-selected`: it reaches the
+   * server through the extension, as it reaches a cloud runtime. A server
+   * that is not reached or refuses the token throws before the webview is
+   * told anything, so the document keeps the kernel it had.
+   *
+   * @param uri - The target document identifier to look up.
+   * @param kernelInfo - The server: its base URL and token.
+   */
+  public async connectWebviewDocumentToJupyterServer(
+    uri: vscode.Uri,
+    kernelInfo: NativeKernelInfo,
+  ): Promise<void> {
+    if (kernelInfo.type !== "jupyter-server" || !kernelInfo.serverUrl) {
+      throw new Error("A Jupyter server is named by its URL");
+    }
+    const targetWebview = this._webviews.get(uri.toString());
+    if (!targetWebview) {
+      throw new Error("No webview found for document");
+    }
+    const address = {
+      serverUrl: kernelInfo.serverUrl,
+      token: kernelInfo.token ?? "",
+    };
+    const runtime = jupyterServerRuntime(
+      kernelInfo.id,
+      kernelInfo.displayName,
+      address,
+    );
+
+    await ensureJupyterServerKernel(address);
+
+    // Tracked so the picker offers to disconnect from it.
+    await vscode.commands.executeCommand(
+      "datalayer.internal.runtime.connected",
+      uri,
+      runtime,
+    );
+    await targetWebview.webview.postMessage({
+      type: "kernel-starting",
+      body: { runtime },
+    });
+    await targetWebview.webview.postMessage({
+      type: "kernel-selected",
+      body: { runtime },
+    });
+  }
+
+  /**
+   * Connects a webview document to a local kernel (a Python environment).
    * Starts the kernel and sends kernel information to the webview.
    *
    * @param uri - The target document identifier to look up.
    * @param kernelInfo - Native kernel information.
+   *
+   * @throws Error for a Jupyter server, which `connectWebviewDocumentToJupyterServer` connects.
    */
   public async connectWebviewDocumentToLocalKernel(
     uri: vscode.Uri,
     kernelInfo: NativeKernelInfo,
   ): Promise<void> {
+    if (kernelInfo.type === "jupyter-server") {
+      throw new Error(
+        "A Jupyter server is connected with connectWebviewDocumentToJupyterServer",
+      );
+    }
     const key = uri.toString();
     const webview = this._webviews.get(key);
 
@@ -343,12 +406,9 @@ export class KernelBridge implements vscode.Disposable {
 
     // Create a mock runtime object that matches the RuntimeJSON interface
     // IMPORTANT: Create this BEFORE starting the kernel so we can send it to the webview immediately!
-    // For Jupyter servers, use the server URL from kernelInfo
-    // For local kernels, use a special URL that signals to networkProxy
-    // to route messages through the extension instead of making real HTTP/WebSocket requests
+    // A special URL signals to networkProxy to route messages through the
+    // extension instead of making real HTTP/WebSocket requests.
     // We use http:// (not local://) so @jupyterlab/services accepts it as a valid base URL
-    const isJupyterServer =
-      kernelInfo.type === "jupyter-server" && kernelInfo.serverUrl;
 
     // Build runtime object - local kernels don't have expiration
     const mockRuntime: ExtendedRuntimeJSON = {
@@ -359,22 +419,14 @@ export class KernelBridge implements vscode.Disposable {
       environmentTitle: kernelInfo.displayName,
       type: "notebook",
       burningRate: 0,
-      // Use special marker in URL for local kernels, real URL for Jupyter servers
       // Format: http://local-kernel-{kernelId}.localhost
-      ingress: isJupyterServer
-        ? kernelInfo.serverUrl!
-        : `http://local-kernel-${kernelInfo.id}.localhost`,
-      token: kernelInfo.token || "", // Use token from kernel info if available
+      ingress: `http://local-kernel-${kernelInfo.id}.localhost`,
+      token: "",
       // Not a runtime of the Operator's: no kind, backend or agentspec.
       kind: "",
       backend: "",
       provider: "local",
       agentSpecId: "",
-      // Local kernels run indefinitely, only Jupyter servers have expiration
-      ...(isJupyterServer && {
-        startedAt: new Date().toISOString(),
-        expiredAt: new Date(Date.now() + 86400000).toISOString(),
-      }),
     };
 
     // Fire event so providers can track the local kernel

@@ -20,7 +20,6 @@ import type { Document } from "../models/spaceItem";
 export interface DocumentTypeInfo {
   isNotebook: boolean;
   isLexical: boolean;
-  isCell: boolean;
   type: string; // Uses ItemTypes constants
 }
 
@@ -38,21 +37,17 @@ export function detectDocumentType(document: Document): DocumentTypeInfo {
 
   const isNotebook = docType === ItemTypes.NOTEBOOK;
   const isLexical = docType === ItemTypes.LEXICAL;
-  const isCell = docType === ItemTypes.CELL;
 
   let type: string = ItemTypes.UNKNOWN;
   if (isNotebook) {
     type = ItemTypes.NOTEBOOK;
   } else if (isLexical) {
     type = ItemTypes.LEXICAL;
-  } else if (isCell) {
-    type = ItemTypes.CELL;
   }
 
   return {
     isNotebook,
     isLexical,
-    isCell,
     type,
   };
 }

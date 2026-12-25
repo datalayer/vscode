@@ -14,6 +14,8 @@
 import { Environment, PythonExtension } from "@vscode/python-extension";
 import * as vscode from "vscode";
 
+import { jupyterServerAddressOf } from "./jupyterServer";
+
 /**
  * Kernel connection information returned from native pickers.
  * Contains all necessary details to establish a connection to either a local Python environment
@@ -349,40 +351,33 @@ async function processSelectedEnvironment(
 export async function showJupyterServerPicker(): Promise<
   NativeKernelInfo | undefined
 > {
-  const serverUrl = await vscode.window.showInputBox({
-    prompt: "Enter the URL of the Jupyter server",
+  const typed = await vscode.window.showInputBox({
+    prompt:
+      "The URL of the Jupyter server, with its token (as `jupyter server list` prints it)",
     placeHolder: "http://localhost:8888/?token=...",
+    ignoreFocusOut: true,
     validateInput: (value) => {
       try {
-        new URL(value);
+        jupyterServerAddressOf(value);
         return undefined;
-      } catch {
-        return "Please enter a valid URL";
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
       }
     },
   });
 
-  if (!serverUrl) {
+  if (!typed) {
     return undefined;
   }
 
-  try {
-    const parsedURL = new URL(serverUrl);
-    const token = parsedURL.searchParams.get("token") ?? "";
-    parsedURL.search = "";
-    const baseUrl = parsedURL.toString();
-
-    return {
-      type: "jupyter-server",
-      id: `jupyter-server-${Date.now()}`,
-      displayName: `Jupyter Server (${parsedURL.hostname})`,
-      serverUrl: baseUrl,
-      token: token,
-    };
-  } catch (error) {
-    vscode.window.showErrorMessage(`Invalid Jupyter server URL: ${error}`);
-    return undefined;
-  }
+  const address = jupyterServerAddressOf(typed);
+  return {
+    type: "jupyter-server",
+    id: `jupyter-server-${Date.now()}`,
+    displayName: `Jupyter Server (${address.hostname})`,
+    serverUrl: address.serverUrl,
+    token: address.token,
+  };
 }
 
 /**

@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -1690,7 +1690,7 @@
         },
         {
           "command": "datalayer.copyLocalFileToSpace",
-          "when": "resourceExtname == .ipynb || resourceExtname == .docs",
+          "when": "resourceExtname == .ipynb || resourceExtname == .docs || resourceExtname == .deck || resourceExtname == .cells",
           "group": "5_cutcopypaste@100"
         },
         {
@@ -2542,7 +2542,7 @@
           "default": [
             "Pyodide"
           ],
-          "markdownDescription": "Auto-connect strategies for opening notebooks and lexical documents. Strategies are tried in order until one succeeds:\n\n- **Pyodide**: Connect to browser-based Python kernel (offline, no setup required)\n- **Active Runtime**: Select the runtime with the most time remaining from available runtimes\n- **Ask**: Show a Quick Pick to select from available runtimes\n- **Empty array `[]`**: Disable auto-connect (manual selection required)\n\n**Examples:**\n- `[\"Pyodide\"]` - Always use Pyodide (default, works offline)\n- `[\"Active Runtime\", \"Pyodide\"]` - Try cloud runtime first, fallback to Pyodide\n- `[\"Pyodide\", \"Active Runtime\", \"Ask\"]` - Try Pyodide, then cloud runtime, then ask\n- `[\"Ask\"]` - Always ask user to select runtime\n- `[]` - No auto-connect, user must manually select kernel"
+          "markdownDescription": "Auto-connect strategies for opening notebooks and documents. Strategies are tried in order until one succeeds:\n\n- **Pyodide**: Connect to the Python kernel that runs in the editor itself (nothing to install; it is downloaded from cdn.jsdelivr.net when it starts, and its packages from there and from PyPI, so it needs the network)\n- **Active Runtime**: Select the runtime with the most time remaining from available runtimes\n- **Ask**: Show a Quick Pick to select from available runtimes\n- **Empty array `[]`**: Disable auto-connect (manual selection required)\n\n**Examples:**\n- `[\"Pyodide\"]` - Always use Pyodide (default; needs the network)\n- `[\"Active Runtime\", \"Pyodide\"]` - Try cloud runtime first, fallback to Pyodide\n- `[\"Pyodide\", \"Active Runtime\", \"Ask\"]` - Try Pyodide, then cloud runtime, then ask\n- `[\"Ask\"]` - Always ask user to select runtime\n- `[]` - No auto-connect, user must manually select kernel"
         },
         "datalayer.logging.level": {
           "type": "string",

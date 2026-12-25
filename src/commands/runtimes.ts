@@ -27,6 +27,7 @@ import { getServiceContainer } from "../extension";
 import { RuntimeTreeItem } from "../models/runtimeTreeItem";
 import { RuntimesTreeProvider } from "../providers/runtimesTreeProvider";
 import { SmartDynamicControllerManager } from "../providers/smartDynamicControllerManager";
+import { isJupyterServerRuntime } from "../services/kernel/jupyterServer";
 import {
   CommonConfirmations,
   showTwoStepConfirmation,
@@ -429,7 +430,8 @@ export function registerRuntimeCommands(
           // Local kernels have ingress URLs like "http://local-kernel-*.localhost" or "http://pyodide-local"
           const isLocalKernel =
             runtimeObj.ingress?.startsWith("http://local-kernel-") ||
-            runtimeObj.ingress === "http://pyodide-local";
+            runtimeObj.ingress === "http://pyodide-local" ||
+            isJupyterServerRuntime(runtime);
           const isDatalayerRuntime = !isLocalKernel && !!runtimeObj.runtimeName;
 
           if (isDatalayerRuntime) {

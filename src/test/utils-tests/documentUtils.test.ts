@@ -20,7 +20,6 @@ suite("Document Utils Tests", () => {
 
       assert.strictEqual(result.isNotebook, true);
       assert.strictEqual(result.isLexical, false);
-      assert.strictEqual(result.isCell, false);
       assert.strictEqual(result.type, ItemTypes.NOTEBOOK);
     });
 
@@ -33,21 +32,7 @@ suite("Document Utils Tests", () => {
 
       assert.strictEqual(result.isNotebook, false);
       assert.strictEqual(result.isLexical, true);
-      assert.strictEqual(result.isCell, false);
       assert.strictEqual(result.type, ItemTypes.LEXICAL);
-    });
-
-    test("detects cell type from document with type property", () => {
-      const document = {
-        type: ItemTypes.CELL,
-        name: "cell-1",
-      } as unknown as Document;
-      const result = detectDocumentType(document);
-
-      assert.strictEqual(result.isNotebook, false);
-      assert.strictEqual(result.isLexical, false);
-      assert.strictEqual(result.isCell, true);
-      assert.strictEqual(result.type, ItemTypes.CELL);
     });
 
     test("returns unknown for unrecognized document type", () => {
@@ -59,7 +44,6 @@ suite("Document Utils Tests", () => {
 
       assert.strictEqual(result.isNotebook, false);
       assert.strictEqual(result.isLexical, false);
-      assert.strictEqual(result.isCell, false);
       assert.strictEqual(result.type, ItemTypes.UNKNOWN);
     });
 
@@ -72,7 +56,6 @@ suite("Document Utils Tests", () => {
 
       assert.strictEqual(result.isNotebook, false);
       assert.strictEqual(result.isLexical, false);
-      assert.strictEqual(result.isCell, false);
       assert.strictEqual(result.type, ItemTypes.UNKNOWN);
     });
 
@@ -82,7 +65,6 @@ suite("Document Utils Tests", () => {
 
       assert.strictEqual(result.isNotebook, false);
       assert.strictEqual(result.isLexical, false);
-      assert.strictEqual(result.isCell, false);
       assert.strictEqual(result.type, ItemTypes.UNKNOWN);
     });
 
@@ -99,17 +81,15 @@ suite("Document Utils Tests", () => {
     });
 
     test("only one boolean flag is true at a time", () => {
-      const types = [ItemTypes.NOTEBOOK, ItemTypes.LEXICAL, ItemTypes.CELL];
+      const types = [ItemTypes.NOTEBOOK, ItemTypes.LEXICAL];
 
       for (const t of types) {
         const doc = { type: t, name: "test" } as unknown as Document;
         const result = detectDocumentType(doc);
 
-        const trueCount = [
-          result.isNotebook,
-          result.isLexical,
-          result.isCell,
-        ].filter(Boolean).length;
+        const trueCount = [result.isNotebook, result.isLexical].filter(
+          Boolean,
+        ).length;
         assert.strictEqual(
           trueCount,
           1,
@@ -122,11 +102,9 @@ suite("Document Utils Tests", () => {
       const document = { type: "random", name: "test" } as unknown as Document;
       const result = detectDocumentType(document);
 
-      const trueCount = [
-        result.isNotebook,
-        result.isLexical,
-        result.isCell,
-      ].filter(Boolean).length;
+      const trueCount = [result.isNotebook, result.isLexical].filter(
+        Boolean,
+      ).length;
       assert.strictEqual(trueCount, 0);
     });
 
@@ -139,7 +117,6 @@ suite("Document Utils Tests", () => {
 
       assert.ok("isNotebook" in result);
       assert.ok("isLexical" in result);
-      assert.ok("isCell" in result);
       assert.ok("type" in result);
     });
 
@@ -208,16 +185,6 @@ suite("Document Utils Tests", () => {
       assert.strictEqual(result, "my-document.lexical.docs");
     });
 
-    test("returns name unchanged for cell type", () => {
-      const document = {
-        type: ItemTypes.CELL,
-        name: "cell-42",
-      } as unknown as Document;
-      const result = getDocumentDisplayName(document);
-
-      assert.strictEqual(result, "cell-42");
-    });
-
     test("returns name unchanged for unknown type", () => {
       const document = {
         type: "other",
@@ -233,7 +200,6 @@ suite("Document Utils Tests", () => {
       const typeInfo = {
         isNotebook: true,
         isLexical: false,
-        isCell: false,
         type: ItemTypes.NOTEBOOK,
       };
       const result = getDocumentDisplayName(document, typeInfo);
@@ -246,7 +212,6 @@ suite("Document Utils Tests", () => {
       const typeInfo = {
         isNotebook: false,
         isLexical: true,
-        isCell: false,
         type: ItemTypes.LEXICAL,
       };
       const result = getDocumentDisplayName(document, typeInfo);

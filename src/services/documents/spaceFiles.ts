@@ -148,6 +148,50 @@ export function spaceFileOfPath(
   return info ? { info, uid } : undefined;
 }
 
+/**
+ * The path an open space file moves to when its item is renamed: the same
+ * space and uid, under the new name. The path carries the name (it is the
+ * tab's title), so a tab open on the old path is reopened on this one.
+ *
+ * @param path - The path the item is open at.
+ * @param name - The item's new name.
+ *
+ * @returns The new path, or undefined when the path names no space file.
+ */
+export function renamedSpaceFilePath(
+  path: string,
+  name: string,
+): string | undefined {
+  const file = spaceFileOfPath(path);
+  if (!file) {
+    return undefined;
+  }
+  const parts = path.split("/");
+  parts[parts.length - 1] = spaceFileNameOf(file.info, name);
+  return parts.join("/");
+}
+
+/**
+ * What a local file is copied to a space as, by its name.
+ *
+ * @param fileName - The local file's name or path.
+ *
+ * @returns The kind (a deck or a spreadsheet) and the item's name, the file's
+ * name without its extension; undefined for any other file.
+ */
+export function spaceFileCopyOf(
+  fileName: string,
+): { info: FileKindInfo; name: string } | undefined {
+  const base = fileName.split(/[\\/]/).pop() ?? fileName;
+  const info = SPACE_FILE_KINDS.find((one) =>
+    base.toLowerCase().endsWith(one.extension),
+  );
+  if (!info) {
+    return undefined;
+  }
+  return { info, name: base.slice(0, -info.extension.length) || "Untitled" };
+}
+
 /** A request to Spacer, as `requestDatalayerAPI` of `@datalayer/core` takes it. */
 export interface SpaceFileRequestOptions {
   /** The route's address. */
@@ -471,6 +515,51 @@ export class SpaceFiles {
       "The spreadsheet was not saved.",
       { model: text },
     );
+  }
+
+  /**
+   * Copies a deck or a spreadsheet into a space: the item is created (from
+   * the kind's starter, the only way Spacer creates one), then saved with
+   * the content. An item whose content Spacer refuses is deleted again, so
+   * a failed copy leaves no starter behind.
+   *
+   * @param info - The kind.
+   * @param spaceId - The uid of the space that takes it.
+   * @param name - Its name.
+   * @param text - The deck's YAML or the workbook's JSON.
+   *
+   * @returns The item created, holding the content.
+   *
+   * @throws With Spacer's sentence when it refuses the item or its content.
+   */
+  async copy(
+    info: FileKindInfo,
+    spaceId: string,
+    name: string,
+    text: string,
+  ): Promise<SpaceFile> {
+    if (info.kind === "cells") {
+      try {
+        JSON.parse(text);
+      } catch {
+        throw new Error("The spreadsheet is not a workbook (invalid JSON).");
+      }
+    }
+    const file = await this.create(info, spaceId, name, "");
+    try {
+      await this.save(info, file.uid, text);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      try {
+        await this.delete(file.uid);
+      } catch (cleanup) {
+        throw new Error(
+          `${reason} The empty ${info.noun} created for it stays in the space: ${cleanup instanceof Error ? cleanup.message : String(cleanup)}`,
+        );
+      }
+      throw error;
+    }
+    return file;
   }
 
   /**

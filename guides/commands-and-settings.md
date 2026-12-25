@@ -63,7 +63,8 @@ Open the settings (`Ctrl+,` / `Cmd+,`) and search for **Datalayer**.
 **Runtimes**
 
 - `datalayer.runtime.defaultMinutes`: a new runtime's duration (default: 10, at most 1,440).
-- `datalayer.autoConnect.strategies`: what a document does when it opens (default: `["Active Runtime", "Ask"]`).
+- `datalayer.autoConnect.strategies`: what a notebook or a document does when it opens (default: `["Pyodide"]`).
+  - `["Pyodide"]`: connect to Pyodide, the Python that runs in the editor itself. It needs the network: see [Kernels](notebooks-and-documents.md#kernels).
   - `["Active Runtime"]`: connect to the runtime with the most time left.
   - `["Active Runtime", "Ask"]`: that, or ask when there is none.
   - `["Ask"]`: always ask.
