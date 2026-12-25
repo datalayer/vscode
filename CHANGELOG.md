@@ -4,6 +4,18 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-25
+
+### Fixed
+
+- **A notebook only opened is no longer marked unsaved**: the editor writes its kernel's name and marks each cell editable as it opens a notebook, which counted as an edit. What you type or run still marks it
+- **The deck editor fits its tab**: the toolbar goes on to a second line where the tab is narrow, so Add slide, Remove slide, Layout and Edit slide stay in reach, and the editor no longer scrolls sideways (decks 1.0.42)
+- The build's bundle check says where a bundle stops parsing (line, column and the text around)
+
+### Changed
+
+- **A document is called Document**, not Datalayer Document: the editor's name, the file type's name and **Datalayer: New Document in a Space…**
+
 ## [0.1.11] - 2026-12-25
 
 ### Fixed

@@ -6,7 +6,7 @@ All commands are in the command palette (`Ctrl+Shift+P` / `Cmd+Shift+P`), each u
 
 | Category               | Commands                                                                                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Datalayer              | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Datalayer Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete         |
+| Datalayer              | Spaces: Create a Space, Refresh Spaces, New Notebook in a Space…, New Document in a Space…, Copy to a Datalayer Space; on a space's file: Open, Download, Rename…, Delete                   |
 | Datalayer Agent Ready  | Audit a Website, Audit a Website on Datalayer, Refresh Agent Ready, Open the Report, Write the Fix Prompt, Draft the Files Agents Look For                                                  |
 | Datalayer Agent Studio | Refresh Agent Studio, Open on Datalayer; on a live stage: Talk to This Stage in the Datalayer Chat; Open the Datalayer Chat, Create an Agent                                                |
 |                        | While you build: Try This Agent, Open This Agent's Validate Tab, Open This Agent's Deploy Tab                                                                                               |
