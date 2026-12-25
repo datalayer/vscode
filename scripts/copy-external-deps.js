@@ -25,6 +25,9 @@ const externalDeps = [
   'zod', // Schema validation library - used by @datalayer/jupyter-react/tools
   'zod-to-json-schema', // Zod to JSON Schema converter - used by @datalayer/jupyter-react/tools
   '@toon-format/toon', // TOON format encoder - used by @datalayer/jupyter-react/tools
+  'zustand', // State stores - used by @datalayer/jupyter-react/tools and @datalayer/reactor
+  '@datalayer/reactor', // The tools of @datalayer/jupyter-react and @datalayer/docs re-export from @datalayer/reactor/tools
+  '@datalayer/reactor-excalidraw', // Imported by the block tools of @datalayer/docs
   'lexical',
   '@lexical/react',
   '@lexical/link',
@@ -418,6 +421,40 @@ function getDirectorySize(dir) {
 
 const sizeMB = (totalSize / (1024 * 1024)).toFixed(2);
 console.log(`\n✅ Copied ${copiedCount} dependencies (~${sizeMB}MB)`);
+
+// The extension host loads these entries with Node's import() at activation.
+// Load them here from a folder that holds dist/node_modules alone, so a
+// package the copy left behind fails the build instead of the activation.
+const toolsEntries = ['@datalayer/jupyter-react/tools', '@datalayer/docs/lib/tools/index.js'];
+
+function checkToolsEntriesLoad() {
+  const os = require('os');
+  const { spawnSync } = require('child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'datalayer-vsix-tools-'));
+  try {
+    // A link, kept as a link by --preserve-symlinks: Node then resolves every
+    // import from this folder and never reaches the repository's node_modules.
+    fs.symlinkSync(distNodeModules, path.join(root, 'node_modules'), 'junction');
+    const main = path.join(root, 'main.mjs');
+    fs.writeFileSync(
+      main,
+      toolsEntries.map(entry => `await import(${JSON.stringify(entry)});`).join('\n') + '\n'
+    );
+    const run = spawnSync(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main', main], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    if (run.status !== 0) {
+      console.error(run.stderr);
+      throw new Error('The packaged tools do not load from dist/node_modules alone: the extension would fail to activate');
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+checkToolsEntriesLoad();
+console.log(`✅ The packaged tools load from dist/node_modules alone (${toolsEntries.join(', ')})`);
 
 // Final size report for dist/node_modules/
 const finalSize = getDirectorySize(distNodeModules);

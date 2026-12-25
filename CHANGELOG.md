@@ -4,6 +4,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-25
+
+### Fixed
+
+- **The extension activates again**: 0.1.9 failed with "Cannot find package '@datalayer/reactor'", because the packaged tools import `@datalayer/reactor`, `@datalayer/reactor-excalidraw` and `zustand`, which the package did not carry. They are in the package now, and the build loads the packaged tools from the package's own modules alone and fails when one is missing
+
 ## [0.1.9] - 2026-12-25
 
 ### Added
