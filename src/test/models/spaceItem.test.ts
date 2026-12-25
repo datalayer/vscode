@@ -19,7 +19,6 @@ suite("SpaceItem Tests", () => {
       assert.strictEqual(ItemType.NOTEBOOK, "notebook");
       assert.strictEqual(ItemType.DOCUMENT, "document");
       assert.strictEqual(ItemType.FOLDER, "folder");
-      assert.strictEqual(ItemType.CELL, "cell");
       assert.strictEqual(ItemType.LOADING, "loading");
       assert.strictEqual(ItemType.ERROR, "error");
     });
@@ -229,17 +228,6 @@ suite("SpaceItem Tests", () => {
       assert.strictEqual((item.iconPath as vscode.ThemeIcon).id, "folder");
     });
 
-    test("CELL uses code icon", () => {
-      const data: SpaceItemData = { type: ItemType.CELL };
-      const item = new SpaceItem(
-        "Cell 1",
-        vscode.TreeItemCollapsibleState.None,
-        data,
-      );
-
-      assert.strictEqual((item.iconPath as vscode.ThemeIcon).id, "code");
-    });
-
     test("LOADING uses loading~spin icon", () => {
       const data: SpaceItemData = { type: ItemType.LOADING };
       const item = new SpaceItem(
@@ -441,23 +429,6 @@ suite("SpaceItem Tests", () => {
       assert.ok(item.command);
       assert.strictEqual(item.command!.command, "datalayer.openDocument");
       assert.strictEqual(item.command!.title, "Open");
-    });
-
-    test("CELL with document has openDocument command", () => {
-      const doc = { type: "notebook", name: "nb.ipynb" } as Document;
-      const data: SpaceItemData = {
-        type: ItemType.CELL,
-        document: doc,
-        spaceName: "Space1",
-      };
-      const item = new SpaceItem(
-        "Cell 1",
-        vscode.TreeItemCollapsibleState.None,
-        data,
-      );
-
-      assert.ok(item.command);
-      assert.strictEqual(item.command!.title, "Open Cell");
     });
 
     test("ERROR with login message has login command", () => {

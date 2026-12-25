@@ -4,6 +4,23 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-25
+
+### Added
+
+- **Copy to a Datalayer Space takes a deck and a spreadsheet**: on a `.deck` or a `.cells` file in the Explorer, beside `.ipynb` and `.docs`. The deck or the spreadsheet is created in your default space under the file's name, with the file's content; a file Datalayer refuses is not copied and leaves nothing in the space
+
+### Fixed
+
+- **Existing Jupyter Server… connects**: picking it in the kernel picker of a notebook or a document failed with "Use WebSocketKernelClient for Jupyter servers", and left the editor waiting. The notebook now connects to the server at the URL and token you give (`http://localhost:8888/?token=…`): to a kernel the server already runs, or to its default kernel, which the server is asked to start when it runs none. A server that is not reached, refuses the token or is not a Jupyter server is said at once, and the notebook keeps the kernel it had. Leaving it disconnects, and no longer asks Datalayer to terminate a runtime of that name
+- **A deck or a spreadsheet of a space renamed while open follows its new name**: its tab kept the old name, and opening the item from the Spaces group opened a second tab on it. What the tab holds is saved first, then the tab reopens under the new name; when that save is refused, the item is not renamed
+- **Opening a document from a space no longer says "read-only mode"**: it opens to be edited, and always did
+
+### Changed
+
+- **The Pyodide setting says what it needs**: `datalayer.autoConnect.strategies` said Pyodide works offline. It does not: Pyodide is downloaded from cdn.jsdelivr.net when it starts, and its packages from there and from PyPI. Pyodide stays in the kernel picker and stays the kernel a notebook or a document connects to when it opens
+- The "cell" item type of a space, which answered "Cell viewer coming soon", is removed: no space lists one
+
 ## [0.1.12] - 2026-12-25
 
 ### Added

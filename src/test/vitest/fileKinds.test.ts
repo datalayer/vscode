@@ -50,6 +50,7 @@ const manifest = JSON.parse(
       icon: { light: string; dark: string };
     }[];
     grammars: { language: string; path: string }[];
+    configuration: unknown;
   };
 };
 
@@ -188,6 +189,23 @@ describe("the extension's manifest", () => {
     expect(titles.get(CELLS_FILE.newCommand)).toBe("New Spreadsheet");
     expect(titles.get(DOCS_FILE.newCommand)).toBe("New Document");
     expect(titles.has("datalayer.decks.openWithAgent")).toBe(true);
+  });
+
+  it("offers Copy to a Datalayer Space on a notebook, a document, a deck and a spreadsheet", () => {
+    const text = JSON.stringify(manifest.contributes);
+    const when =
+      /"command":"datalayer\.copyLocalFileToSpace","when":"(resourceExtname[^"]*)"/.exec(
+        text,
+      )?.[1];
+    for (const extension of [".ipynb", ".docs", ".deck", ".cells"]) {
+      expect(when, extension).toContain(`resourceExtname == ${extension}`);
+    }
+  });
+
+  it("does not say Pyodide works offline: it is downloaded when it starts", () => {
+    const text = JSON.stringify(manifest.contributes.configuration);
+    expect(text).not.toMatch(/offline/i);
+    expect(text).toContain("cdn.jsdelivr.net");
   });
 
   it("names the retired extensions nowhere", () => {

@@ -15,8 +15,10 @@ import { describe, expect, it } from "vitest";
 import {
   DECK_ITEM_TYPE,
   itemTypeOf,
+  renamedSpaceFilePath,
   SPACE_FILE_KINDS,
   SpaceFile,
+  spaceFileCopyOf,
   spaceFileKindOf,
   spaceFileNameOf,
   spaceFileOfPath,
@@ -120,6 +122,127 @@ describe("a space file's name and path", () => {
     ]) {
       expect(spaceFileOfPath(path), path).toBeUndefined();
     }
+  });
+});
+
+describe("an open space file whose item is renamed", () => {
+  it("moves to the same space and uid under the new name", () => {
+    expect(
+      renamedSpaceFilePath("/Team- Growth/01DECK/Roadmap.deck", "Plan 2027"),
+    ).toBe("/Team- Growth/01DECK/Plan 2027.deck");
+    expect(renamedSpaceFilePath("/01CELLS/Budget.cells", "Costs: Q1")).toBe(
+      "/01CELLS/Costs- Q1.cells",
+    );
+  });
+
+  it("still names the same item, so the tab reopened saves to it", () => {
+    const path = renamedSpaceFilePath("/My Space/01DECK/Roadmap.deck", "Plan");
+    expect(spaceFileOfPath(path ?? "")).toEqual({
+      info: DECK_FILE,
+      uid: "01DECK",
+    });
+  });
+
+  it("stays where it is when the new name gives the same file name", () => {
+    expect(
+      renamedSpaceFilePath("/My Space/01DECK/Roadmap.deck", "Roadmap.deck"),
+    ).toBe("/My Space/01DECK/Roadmap.deck");
+  });
+
+  it("is none for a path that names no space file", () => {
+    expect(
+      renamedSpaceFilePath("/My Space/analysis.ipynb", "x"),
+    ).toBeUndefined();
+  });
+});
+
+describe("a local file copied to a space", () => {
+  it("is a deck or a spreadsheet named as the file, without its extension", () => {
+    expect(spaceFileCopyOf("/home/me/talks/Q3 plan.deck")).toEqual({
+      info: DECK_FILE,
+      name: "Q3 plan",
+    });
+    expect(spaceFileCopyOf("C:\\work\\Budget.CELLS")).toEqual({
+      info: CELLS_FILE,
+      name: "Budget",
+    });
+    expect(spaceFileCopyOf(".deck")?.name).toBe("Untitled");
+  });
+
+  it("is neither for a notebook, a document or any other file", () => {
+    for (const name of ["a.ipynb", "a.docs", "a.deck.txt", "deck", "a.yaml"]) {
+      expect(spaceFileCopyOf(name), name).toBeUndefined();
+    }
+  });
+
+  it("is created, then saved with the file's content: a deck's YAML", async () => {
+    const { files, sent } = stubbed([
+      { success: true, deck: { uid: "01DECK", name_t: "Q3 plan" } },
+      { success: true },
+    ]);
+    const file = await files.copy(
+      DECK_FILE,
+      "01SPACE",
+      "Q3 plan",
+      "title: Q3\n",
+    );
+    expect(file.uid).toBe("01DECK");
+    expect(sent.map((one) => `${one.method} ${one.url}`)).toEqual([
+      `POST ${API}/decks`,
+      `PUT ${API}/decks/01DECK/model`,
+    ]);
+    expect(sent[1]?.body).toBe("title: Q3\n");
+  });
+
+  it("is created, then saved with the file's content: a workbook's JSON", async () => {
+    const workbook = JSON.stringify({ sheets: [{ name: "Costs" }] });
+    const { files, sent } = stubbed([
+      { success: true, document: { uid: "01CELLS", name_t: "Budget" } },
+      { success: true },
+    ]);
+    await files.copy(CELLS_FILE, "01SPACE", "Budget", workbook);
+    expect(sent.map((one) => `${one.method} ${one.url}`)).toEqual([
+      `POST ${API}/lexicals`,
+      `PUT ${API}/lexicals/01CELLS/model`,
+    ]);
+    expect(sent[1]?.body).toEqual({ model: workbook });
+  });
+
+  it("asks nothing of Spacer for a spreadsheet that is not JSON", async () => {
+    const { files, sent } = stubbed([]);
+    await expect(
+      files.copy(CELLS_FILE, "01SPACE", "Budget", "not json"),
+    ).rejects.toThrow("invalid JSON");
+    expect(sent).toEqual([]);
+  });
+
+  it("leaves no starter behind when Spacer refuses the content", async () => {
+    const { files, sent } = stubbed([
+      { success: true, deck: { uid: "01DECK", name_t: "Bad" } },
+      { success: false, message: "The specification is not a deck." },
+      { success: true },
+    ]);
+    await expect(
+      files.copy(DECK_FILE, "01SPACE", "Bad", "nonsense"),
+    ).rejects.toThrow("The specification is not a deck.");
+    expect(sent.map((one) => `${one.method} ${one.url}`)).toEqual([
+      `POST ${API}/decks`,
+      `PUT ${API}/decks/01DECK/model`,
+      `DELETE ${API}/spaces/items/01DECK`,
+    ]);
+  });
+
+  it("says the starter stays when it could not be deleted either", async () => {
+    const { files } = stubbed([
+      { success: true, deck: { uid: "01DECK", name_t: "Bad" } },
+      { success: false, message: "The specification is not a deck." },
+      new Error("Spacer is away."),
+    ]);
+    await expect(
+      files.copy(DECK_FILE, "01SPACE", "Bad", "nonsense"),
+    ).rejects.toThrow(
+      "The specification is not a deck. The empty deck created for it stays in the space: Spacer is away.",
+    );
   });
 });
 

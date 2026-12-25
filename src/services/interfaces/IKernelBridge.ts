@@ -79,7 +79,19 @@ export interface IKernelBridge {
   connectWebviewDocument(uri: vscode.Uri, runtime: RuntimeDTO): Promise<void>;
 
   /**
-   * Connects a webview document to a local kernel (Python environment, Jupyter kernel, or Jupyter server).
+   * Connects a webview document (notebook or lexical) to a Jupyter server
+   * named by its URL and token, on a kernel the server runs or is asked to start.
+   *
+   * @param uri - Document URI
+   * @param kernelInfo - The server: its base URL and token
+   */
+  connectWebviewDocumentToJupyterServer(
+    uri: vscode.Uri,
+    kernelInfo: NativeKernelInfo,
+  ): Promise<void>;
+
+  /**
+   * Connects a webview document to a local kernel (a Python environment).
    * Starts the kernel and sends kernel information to the webview.
    *
    * @param uri - Document URI

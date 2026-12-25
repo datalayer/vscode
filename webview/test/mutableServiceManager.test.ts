@@ -43,6 +43,15 @@ vi.mock("../services/serviceManagerFactory", () => {
   };
 });
 
+vi.mock("../services/serviceManager", () => ({
+  createServiceManager: vi.fn((url: string, token: string) => ({
+    __type: "proxied",
+    __url: url,
+    __token: token,
+    dispose: vi.fn(),
+  })),
+}));
+
 import {
   type IDisposableListener,
   MutableServiceManager,
@@ -111,6 +120,26 @@ describe("MutableServiceManager", () => {
       msm.onChange(listener);
       msm.updateToLocal("k1", "python3", "http://localhost:8888");
       expect(listener).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("updateToRemote()", () => {
+    it("reaches a server on plain http through the extension", () => {
+      const msm = new MutableServiceManager();
+      const listener = vi.fn();
+      msm.onChange(listener);
+      msm.updateToRemote("http://127.0.0.1:8888/", "t");
+      const current = msm.current as Record<string, unknown>;
+      expect(current.__type).toBe("proxied");
+      expect(current.__url).toBe("http://127.0.0.1:8888/");
+      expect(current.__token).toBe("t");
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it("connects to an https runtime directly", () => {
+      const msm = new MutableServiceManager();
+      msm.updateToRemote("https://run.example.com/jupyter", "t");
+      expect((msm.current as Record<string, unknown>).__type).toBe("remote");
     });
   });
 

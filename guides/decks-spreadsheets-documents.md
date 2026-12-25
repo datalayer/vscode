@@ -28,7 +28,9 @@ The **Spaces** group of the **Home** view lists the decks and the spreadsheets o
 
 One opens in the same editor as a file of your folder, on its content on Datalayer: nothing is downloaded to your folder. Save (Ctrl+S) saves it to Datalayer, whole, and the tab is marked unsaved until then, as for a file. When Datalayer refuses a save (a deck that is not a deck, a space you may not change), VS Code says its reason and the tab stays unsaved. What somebody else saved meanwhile is read when you open the tab again or run _Revert File_; your save replaces theirs. Save As writes a copy to your folder.
 
-On its row: **Open**, **Download** (a `.deck` or a `.cells` file), **Rename…** and **Delete**.
+On its row: **Open**, **Download** (a `.deck` or a `.cells` file), **Rename…** and **Delete**. Renaming one that is open saves what its tab holds, then the tab reopens under the new name; when that save is refused, the item is not renamed.
+
+**Copy to a Datalayer Space**, on a `.deck` or a `.cells` file of your folder in the Explorer, copies it to your default space: the deck or the spreadsheet is created there under the file's name, with the file's content. A file Datalayer refuses (a deck that is not a deck, a spreadsheet that is not a workbook) is not copied, and nothing is left in the space.
 
 ## A file changed by another program
 
