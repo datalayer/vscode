@@ -92,7 +92,7 @@ export class LexicalCollaborationService {
       let documentId = queryParams.get("docId");
 
       if (!documentId) {
-        // Try to extract from URI path: datalayer://Space/DOCUMENT_UID/Document.lexical
+        // Try to extract from URI path: datalayer://Space/DOCUMENT_UID/Document.docs
         const pathParts = document.uri.path.split("/").filter((p) => p);
         if (pathParts.length >= 2) {
           // Second to last part is the document UID

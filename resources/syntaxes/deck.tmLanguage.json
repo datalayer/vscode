@@ -1,0 +1,9 @@
+{
+  "name": "Datalayer Deck",
+  "scopeName": "source.datalayer.deck",
+  "patterns": [
+    {
+      "include": "source.yaml"
+    }
+  ]
+}

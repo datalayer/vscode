@@ -5,10 +5,14 @@
  */
 
 /**
- * Decks in the editor: *Datalayer: Open Decks* shows a folder's decks,
- * *Datalayer: New Deck…* creates one (the starter deck the interface's New
- * deck makes) and opens it, *Datalayer: Stop the Decks Server* stops the
- * folder's server. Each starts the folder's decks server first
+ * Decks with their agent: *Datalayer: Open Decks* shows a folder's decks,
+ * *Datalayer: New Deck on the Decks Server…* creates one (the starter deck
+ * the interface's New deck makes, a `.deck` file of the folder) and opens
+ * it, *Datalayer: Open the Deck with its Agent* shows the `.deck` file of
+ * the active editor there, *Datalayer: Stop the Decks Server* stops the
+ * folder's server. A `.deck` file is edited without the server in its own
+ * editor (`providers/fileEditorProvider`); the server reads and writes the
+ * same file. Each command starts the folder's decks server first
  * (`services/decks/decksServerService`), a background process the
  * extension manages; the decks page opens in an editor tab framing the
  * server's own origin (`ui/decks/decksPanelHtml`), where its agent finds
@@ -21,9 +25,9 @@
  */
 
 import {
+  deckPageUrl,
   DECKS_INSTALL_LINE,
   DECKS_WORDS,
-  deckPageUrl,
   onLoopback,
 } from "@datalayer/agent-runtimes/lib/portable/decksServer";
 import * as vscode from "vscode";
@@ -34,7 +38,9 @@ import {
   type DecksServerService,
 } from "../services/decks/decksServerService";
 import { decksPanelHtml } from "../ui/decks/decksPanelHtml";
+import { DECK_FILE, deckIdOfFile } from "../ui/files/fileKinds";
 import {
+  DECKS_AGENT_COMMAND,
   DECKS_NEW_COMMAND,
   DECKS_OPEN_COMMAND,
   DECKS_STOP_COMMAND,
@@ -86,6 +92,27 @@ async function pickFolder(): Promise<vscode.WorkspaceFolder | undefined> {
   return vscode.window.showWorkspaceFolderPick({
     placeHolder: "Whose files does the deck's agent read and write?",
   });
+}
+
+/**
+ * The `.deck` file a command is about: the one it was given, else the one
+ * of the active editor.
+ *
+ * @param resource - The file the menu passed, if any.
+ *
+ * @returns The file, or undefined when neither is a `.deck` file.
+ */
+function deckFileOf(resource?: vscode.Uri): vscode.Uri | undefined {
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  const uri =
+    resource ??
+    (input instanceof vscode.TabInputCustom ||
+    input instanceof vscode.TabInputText
+      ? input.uri
+      : undefined);
+  return uri?.path.toLowerCase().endsWith(DECK_FILE.extension)
+    ? uri
+    : undefined;
 }
 
 /** The deck views, one per folder. */
@@ -172,6 +199,7 @@ class DeckViews implements vscode.Disposable {
     }
   }
 
+  /** Closes every deck view, with the extension. */
   dispose(): void {
     this.close();
   }
@@ -245,6 +273,40 @@ export function registerDecksCommands(
         await showDecksRefusal(decks, error);
       }
     }),
+    vscode.commands.registerCommand(
+      DECKS_AGENT_COMMAND,
+      async (resource?: vscode.Uri) => {
+        const uri = deckFileOf(resource);
+        if (!uri) {
+          void vscode.window.showErrorMessage(
+            "Open a .deck file first: its agent works on the deck of the active editor.",
+          );
+          return;
+        }
+        const folder = vscode.workspace.getWorkspaceFolder(uri);
+        const id =
+          folder && uri.scheme === "file"
+            ? deckIdOfFile(folder.uri.fsPath, uri.fsPath)
+            : undefined;
+        if (!folder || !id) {
+          void vscode.window.showErrorMessage(
+            "The decks server serves the .deck files of an open folder, at its root or one folder down, named in lower-case letters, digits, '.', '_' or '-': save the deck there to open it with its agent.",
+          );
+          return;
+        }
+        // The server reads the file: what the editor holds is saved first.
+        const open = vscode.workspace.textDocuments.find(
+          (document) => document.uri.toString() === uri.toString(),
+        );
+        if (open?.isDirty && !(await open.save())) {
+          return;
+        }
+        const server = await serverOf(folder);
+        if (server) {
+          await views.show(server, id);
+        }
+      },
+    ),
     vscode.commands.registerCommand(DECKS_STOP_COMMAND, async () => {
       const running = decks.list();
       if (running.length === 0) {

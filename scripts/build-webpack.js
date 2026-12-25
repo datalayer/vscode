@@ -39,6 +39,8 @@ const CONFIG_NAMES = [
   "home",
   "snapshot",
   "profile",
+  "deckEditor",
+  "cellsEditor",
   "datasource",
   "datasource-edit",
   "agentChat",

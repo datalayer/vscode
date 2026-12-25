@@ -889,6 +889,35 @@ const profileWebviewConfig = {
   ],
 };
 
+// Config shared by the editors of a `.deck` and of a `.cells` file
+// (`datalayer.deck-editor`, `datalayer.cells-editor`): the home page's build,
+// with the parts the engines load on demand (a deck's Mermaid, its component
+// compiler, its video encoder) left as chunks beside the entry, loaded from
+// where the entry's own script was (`publicPath: "auto"`).
+const fileEditorWebviewConfig = (name) => ({
+  ...homeWebviewConfig,
+  name: `${name}Editor`,
+  entry: `./webview/${name}/main.tsx`,
+  output: {
+    path: path.resolve(__dirname, "dist"),
+    filename: `${name}Editor.js`,
+    chunkFilename: `${name}Editor.[name].chunk.js`,
+    publicPath: "auto",
+  },
+  // Its own list: ANALYZE adds a plugin to each config's.
+  plugins: [
+    new webpack.ProvidePlugin({
+      process: "process/browser",
+    }),
+  ],
+});
+
+// Config for the deck editor's page (`webview/deck`).
+const deckEditorWebviewConfig = fileEditorWebviewConfig("deck");
+
+// Config for the spreadsheet editor's page (`webview/cells`).
+const cellsEditorWebviewConfig = fileEditorWebviewConfig("cells");
+
 // Config for Datasource Edit Dialog webview
 const datasourceEditDialogConfig = {
   name: "datasource-edit",
@@ -970,6 +999,8 @@ const configs = [
   homeWebviewConfig,
   snapshotWebviewConfig,
   profileWebviewConfig,
+  deckEditorWebviewConfig,
+  cellsEditorWebviewConfig,
   datasourceDialogConfig,
   datasourceEditDialogConfig,
   agentChatWebviewConfig,
@@ -984,6 +1015,8 @@ if (process.env.ANALYZE === "true") {
     "home",
     "snapshot",
     "profile",
+    "deckEditor",
+    "cellsEditor",
     "datasource",
     "datasource-edit",
     "agentChat",

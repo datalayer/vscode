@@ -32,6 +32,8 @@ import {
   UnfoldIcon,
   FoldIcon,
   FileMediaIcon,
+  FileIcon,
+  TableIcon,
 } from "@primer/octicons-react";
 import {
   cutSessions,
@@ -307,9 +309,23 @@ export function AgentsAndSessions({ state, post }: AgentsAndSessionsProps) {
         <Button
           size="small"
           leadingVisual={FileMediaIcon}
-          onClick={() => post({ type: "decks", action: "new" })}
+          onClick={() => post({ type: "new-file", kind: "deck" })}
         >
           New deck
+        </Button>
+        <Button
+          size="small"
+          leadingVisual={TableIcon}
+          onClick={() => post({ type: "new-file", kind: "cells" })}
+        >
+          New spreadsheet
+        </Button>
+        <Button
+          size="small"
+          leadingVisual={FileIcon}
+          onClick={() => post({ type: "new-file", kind: "docs" })}
+        >
+          New document
         </Button>
         <Button
           size="small"

@@ -16,7 +16,7 @@
 import * as vscode from "vscode";
 
 /**
- * Registers a chat context provider for Datalayer notebooks (.ipynb) and lexical documents (.lexical, .dlex),
+ * Registers a chat context provider for Datalayer notebooks (.ipynb) and lexical documents (.docs),
  * allowing Copilot Chat to automatically access the content of these files when they are open.
  * @param _context - VS Code extension context for registering disposables.
  *
@@ -67,7 +67,7 @@ export function registerChatContextProvider(
     ),
   );
 
-  // Register provider for lexical files (.lexical and .dlex)
+  // Register provider for lexical files (.docs)
   disposables.push(
     (
       vscode as unknown as {
@@ -78,7 +78,7 @@ export function registerChatContextProvider(
         };
       }
     ).chat.registerChatContextProvider(
-      [{ pattern: "**/*.lexical" }, { pattern: "**/*.dlex" }],
+      [{ pattern: "**/*.docs" }],
       "datalayer-lexical",
       {
         provideChatContextForResource: async (
@@ -141,7 +141,7 @@ async function getNotebookContext(uri: vscode.Uri): Promise<
     return {
       icon: new vscode.ThemeIcon("notebook"),
       label: fileName,
-      modelDescription: `Jupyter Notebook (.ipynb): ${fileName}. Use insertCell tool to add cells to this notebook (NOT insertBlock - that's for .dlex files).`,
+      modelDescription: `Jupyter Notebook (.ipynb): ${fileName}. Use insertCell tool to add cells to this notebook (NOT insertBlock - that's for .docs files).`,
       value: value || "Empty notebook",
     };
   } catch (error) {
@@ -171,12 +171,12 @@ async function getLexicalContext(uri: vscode.Uri): Promise<
 
     // Extract text from lexical structure
     const textContent = extractTextFromLexical(lexicalData);
-    const fileName = uri.path.split("/").pop() || "document.lexical";
+    const fileName = uri.path.split("/").pop() || "document.docs";
 
     return {
       icon: new vscode.ThemeIcon("file-text"),
       label: fileName,
-      modelDescription: `Lexical Document (.dlex): ${fileName}. IMPORTANT: Lexical documents can contain EXECUTABLE jupyter-cell blocks that run code via kernel, just like .ipynb notebooks. Use insertBlock with type="jupyter-cell" to add executable code cells.`,
+      modelDescription: `Lexical Document (.docs): ${fileName}. IMPORTANT: Lexical documents can contain EXECUTABLE jupyter-cell blocks that run code via kernel, just like .ipynb notebooks. Use insertBlock with type="jupyter-cell" to add executable code cells.`,
       value: textContent || "Empty document",
     };
   } catch (error) {

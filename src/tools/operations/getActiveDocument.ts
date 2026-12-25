@@ -69,7 +69,7 @@ export async function getActiveDocument(
 
     if (fileName.endsWith(".ipynb")) {
       type = "notebook";
-    } else if (fileName.endsWith(".dlex") || fileName.endsWith(".lexical")) {
+    } else if (fileName.endsWith(".docs")) {
       type = "lexical";
     } else {
       // Other file type - not supported for custom editors
@@ -77,7 +77,7 @@ export async function getActiveDocument(
         success: false,
         type: "other",
         error:
-          "Unsupported document type - only .ipynb and .dlex are supported",
+          "Unsupported document type - only .ipynb and .docs are supported",
       };
     }
 

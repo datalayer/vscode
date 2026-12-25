@@ -121,12 +121,12 @@ suite("SpaceItem Tests", () => {
     test("DOCUMENT tooltip shows label only without spaceName", () => {
       const data: SpaceItemData = { type: ItemType.DOCUMENT };
       const item = new SpaceItem(
-        "doc.lexical",
+        "doc.docs",
         vscode.TreeItemCollapsibleState.None,
         data,
       );
 
-      assert.strictEqual(item.tooltip, "doc.lexical");
+      assert.strictEqual(item.tooltip, "doc.docs");
     });
 
     test("ERROR tooltip shows error message", () => {
@@ -281,10 +281,10 @@ suite("SpaceItem Tests", () => {
     test("lexical document uses file-text icon", () => {
       const data: SpaceItemData = {
         type: ItemType.DOCUMENT,
-        document: { type: "document", name: "doc.dlex" } as Document,
+        document: { type: "document", name: "doc.docs" } as Document,
       };
       const item = new SpaceItem(
-        "doc.dlex",
+        "doc.docs",
         vscode.TreeItemCollapsibleState.None,
         data,
       );
@@ -426,14 +426,14 @@ suite("SpaceItem Tests", () => {
     });
 
     test("DOCUMENT with document has openDocument command", () => {
-      const doc = { type: "document", name: "doc.dlex" } as Document;
+      const doc = { type: "document", name: "doc.docs" } as Document;
       const data: SpaceItemData = {
         type: ItemType.DOCUMENT,
         document: doc,
         spaceName: "Space1",
       };
       const item = new SpaceItem(
-        "doc.dlex",
+        "doc.docs",
         vscode.TreeItemCollapsibleState.None,
         data,
       );

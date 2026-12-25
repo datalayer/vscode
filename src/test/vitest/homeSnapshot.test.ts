@@ -456,4 +456,15 @@ describe("the agents and sessions' messages", () => {
     });
     expect(pageMessageOf({ type: "decks", action: "rm" })).toBeUndefined();
   });
+
+  it("takes a new file of one of the three kinds, and no other", () => {
+    for (const kind of ["deck", "cells", "docs"]) {
+      expect(pageMessageOf({ type: "new-file", kind })).toEqual({
+        type: "new-file",
+        kind,
+      });
+    }
+    expect(pageMessageOf({ type: "new-file", kind: "ipynb" })).toBeUndefined();
+    expect(pageMessageOf({ type: "new-file" })).toBeUndefined();
+  });
 });

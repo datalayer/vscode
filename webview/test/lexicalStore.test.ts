@@ -66,8 +66,8 @@ describe("createLexicalStore", () => {
 
     it("setDocumentUri updates documentUri", () => {
       const store = createLexicalStore();
-      store.getState().setDocumentUri("file:///test.lexical");
-      expect(store.getState().documentUri).toBe("file:///test.lexical");
+      store.getState().setDocumentUri("file:///test.docs");
+      expect(store.getState().documentUri).toBe("file:///test.docs");
     });
 
     it("setNavigationTarget updates navigationTarget", () => {
@@ -147,7 +147,7 @@ describe("createLexicalStore", () => {
       state.setIsEditable(false);
       state.setIsReady(true);
       state.setIsInitialLoad(false);
-      state.setDocumentUri("file:///changed.lexical");
+      state.setDocumentUri("file:///changed.docs");
       state.setNavigationTarget("heading-99");
       state.setLexicalId("lex-changed");
       state.setTheme("light");

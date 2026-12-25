@@ -134,11 +134,7 @@ export async function createCloudLexical(
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const client = datalayer as any;
-    // Support both .dlex (new) and .lexical (legacy) but always create new files as .dlex
-    const finalName =
-      name.endsWith(".dlex") || name.endsWith(".lexical")
-        ? name
-        : `${name}.dlex`;
+    const finalName = name.endsWith(".docs") ? name : `${name}.docs`;
 
     let targetSpaceId = spaceId;
 
@@ -227,11 +223,7 @@ export async function createLocalLexical(
   const { extras } = context;
 
   try {
-    // Support both .dlex (new) and .lexical (legacy) but always create new files as .dlex
-    const finalName =
-      name.endsWith(".dlex") || name.endsWith(".lexical")
-        ? name
-        : `${name}.dlex`;
+    const finalName = name.endsWith(".docs") ? name : `${name}.docs`;
 
     const extrasWithFile = extras as {
       createLocalFile?: (filename: string, content: unknown) => Promise<string>;

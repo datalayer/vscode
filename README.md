@@ -74,7 +74,9 @@ Then **Datalayer Agent Server: Check a Coding Agent on This Machine**, and **Dat
 
 ## Decks
 
-Create and edit slide decks in the editor, with an agent beside them that writes and changes them. **Datalayer: New Deck…** asks a title, creates the starter deck and opens it; **Datalayer: Open Decks** opens your decks; both are also on the Home page. Install `decks` once:
+A deck is a `.deck` file, its content the YAML of the deck: open one and it shows in the deck editor (see [Decks, spreadsheets and documents](#decks-spreadsheets-and-documents)), with nothing to install.
+
+An agent beside the deck writes and changes it for you. **Datalayer: Open the Deck with its Agent** (the editor's title bar, or a `.deck` file's menu in the Explorer) opens the deck of the active editor with its agent; **Datalayer: Open Decks** opens the decks of a folder; **Datalayer: New Deck on the Decks Server…** asks a title and creates the starter deck there. What the agent writes is the same `.deck` file: the deck editor follows it. Install `decks` once:
 
 ```bash
 uv tool install datalayer_decks
@@ -83,6 +85,22 @@ uv tool install datalayer_decks
 The first deck you open in a folder starts that folder's **decks server** (`decks server`, datalayer_decks 1.0.30 or later) in the background, on a free port of 127.0.0.1 only: one per folder, its output in the _Datalayer: Decks_ channel, stopped when the folder closes, when VS Code closes, or with **Datalayer: Stop the Decks Server**. In a window that reaches the server through a forwarded address that is not this machine's own (a codespace, a tunnel in a browser), the deck opens but its agent's file tools are refused, and the extension says so: they answer a page of the server's own 127.0.0.1 address only. Decks are kept as YAML in `~/.datalayer/decks` (or `DATALAYER_DECKS_DIR`).
 
 The deck opens in an editor tab from the server's own address. The agent beside it changes the deck with the deck's own tools, and reads and writes the files of your folder through the server's MCP server (`list_files`, `read_file`, `write_file`, nothing outside the folder), which answers that page on this machine only. Pick its model from the chat's footer; sign in to Datalayer in the deck's panel the first time (its inference is Datalayer's, billed in credits).
+
+## Decks, spreadsheets and documents
+
+Three kinds of files open in an editor of their own, each a plain file of your folder that `git` follows:
+
+| File     | What it is                                             | Create it with                 |
+| -------- | ------------------------------------------------------ | ------------------------------ |
+| `.deck`  | a slide deck, written as YAML                          | **Datalayer: New Deck**        |
+| `.cells` | a spreadsheet: sheets, formulas, charts, as JSON       | **Datalayer: New Spreadsheet** |
+| `.docs`  | a rich-text document with executable code blocks, JSON | **Datalayer: New Document**    |
+
+The three commands are also on the Home page and in the Explorer's menu. A new file opens unsaved, with a starter content; saving it asks where. Save, Save As, Revert, Auto Save and hot exit work as for any file. A file changed by another program while it is open (an agent, `git`, the `datalayer` command line) is read again; a document with changes that are not saved asks first. In a deck or a spreadsheet, undo and redo are VS Code's own. _Reopen Editor With… → Text Editor_ shows the file's text.
+
+Documents were `.dlex` (and `.lexical`) files before: rename yours to `.docs`, their content is unchanged.
+
+[More about the three editors →](guides/decks-spreadsheets-documents.md)
 
 ## Notebooks and documents
 

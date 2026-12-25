@@ -296,8 +296,8 @@ export class ProjectsTreeProvider implements vscode.TreeDataProvider<ProjectsTre
             }),
           );
         } else if (itemType === ItemTypes.LEXICAL) {
-          itemName = itemName.replace(/\.(lexical|dlex)$/, "");
-          itemName = `${itemName}.dlex`;
+          itemName = itemName.replace(/\.(lexical|docs)$/, "");
+          itemName = `${itemName}.docs`;
           result.push(
             new SpaceItem(itemName, vscode.TreeItemCollapsibleState.None, {
               type: ItemType.DOCUMENT,

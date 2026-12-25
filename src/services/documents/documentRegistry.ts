@@ -24,7 +24,7 @@ import * as vscode from "vscode";
 import { getActiveCustomEditorUri } from "../../utils/activeDocument";
 import { ServiceLoggers } from "../logging/loggers";
 
-/** Document type: notebook (.ipynb) or lexical (.lexical). */
+/** Document type: notebook (.ipynb) or lexical (.docs). */
 export type DocumentType = "notebook" | "lexical";
 
 /** Registry entry storing document identifier, URI, type, and optional webview panel. */
@@ -41,7 +41,7 @@ export interface DocumentRegistryEntry {
 
 /**
  * Bidirectional registry for document ID ↔ document URI mapping.
- * Handles both notebooks (.ipynb) and lexical documents (.lexical).
+ * Handles both notebooks (.ipynb) and lexical documents (.docs).
  */
 class DocumentRegistry {
   /**

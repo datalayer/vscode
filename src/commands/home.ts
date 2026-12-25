@@ -40,6 +40,7 @@ import {
 } from "../products/overview";
 import { homeViewProvider } from "../providers/homeViewProvider";
 import type { DatalayerAuthProvider } from "../services/core/authProvider";
+import { FILE_KINDS } from "../ui/files/fileKinds";
 import {
   countNodes,
   DEFAULT_SNAPSHOT_OPTIONS,
@@ -358,6 +359,13 @@ class HomePanel implements vscode.Disposable {
           message.action === "new" ? DECKS_NEW_COMMAND : DECKS_OPEN_COMMAND,
         );
         return;
+      case "new-file": {
+        const info = FILE_KINDS.find((known) => known.kind === message.kind);
+        if (info) {
+          await vscode.commands.executeCommand(info.newCommand);
+        }
+        return;
+      }
       case "login":
         await vscode.commands.executeCommand("datalayer.login");
         return;

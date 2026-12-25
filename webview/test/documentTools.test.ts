@@ -177,8 +177,8 @@ describe("which editor a tool runs on", () => {
   };
   const lexical = {
     kind: "lexical" as const,
-    uri: "datalayer://space/notes.dlex",
-    name: "notes.dlex",
+    uri: "datalayer://space/notes.docs",
+    name: "notes.docs",
   };
 
   const open = (
@@ -237,7 +237,7 @@ describe("which editor a tool runs on", () => {
       error: DOCUMENT_TOOL_WORDS.noEditor("notebook"),
     });
     expect(located.error).toContain("ask the person to open one");
-    expect(documentToolTargetOf("lexical", other, []).error).toContain(".dlex");
+    expect(documentToolTargetOf("lexical", other, []).error).toContain(".docs");
   });
 
   it("runs on the editor located before while it is open, never another", () => {
@@ -267,7 +267,7 @@ describe("which editor a tool runs on", () => {
 
   it("names the editor by its file name", () => {
     expect(editorNameOf(notebook.uri)).toBe("My Analysis.ipynb");
-    expect(editorNameOf(lexical.uri)).toBe("notes.dlex");
+    expect(editorNameOf(lexical.uri)).toBe("notes.docs");
   });
 
   it("parses nested arguments the model wrote as JSON text", () => {

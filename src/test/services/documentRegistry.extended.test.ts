@@ -48,7 +48,7 @@ suite("DocumentRegistry Extended Tests", () => {
 
     test("re-registering same ID updates type", () => {
       registry.register("doc-1", "file:///doc.ipynb", "notebook");
-      registry.register("doc-1", "file:///doc.lexical", "lexical");
+      registry.register("doc-1", "file:///doc.docs", "lexical");
 
       assert.strictEqual(registry.getType("doc-1"), "lexical");
     });
@@ -238,7 +238,7 @@ suite("DocumentRegistry Extended Tests", () => {
     test("filters correctly with mixed types", () => {
       for (let i = 0; i < 20; i++) {
         const type = i % 3 === 0 ? "lexical" : "notebook";
-        const ext = type === "lexical" ? ".lexical" : ".ipynb";
+        const ext = type === "lexical" ? ".docs" : ".ipynb";
         registry.register(`doc-${i}`, `file:///doc-${i}${ext}`, type);
       }
 
@@ -296,12 +296,12 @@ suite("DocumentRegistry Extended Tests", () => {
     test("accurate after mixed operations", () => {
       registry.register("nb-1", "file:///a.ipynb", "notebook");
       registry.register("nb-2", "file:///b.ipynb", "notebook");
-      registry.register("lex-1", "file:///c.lexical", "lexical");
-      registry.register("lex-2", "file:///d.lexical", "lexical");
-      registry.register("lex-3", "file:///e.lexical", "lexical");
+      registry.register("lex-1", "file:///c.docs", "lexical");
+      registry.register("lex-2", "file:///d.docs", "lexical");
+      registry.register("lex-3", "file:///e.docs", "lexical");
 
       registry.unregisterByUri("file:///b.ipynb");
-      registry.unregisterByUri("file:///d.lexical");
+      registry.unregisterByUri("file:///d.docs");
 
       const stats = registry.getStats();
       assert.strictEqual(stats.total, 3);

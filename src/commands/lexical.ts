@@ -6,7 +6,7 @@
 
 /**
  * Command handlers for Lexical editor formatting and actions.
- * These commands are contributed to the editor/title menu for .lexical files.
+ * These commands are contributed to the editor/title menu for .docs files.
  *
  * @module commands/lexical
  */
@@ -47,7 +47,7 @@ function sendLexicalCommand(command: string): void {
   const activeEditor = vscode.window.activeTextEditor;
 
   // For custom editors, we need to find the webview differently
-  // Try to find an active webview that matches a .lexical file
+  // Try to find an active webview that matches a .docs file
   if (activeWebviews.size === 0) {
     vscode.window.showWarningMessage("No Lexical document is currently open.");
     return;

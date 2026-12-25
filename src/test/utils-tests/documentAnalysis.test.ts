@@ -26,7 +26,7 @@ suite("Document Analysis Tests", () => {
     });
 
     test("returns true for datalayer:// scheme with any extension", () => {
-      const uri = vscode.Uri.parse("datalayer://space/doc.lexical");
+      const uri = vscode.Uri.parse("datalayer://space/doc.docs");
       assert.strictEqual(isDatalayerNotebook(uri), true);
     });
 
@@ -35,13 +35,13 @@ suite("Document Analysis Tests", () => {
       assert.strictEqual(isDatalayerNotebook(uri), true);
     });
 
-    test("returns true for local .dlex file", () => {
-      const uri = vscode.Uri.file("/path/to/doc.dlex");
-      assert.strictEqual(isDatalayerNotebook(uri), true);
+    test("returns false for a local .lexical file: the extension is retired", () => {
+      const uri = vscode.Uri.file("/path/to/doc.lexical");
+      assert.strictEqual(isDatalayerNotebook(uri), false);
     });
 
-    test("returns true for local .lexical file", () => {
-      const uri = vscode.Uri.file("/path/to/doc.lexical");
+    test("returns true for local .docs file", () => {
+      const uri = vscode.Uri.file("/path/to/doc.docs");
       assert.strictEqual(isDatalayerNotebook(uri), true);
     });
 
@@ -96,13 +96,13 @@ suite("Document Analysis Tests", () => {
       assert.strictEqual(isLocalNotebook(uri), true);
     });
 
-    test("returns true for file:// .dlex", () => {
-      const uri = vscode.Uri.file("/path/to/doc.dlex");
-      assert.strictEqual(isLocalNotebook(uri), true);
+    test("returns false for file:// .lexical: the extension is retired", () => {
+      const uri = vscode.Uri.file("/path/to/doc.lexical");
+      assert.strictEqual(isLocalNotebook(uri), false);
     });
 
-    test("returns true for file:// .lexical", () => {
-      const uri = vscode.Uri.file("/path/to/doc.lexical");
+    test("returns true for file:// .docs", () => {
+      const uri = vscode.Uri.file("/path/to/doc.docs");
       assert.strictEqual(isLocalNotebook(uri), true);
     });
 

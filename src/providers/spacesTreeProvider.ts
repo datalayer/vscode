@@ -346,11 +346,9 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
             }),
           );
         } else if (itemType === ItemTypes.LEXICAL) {
-          // Always display with .dlex extension (even if server returns .lexical)
-          // First, strip any existing .lexical or .dlex extension
-          itemName = itemName.replace(/\.(lexical|dlex)$/, "");
-          // Then always append .dlex for consistent display
-          itemName = `${itemName}.dlex`;
+          // A document is always shown as a .docs file, whatever name the server holds.
+          itemName = itemName.replace(/\.(lexical|docs)$/, "");
+          itemName = `${itemName}.docs`;
           result.push(
             new SpaceItem(itemName, vscode.TreeItemCollapsibleState.None, {
               type: ItemType.DOCUMENT,
@@ -365,7 +363,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
       if (result.length === 0 && items.length > 0) {
         return [
           new SpaceItem(
-            "No notebooks or .dlex documents found",
+            "No notebooks or .docs documents found",
             vscode.TreeItemCollapsibleState.None,
             {
               type: ItemType.ERROR,

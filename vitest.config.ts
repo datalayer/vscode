@@ -36,10 +36,11 @@ export default defineConfig({
     maxWorkers: 1,
     // agent-runtimes' `lib` is ESM with extensionless relative imports, which
     // Node's resolver refuses once the package is a real `node_modules`
-    // dependency (CI); inlined, Vite resolves them as the bundle does.
+    // dependency (CI); inlined, Vite resolves them as the bundle does. The
+    // same for docs' `lib`, whose `.docs` file helpers the extension reads.
     server: {
       deps: {
-        inline: [/@datalayer\/agent-runtimes/],
+        inline: [/@datalayer\/agent-runtimes/, /@datalayer\/docs/],
       },
     },
     coverage: {

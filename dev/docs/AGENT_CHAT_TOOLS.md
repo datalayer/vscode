@@ -2,7 +2,7 @@
 
 How the agents talked to in the Datalayer Chat sidebar read and change the
 open Datalayer notebook (`.ipynb` in the Datalayer editor) or document
-(`.dlex`).
+(`.docs`).
 
 ## The tools, and who calls them
 
@@ -120,7 +120,7 @@ frontend tool), in place of its arguments' summary.
 ## The target editor
 
 Datalayer notebooks (`.ipynb` in `datalayer.jupyter-notebook`) and documents
-(`.dlex` in `datalayer.lexical-editor`) are custom editors, which means
+(`.docs` in `datalayer.lexical-editor`) are custom editors, which means
 webview panels. For them `activeTextEditor` is `undefined`. When focus moves
 into the chat sidebar, the Terminal or another panel, the active tab can be
 another file or nothing at all. The document registry

@@ -40,13 +40,13 @@ suite("DocumentRegistry Tests", () => {
     });
 
     test("registers a lexical document", () => {
-      registry.register("doc-2", "file:///test.lexical", "lexical");
+      registry.register("doc-2", "file:///test.docs", "lexical");
       assert.strictEqual(registry.has("doc-2"), true);
     });
 
     test("registers multiple documents", () => {
       registry.register("doc-1", "file:///a.ipynb", "notebook");
-      registry.register("doc-2", "file:///b.lexical", "lexical");
+      registry.register("doc-2", "file:///b.docs", "lexical");
 
       assert.strictEqual(registry.has("doc-1"), true);
       assert.strictEqual(registry.has("doc-2"), true);
@@ -126,7 +126,7 @@ suite("DocumentRegistry Tests", () => {
     });
 
     test("returns lexical for lexical documents", () => {
-      registry.register("doc-2", "file:///test.lexical", "lexical");
+      registry.register("doc-2", "file:///test.docs", "lexical");
       assert.strictEqual(registry.getType("doc-2"), "lexical");
     });
 
@@ -158,7 +158,7 @@ suite("DocumentRegistry Tests", () => {
 
     test("returns only notebooks", () => {
       registry.register("nb-1", "file:///a.ipynb", "notebook");
-      registry.register("lex-1", "file:///b.lexical", "lexical");
+      registry.register("lex-1", "file:///b.docs", "lexical");
       registry.register("nb-2", "file:///c.ipynb", "notebook");
 
       const notebooks = registry.getByType("notebook");
@@ -168,7 +168,7 @@ suite("DocumentRegistry Tests", () => {
 
     test("returns only lexical documents", () => {
       registry.register("nb-1", "file:///a.ipynb", "notebook");
-      registry.register("lex-1", "file:///b.lexical", "lexical");
+      registry.register("lex-1", "file:///b.docs", "lexical");
 
       const lexicals = registry.getByType("lexical");
       assert.strictEqual(lexicals.length, 1);
@@ -183,7 +183,7 @@ suite("DocumentRegistry Tests", () => {
 
     test("returns all registered IDs", () => {
       registry.register("doc-1", "file:///a.ipynb", "notebook");
-      registry.register("doc-2", "file:///b.lexical", "lexical");
+      registry.register("doc-2", "file:///b.docs", "lexical");
 
       const ids = registry.getAllIds();
       assert.strictEqual(ids.length, 2);
@@ -231,7 +231,7 @@ suite("DocumentRegistry Tests", () => {
   suite("clear", () => {
     test("removes all registrations", () => {
       registry.register("doc-1", "file:///a.ipynb", "notebook");
-      registry.register("doc-2", "file:///b.lexical", "lexical");
+      registry.register("doc-2", "file:///b.docs", "lexical");
 
       registry.clear();
 
@@ -256,7 +256,7 @@ suite("DocumentRegistry Tests", () => {
     test("counts notebooks and lexicals separately", () => {
       registry.register("nb-1", "file:///a.ipynb", "notebook");
       registry.register("nb-2", "file:///b.ipynb", "notebook");
-      registry.register("lex-1", "file:///c.lexical", "lexical");
+      registry.register("lex-1", "file:///c.docs", "lexical");
 
       const stats = registry.getStats();
       assert.strictEqual(stats.total, 3);
@@ -266,7 +266,7 @@ suite("DocumentRegistry Tests", () => {
 
     test("updates after unregister", () => {
       registry.register("nb-1", "file:///a.ipynb", "notebook");
-      registry.register("lex-1", "file:///b.lexical", "lexical");
+      registry.register("lex-1", "file:///b.docs", "lexical");
 
       registry.unregisterByUri("file:///a.ipynb");
 

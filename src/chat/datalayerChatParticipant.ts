@@ -306,7 +306,7 @@ export class DatalayerChatParticipant {
    * @returns System prompt string with document type instructions.
    */
   private buildSimpleSystemPrompt(): string {
-    return `You are a Datalayer assistant helping with Jupyter Notebooks (.ipynb) and Lexical Documents (.dlex).
+    return `You are a Datalayer assistant helping with Jupyter Notebooks (.ipynb) and Lexical Documents (.docs).
 
 CRITICAL INFORMATION ABOUT DATALAYER DOCUMENT TYPES:
 
@@ -315,7 +315,7 @@ CRITICAL INFORMATION ABOUT DATALAYER DOCUMENT TYPES:
    - Use tools like: insertCell, updateCell, deleteCells, runCell, readAllCells
    - Does NOT support jupyter-cell blocks (cells are the native format)
 
-2. **Lexical Documents (.dlex files)**:
+2. **Lexical Documents (.docs files)**:
    - Rich document format with multiple block types
    - IMPORTANT: Lexical documents CAN contain EXECUTABLE JUPYTER CELLS via jupyter-cell blocks
    - Use tools like: insertBlock, updateBlock, deleteBlocks, runBlock, readAllBlocks

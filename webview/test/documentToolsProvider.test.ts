@@ -314,7 +314,7 @@ describe("the editor's tools of the chat", () => {
     expect(registry.runRegisteredTool).not.toHaveBeenCalled();
     const results = posted.filter((m) => m.type === "document-tool-result");
     expect(results.find((m) => m.requestId === "t2")?.outcome).toEqual({
-      error: expect.stringContaining("No Datalayer document (.dlex)"),
+      error: expect.stringContaining("No Datalayer document (.docs)"),
     });
     expect(results.find((m) => m.requestId === "t3")?.outcome).toEqual({
       error: "datalayer_createNotebook is not a tool of VS Code's editors.",
@@ -393,7 +393,7 @@ describe("the editor's tools of the chat", () => {
     opened.editors = [
       { documentUri: "file:///work/a.ipynb", type: "notebook", focusedAt: 2 },
       { documentUri: "file:///work/b.ipynb", type: "notebook", focusedAt: 5 },
-      { documentUri: "file:///work/c.dlex", type: "lexical", focusedAt: 9 },
+      { documentUri: "file:///work/c.docs", type: "lexical", focusedAt: 9 },
     ];
     const outcome = await outcomeOf(send, posted, {
       requestId: "t5",
@@ -418,7 +418,7 @@ describe("the editor's tools of the chat", () => {
   it("only says the editor when asked to locate, running nothing", async () => {
     const { posted, send } = await quietChat();
     opened.editors = [
-      { documentUri: "file:///work/c.dlex", type: "lexical", focusedAt: 1 },
+      { documentUri: "file:///work/c.docs", type: "lexical", focusedAt: 1 },
     ];
     const outcome = await outcomeOf(send, posted, {
       requestId: "t6",
@@ -427,8 +427,8 @@ describe("the editor's tools of the chat", () => {
     });
     expect(registry.runRegisteredTool).not.toHaveBeenCalled();
     expect(outcome).toEqual({
-      editor: { kind: "lexical", name: "c.dlex", uri: "file:///work/c.dlex" },
-      note: expect.stringContaining("c.dlex"),
+      editor: { kind: "lexical", name: "c.docs", uri: "file:///work/c.docs" },
+      note: expect.stringContaining("c.docs"),
     });
   });
 
