@@ -4,6 +4,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-26
+
+### Changed
+
+- **A deck follows the editor**: a deck with _Follow the host_ (the Appearance panel's first choice, and what a new deck starts with) is drawn in VS Code's colors and its color mode; a deck that says a theme and a color mode of its own is shown in them. A new deck no longer says `theme: vscode`
+
 ## [0.1.14] - 2026-12-26
 
 ### Changed
