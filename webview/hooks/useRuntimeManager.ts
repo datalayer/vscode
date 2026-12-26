@@ -20,6 +20,11 @@
  * it across origins. Leaving a remote runtime force-closes its manager, so
  * no call goes to a server that may be gone.
  *
+ * A remote runtime is either a Jupyter server named by its URL
+ * (`isJupyterServerRuntime`), reached through the extension whatever its
+ * scheme, or a runtime of Datalayer's, which the webview connects to
+ * directly (`connectRemoteRuntime`).
+ *
  * @module hooks/useRuntimeManager
  */
 
@@ -28,7 +33,30 @@ import type { ServiceManager } from "@jupyterlab/services";
 import { useCallback, useRef, useState } from "react";
 
 import { isLocalKernelUrl } from "../../src/constants/kernelConstants";
+import { isJupyterServerRuntime } from "../../src/services/kernel/jupyterServer";
 import { MutableServiceManager } from "../services/mutableServiceManager";
+
+/**
+ * Connects the service manager to a runtime that already runs on a server:
+ * a Jupyter server named by its URL goes through the extension, a runtime
+ * of Datalayer's is connected to directly.
+ *
+ * @param manager - The service manager to swap.
+ * @param runtime - The runtime, neither Pyodide nor a local kernel.
+ */
+export function connectRemoteRuntime(
+  manager: Pick<
+    MutableServiceManager,
+    "updateToJupyterServer" | "updateToRemote"
+  >,
+  runtime: Pick<RuntimeJSON, "ingress" | "token">,
+): void {
+  if (isJupyterServerRuntime(runtime)) {
+    manager.updateToJupyterServer(runtime.ingress, runtime.token || "");
+  } else {
+    manager.updateToRemote(runtime.ingress, runtime.token || "");
+  }
+}
 
 /**
  * Manages runtime selection and service manager lifecycle using MutableServiceManager for stable references that prevent Notebook2 re-renders.
@@ -93,10 +121,7 @@ export function useRuntimeManager(
             });
         }
       } else {
-        mutableManagerRef.current.updateToRemote(
-          initialRuntime.ingress,
-          initialRuntime.token || "",
-        );
+        connectRemoteRuntime(mutableManagerRef.current, initialRuntime);
 
         // NOTE: For remote Datalayer runtimes, the kernel is already running on the server.
         // We don't call startNew() here - SessionContext will find the existing kernel.
@@ -163,10 +188,9 @@ export function useRuntimeManager(
       } else {
         // Regular remote runtime - use standard connection
         isRemoteRuntimeRef.current = true; // Track that this is a remote runtime
-        mutableManagerRef.current?.updateToRemote(
-          runtime.ingress,
-          runtime.token || "",
-        );
+        if (mutableManagerRef.current) {
+          connectRemoteRuntime(mutableManagerRef.current, runtime);
+        }
 
         // NOTE: For remote Datalayer runtimes, the kernel is already running on the server.
         // We DON'T call startNew() here because:

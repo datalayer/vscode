@@ -314,7 +314,7 @@ export class KernelBridge implements vscode.Disposable {
    * told anything, so the document keeps the kernel it had.
    *
    * @param uri - The target document identifier to look up.
-   * @param kernelInfo - The server: its base URL and token.
+   * @param kernelInfo - The server: the URL typed for it and its token.
    */
   public async connectWebviewDocumentToJupyterServer(
     uri: vscode.Uri,
@@ -327,17 +327,18 @@ export class KernelBridge implements vscode.Disposable {
     if (!targetWebview) {
       throw new Error("No webview found for document");
     }
-    const address = {
+    const token = kernelInfo.token ?? "";
+    // The URL typed may be a page of the server's front end: the runtime is
+    // the base URL that answered.
+    const { serverUrl } = await ensureJupyterServerKernel({
       serverUrl: kernelInfo.serverUrl,
-      token: kernelInfo.token ?? "",
-    };
+      token,
+    });
     const runtime = jupyterServerRuntime(
       kernelInfo.id,
       kernelInfo.displayName,
-      address,
+      { serverUrl, token },
     );
-
-    await ensureJupyterServerKernel(address);
 
     // Tracked so the picker offers to disconnect from it.
     await vscode.commands.executeCommand(

@@ -1162,13 +1162,12 @@ function NotebookEditorCore({
     );
   }
 
-  // Check if this is a Datalayer runtime (not a local Jupyter server)
-  // Datalayer runtimes have an ingress URL and environment name that's not "jupyter"
+  // A runtime with an ingress URL and an environment name. A Jupyter server
+  // named by its URL has both: RuntimeProgressBar tells it apart.
   const isDatalayerRuntime = Boolean(
     selectedRuntime &&
     selectedRuntime.ingress &&
-    selectedRuntime.environmentName &&
-    selectedRuntime.environmentName !== "jupyter",
+    selectedRuntime.environmentName,
   );
 
   return (

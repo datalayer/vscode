@@ -52,6 +52,8 @@ vi.mock("../services/serviceManager", () => ({
   })),
 }));
 
+import { jupyterServerRuntime } from "../../src/services/kernel/jupyterServer";
+import { connectRemoteRuntime } from "../hooks/useRuntimeManager";
 import {
   type IDisposableListener,
   MutableServiceManager,
@@ -140,6 +142,70 @@ describe("MutableServiceManager", () => {
       const msm = new MutableServiceManager();
       msm.updateToRemote("https://run.example.com/jupyter", "t");
       expect((msm.current as Record<string, unknown>).__type).toBe("remote");
+    });
+  });
+
+  describe("updateToJupyterServer()", () => {
+    it("reaches an https server through the extension", () => {
+      const msm = new MutableServiceManager();
+      const first = msm.current as Record<string, unknown>;
+      const listener = vi.fn();
+      msm.onChange(listener);
+      msm.updateToJupyterServer("https://hub.example/user/me/", "t");
+      const current = msm.current as Record<string, unknown>;
+      expect(current.__type).toBe("proxied");
+      expect(current.__url).toBe("https://hub.example/user/me/");
+      expect(current.__token).toBe("t");
+      expect(first.dispose).toHaveBeenCalled();
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it("reaches an http server through the extension", () => {
+      const msm = new MutableServiceManager();
+      msm.updateToJupyterServer("http://localhost:8888/", "");
+      expect((msm.current as Record<string, unknown>).__type).toBe("proxied");
+    });
+  });
+
+  describe("connectRemoteRuntime()", () => {
+    it("sends a Jupyter server named by its URL through the extension, whatever its scheme", () => {
+      for (const serverUrl of [
+        "https://hub.example/user/me/",
+        "http://localhost:8888/",
+      ]) {
+        const msm = new MutableServiceManager();
+        connectRemoteRuntime(
+          msm,
+          jupyterServerRuntime("jupyter-server-1", "Jupyter Server", {
+            serverUrl,
+            token: "t",
+          }),
+        );
+        const current = msm.current as Record<string, unknown>;
+        expect(current.__type).toBe("proxied");
+        expect(current.__url).toBe(serverUrl);
+        expect(current.__token).toBe("t");
+      }
+    });
+
+    it("connects to a runtime of Datalayer's directly", () => {
+      const msm = new MutableServiceManager();
+      connectRemoteRuntime(msm, {
+        ingress: "https://run.example.com/jupyter",
+        token: "t",
+        provider: "aws",
+        environmentName: "python-cpu-env",
+      } as never);
+      expect((msm.current as Record<string, unknown>).__type).toBe("remote");
+    });
+
+    it("has an empty token for a runtime that names none", () => {
+      const msm = new MutableServiceManager();
+      connectRemoteRuntime(msm, {
+        ingress: "https://hub.example/",
+        provider: "jupyter-server",
+      } as never);
+      expect((msm.current as Record<string, unknown>).__token).toBe("");
     });
   });
 

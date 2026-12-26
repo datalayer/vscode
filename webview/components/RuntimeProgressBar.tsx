@@ -15,6 +15,7 @@
 import React, { useState, useEffect, useMemo, useContext } from "react";
 import { MessageHandlerContext } from "../services/messageHandler";
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
+import { isJupyterServerRuntime } from "../../src/services/kernel/jupyterServer";
 
 /** Props for the RuntimeProgressBar component. */
 export interface RuntimeProgressBarProps {
@@ -25,11 +26,17 @@ export interface RuntimeProgressBarProps {
 /**
  * Displays a progress bar showing remaining runtime credits.
  * Changes color from blue to yellow to red as time runs out.
+ *
+ * A Jupyter server named by its URL is not a runtime of Datalayer's,
+ * whatever the editor says: it shows no bar, counts nothing down and never
+ * expires.
  */
 export function RuntimeProgressBar({
   runtime,
-  isDatalayerRuntime,
+  isDatalayerRuntime: saidDatalayerRuntime,
 }: RuntimeProgressBarProps) {
+  const isDatalayerRuntime =
+    saidDatalayerRuntime && !isJupyterServerRuntime(runtime);
   const messageHandler = useContext(MessageHandlerContext);
   const [percentage, setPercentage] = useState(100);
   const [isExpired, setIsExpired] = useState(false);

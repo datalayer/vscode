@@ -699,7 +699,8 @@ export function LexicalEditor({
     [onContentChange],
   );
 
-  // Check if this is a Datalayer runtime (has uid property)
+  // A runtime with a uid. A Jupyter server named by its URL has one:
+  // RuntimeProgressBar tells it apart.
   const isDatalayerRuntime = !!selectedRuntime?.uid;
 
   return (

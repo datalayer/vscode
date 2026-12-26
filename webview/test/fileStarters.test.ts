@@ -25,6 +25,9 @@ describe("a new deck", () => {
       throw new Error(read.reasons.join("; "));
     }
     expect(read.spec.deck.title).toBe("Q3 review");
+    // Its first theme is the editor's; its color mode is left to follow it.
+    expect(read.spec.deck.theme).toBe("vscode");
+    expect(read.spec.deck.colorMode).toBeUndefined();
     expect(read.spec.slides).toHaveLength(2);
     expect(validateDeckSpec(read.spec).issues).toEqual([]);
   });

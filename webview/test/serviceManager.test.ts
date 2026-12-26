@@ -45,8 +45,92 @@ vi.mock("@jupyterlab/services", () => ({
   ServiceManager: vi.fn(),
 }));
 
+import { ServiceManager } from "@jupyterlab/services";
+
 import { MessageHandler } from "../services/messageHandler";
-import { ProxiedWebSocket } from "../services/serviceManager";
+import {
+  createServiceManager,
+  ProxiedWebSocket,
+} from "../services/serviceManager";
+
+/** The `fetch` a service manager is created with: the one sent through the extension. */
+function proxiedFetch(): (
+  request: RequestInfo,
+  init?: RequestInit,
+) => Promise<Response> {
+  const made = ServiceManager as unknown as ReturnType<typeof vi.fn>;
+  createServiceManager("https://hub.example/user/me/", "t");
+  const options = made.mock.calls.at(-1)?.[0] as {
+    serverSettings: {
+      fetch: (request: RequestInfo, init?: RequestInit) => Promise<Response>;
+    };
+  };
+  return options.serverSettings.fetch;
+}
+
+describe("the fetch sent through the extension", () => {
+  const request = MessageHandler.instance.request as ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("resolves a 204 the extension relayed with an empty body: a kernel's interrupt succeeded", async () => {
+    request.mockResolvedValue({
+      headers: {},
+      body: new ArrayBuffer(0),
+      status: 204,
+      statusText: "No Content",
+    });
+    const response = await proxiedFetch()(
+      "https://hub.example/user/me/api/kernels/k1/interrupt",
+      { method: "POST" },
+    );
+    expect(response.status).toBe(204);
+    expect(response.ok).toBe(true);
+    expect(response.body).toBeNull();
+    expect(request).toHaveBeenCalledWith({
+      type: "http-request",
+      body: expect.objectContaining({
+        method: "POST",
+        url: "https://hub.example/user/me/api/kernels/k1/interrupt",
+      }),
+    });
+  });
+
+  it("resolves every status that has no body, with or without one relayed", async () => {
+    for (const status of [204, 205, 304]) {
+      for (const body of [new ArrayBuffer(0), undefined]) {
+        request.mockResolvedValue({ headers: {}, body, status });
+        const response = await proxiedFetch()("https://hub.example/api/x", {
+          method: "DELETE",
+        });
+        expect(response.status).toBe(status);
+        expect(response.body).toBeNull();
+      }
+    }
+  });
+
+  it("keeps the body of a status that has one", async () => {
+    request.mockResolvedValue({
+      headers: { "content-type": "application/json" },
+      body: new TextEncoder().encode('[{"id":"k1"}]').buffer,
+      status: 200,
+      statusText: "OK",
+    });
+    const response = await proxiedFetch()("https://hub.example/api/kernels");
+    expect(await response.json()).toEqual([{ id: "k1" }]);
+  });
+
+  it("resolves the answer to HEAD, relayed without a body", async () => {
+    request.mockResolvedValue({ headers: {}, status: 200, statusText: "OK" });
+    const response = await proxiedFetch()("https://hub.example/api/x", {
+      method: "HEAD",
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+  });
+});
 
 describe("ProxiedWebSocket", () => {
   beforeEach(() => {

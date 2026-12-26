@@ -15,6 +15,7 @@
 
 import * as vscode from "vscode";
 
+import { isNullBodyStatus } from "../../constants/httpStatus";
 import {
   isLocalKernelUrl,
   LOCAL_KERNEL_URL_PREFIX,
@@ -80,10 +81,14 @@ export class NotebookNetworkService {
         reply.headers.forEach((value, key) => {
           headers[key] = value;
         });
+        // A status that has no body (204 for a kernel's interrupt or a
+        // delete) and the answer to HEAD are relayed without one: the
+        // webview cannot build a response of such a status with a body,
+        // even an empty one.
         const rawBody =
-          requestBody.method !== "DELETE"
-            ? await reply.arrayBuffer()
-            : undefined;
+          isNullBodyStatus(reply.status) || requestBody.method === "HEAD"
+            ? undefined
+            : await reply.arrayBuffer();
 
         this.postMessage(
           webview,

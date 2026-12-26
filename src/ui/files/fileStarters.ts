@@ -32,6 +32,9 @@ export function starterDeckOf(title: string): Record<string, unknown> {
       subtitle: "A presentation described as data",
       template: "datalayer",
       transition: "slide",
+      // A deck made here starts in the editor's own theme; one made
+      // elsewhere keeps the theme and color mode it says.
+      theme: "vscode",
     },
     slides: [
       {

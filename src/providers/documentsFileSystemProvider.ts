@@ -476,7 +476,9 @@ export class DatalayerFileSystemProvider implements vscode.FileSystemProvider {
   ): void | Promise<void> {
     const spaceFile = this.spaceFileOf(uri);
     if (spaceFile) {
-      return this.writeSpaceFile(spaceFile, content);
+      return this.writeSpaceFile(spaceFile, content).then(() => {
+        this._emitter.fire([{ type: vscode.FileChangeType.Changed, uri }]);
+      });
     }
     const realPath = this.getRealPath(uri);
     if (!realPath) {

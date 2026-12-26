@@ -21,6 +21,7 @@ import { ItemTypes } from "@datalayer/core/lib/client/constants";
 import * as vscode from "vscode";
 
 import { getServiceContainer } from "../extension";
+import { readSpaceEntries } from "../models/spaceEntries";
 import { ItemType, SpaceItem } from "../models/spaceItem";
 import { DatalayerAuthProvider } from "../services/core/authProvider";
 import { SpaceFile } from "../services/documents/spaceFiles";
@@ -46,6 +47,8 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
   private spacesCache: Map<string, SpaceDTO[]> = new Map();
   private projectsBySpaceId: Map<string, ProjectDTO> = new Map();
   private itemsCache: Map<string, SpaceEntry[]> = new Map();
+  /** Per space, a sentence for each part of its listing that failed to load. */
+  private itemsFailed: Map<string, string[]> = new Map();
 
   /**
    * Creates a new SpacesTreeProvider for displaying user spaces in the explorer.
@@ -63,6 +66,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
     this.spacesCache.clear();
     this.projectsBySpaceId.clear();
     this.itemsCache.clear();
+    this.itemsFailed.clear();
     this._onDidChangeTreeData.fire();
   }
 
@@ -74,6 +78,7 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
   refreshSpace(spaceId: string): void {
     // Clear both the items cache and spaces cache to ensure fresh data
     this.itemsCache.delete(spaceId);
+    this.itemsFailed.delete(spaceId);
     this.spacesCache.clear(); // Clear spaces cache to get fresh items data
     this.projectsBySpaceId.clear();
     this._onDidChangeTreeData.fire();
@@ -307,6 +312,19 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         this.itemsCache.set(spaceId, items);
       }
 
+      const failed = (this.itemsFailed.get(spaceId) ?? []).map(
+        (sentence) =>
+          new SpaceItem(
+            sentence.split(":")[0] ?? sentence,
+            vscode.TreeItemCollapsibleState.None,
+            { type: ItemType.ERROR, error: sentence },
+          ),
+      );
+
+      if (items.length === 0 && failed.length > 0) {
+        return failed;
+      }
+
       if (items.length === 0) {
         return [
           new SpaceItem(
@@ -368,6 +386,8 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
         // Skip cells and other types - don't add them to the tree
       }
 
+      result.push(...failed);
+
       if (result.length === 0 && items.length > 0) {
         return [
           new SpaceItem(
@@ -403,20 +423,33 @@ export class SpacesTreeProvider implements vscode.TreeDataProvider<SpaceItem> {
    *
    * @param space - The space to read.
    *
+   * The two requests fail apart: what one returned stays listed, and the
+   * other's failure is kept to be shown in the space.
+   *
    * @returns Its notebooks and documents, then its decks and spreadsheets.
+   *
+   * @throws When neither could be read.
    */
   private async entriesOf(space: SpaceDTO): Promise<SpaceEntry[]> {
-    const [items, files] = await Promise.all([
-      space.getItems(),
+    const [items, files] = await Promise.allSettled([
+      space
+        .getItems()
+        .then((found) =>
+          (found ?? []).filter(
+            (item): item is NotebookDTO | LexicalDTO =>
+              item.type === ItemTypes.NOTEBOOK ||
+              item.type === ItemTypes.LEXICAL,
+          ),
+        ),
       getServiceContainer().spaceFiles.list(space.uid),
     ]);
-    return [
-      ...(items ?? []).filter(
-        (item) =>
-          item.type === ItemTypes.NOTEBOOK || item.type === ItemTypes.LEXICAL,
-      ),
-      ...files,
-    ];
+    const read = readSpaceEntries(items, files);
+    if (read.failed.length > 0) {
+      this.itemsFailed.set(space.uid, read.failed);
+    } else {
+      this.itemsFailed.delete(space.uid);
+    }
+    return read.entries;
   }
 
   /**

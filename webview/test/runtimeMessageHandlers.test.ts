@@ -6,6 +6,7 @@
  * MIT License
  */
 
+import { isJupyterServerRuntime } from "../../src/services/kernel/jupyterServer";
 import type {
   KernelSelectedMessage,
   KernelStartingMessage,
@@ -189,6 +190,18 @@ describe("runtimeMessageHandlers", () => {
       expect(arg.ingress).toBe("http://localhost:8888");
       expect(arg.token).toBe("mytoken");
       expect(arg.uid).toBe("local-runtime");
+    });
+
+    it("marks the runtime as a Jupyter server named by its URL", () => {
+      const selectRuntime = vi.fn();
+      handleSetRuntime(
+        {
+          type: "set-runtime",
+          body: { baseUrl: "https://hub.example/user/me/", token: "t" },
+        } as SetRuntimeMessage,
+        selectRuntime,
+      );
+      expect(isJupyterServerRuntime(selectRuntime.mock.calls[0][0])).toBe(true);
     });
 
     it("uses empty token when not provided", () => {

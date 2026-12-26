@@ -13,6 +13,7 @@
 
 import type { RuntimeJSON } from "@datalayer/agent-runtimes/lib/models";
 
+import { jupyterServerRuntime } from "../../src/services/kernel/jupyterServer";
 import type {
   KernelSelectedMessage,
   KernelStartingMessage,
@@ -145,23 +146,15 @@ export function handleSetRuntime(
   const { body } = message;
 
   if (body.baseUrl) {
+    // A Jupyter server of the person's, not a runtime of the Operator's:
+    // it carries the marker `isJupyterServerRuntime` reads.
     const runtimeInfo: RuntimeWithCredits = {
-      uid: "local-runtime",
-      givenName: "Jupyter Server",
-      ingress: body.baseUrl,
-      token: body.token || "",
-      runtimeName: "local",
-      environmentName: "jupyter",
-      environmentTitle: "Jupyter",
-      type: "notebook",
-      burningRate: 0,
+      ...jupyterServerRuntime("local-runtime", "Jupyter Server", {
+        serverUrl: body.baseUrl,
+        token: body.token || "",
+      }),
       startedAt: new Date().toISOString(),
       expiredAt: "",
-      // A Jupyter server of the person's, not a runtime of the Operator's.
-      kind: "",
-      backend: "",
-      provider: "local",
-      agentSpecId: "",
     };
 
     selectRuntime(runtimeInfo);
