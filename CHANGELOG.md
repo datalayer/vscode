@@ -4,6 +4,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-26
+
+### Fixed
+
+- **Present works in a deck**: an editor tab cannot go fullscreen, so _Present_ now fills the editor with the slide; Escape leaves it. `@datalayer/decks` 1.0.45
+
 ## [0.1.15] - 2026-12-26
 
 ### Changed
