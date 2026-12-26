@@ -24,22 +24,13 @@
 
 // React stays in scope: the webviews compile JSX with the classic runtime.
 import React, {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  DeckEditor,
-  DecksHostProvider,
-  type DecksTheme,
-  type DeckSpec,
-  useDeckThemeOverride,
-  YAML_SPEC_TEXT,
-} from "@datalayer/decks";
+import { DeckEditor, type DeckSpec, YAML_SPEC_TEXT } from "@datalayer/decks";
 import {
   DecksToolbarPlugin,
   useContributedDeckComponents,
@@ -55,26 +46,6 @@ import { NotThisFile } from "../files/NotThisFile";
 import { postToHost, useTextFile } from "../files/useTextFile";
 import { PrimerVSCodeTheme } from "../theme/PrimerVSCodeTheme";
 import { deckOfText, textOfDeck } from "./deckText";
-
-/** The editor's color mode, for the decks' theme hook below. */
-const EditorColorMode = createContext<"light" | "dark">("dark");
-
-/**
- * The theme a deck wears here when it asks for none: the editor's own
- * (`vscode`), in the editor's color mode, with what a deck asked for laid
- * over it. Without it the engine reads its theme store, whose default is
- * not the editor's.
- */
-export function useEditorDeckTheme(): DecksTheme {
-  const colorMode = useContext(EditorColorMode);
-  const asked = useDeckThemeOverride();
-  return {
-    theme: asked.variant ?? "vscode",
-    colorMode: asked.colorMode ?? colorMode,
-  };
-}
-
-const DECKS_HOST = { useTheme: useEditorDeckTheme };
 
 /** The plugins of the deck editor's page. */
 export const DECK_EDITOR_PLUGINS = [DecksToolbarPlugin, DecksDesignSvgPlugin];
@@ -159,31 +130,27 @@ function DeckFile(): React.JSX.Element {
   } else {
     body = (
       <Box sx={{ p: 3, minHeight: "100%" }}>
-        <EditorColorMode.Provider value={colorMode}>
-          <DecksHostProvider host={DECKS_HOST}>
-            <DeckEditor
-              value={spec}
-              savedValue={loaded.current}
-              onChange={onChange}
-              onSave={onSave}
-              hideSave
-              // A file's tab is narrow: the slide takes the width (no thumbnails
-              // until asked for) and the buttons show their mark alone.
-              thumbnailsOpen={false}
-              markControls
-              editText
-              specText={YAML_SPEC_TEXT}
-              toolbar={toolbar}
-              deckKey={file.fileName}
-              onNotice={(notice) => {
-                // A save done is VS Code's to say (the tab's mark); a refusal is said.
-                if (notice.variant === "error") {
-                  postToHost({ type: "notice", ...notice });
-                }
-              }}
-            />
-          </DecksHostProvider>
-        </EditorColorMode.Provider>
+        <DeckEditor
+          value={spec}
+          savedValue={loaded.current}
+          onChange={onChange}
+          onSave={onSave}
+          hideSave
+          // A file's tab is narrow: the slide takes the width (no thumbnails
+          // until asked for) and the buttons show their mark alone.
+          thumbnailsOpen={false}
+          markControls
+          editText
+          specText={YAML_SPEC_TEXT}
+          toolbar={toolbar}
+          deckKey={file.fileName}
+          onNotice={(notice) => {
+            // A save done is VS Code's to say (the tab's mark); a refusal is said.
+            if (notice.variant === "error") {
+              postToHost({ type: "notice", ...notice });
+            }
+          }}
+        />
       </Box>
     );
   }
