@@ -9,6 +9,7 @@ All notable changes to the Datalayer VS Code extension are documented here.
 ### Changed
 
 - **A deck opens with the slide taking the width**: the thumbnails start closed (the Thumbnails button opens them) and the deck's buttons show their icon alone, each keeping its name as its tooltip
+- **A deck wears the editor's theme**: a deck that asks for no theme of its own is drawn in VS Code's colors, in the editor's color mode, and follows the color theme you pick
 - **A JupyterLab address is taken for Existing Jupyter Server…**: an address copied from the browser (`…/lab?token=…`, `…/tree`, `…/notebooks/x.ipynb`) is brought back to the server's base address: the address is asked as typed first, then each shorter one, and the first whose Jupyter API answers is the server. A server whose own address ends with `lab` (a named server of JupyterHub, a `base_url`) is kept, and so is a notebook in a folder named `user`
 
 ### Fixed
