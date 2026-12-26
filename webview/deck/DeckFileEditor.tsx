@@ -136,6 +136,10 @@ function DeckFile(): React.JSX.Element {
           onChange={onChange}
           onSave={onSave}
           hideSave
+          // A file's tab is narrow: the slide takes the width (no thumbnails
+          // until asked for) and the buttons show their mark alone.
+          thumbnailsOpen={false}
+          markControls
           editText
           specText={YAML_SPEC_TEXT}
           toolbar={toolbar}
