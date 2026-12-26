@@ -3,7 +3,7 @@
   "publisher": "Datalayer",
   "displayName": "Datalayer",
   "description": "✨ 🤖 Get your business ready for AI agents. Measure how agents meet it, build your own always-on agent, and serve every agent that comes.",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "cache_version": "2",
   "icon": "images/datalayer-logo.png",
   "categories": [
@@ -92,7 +92,7 @@
     "@datalayer/agent-server": "^0.0.8",
     "@datalayer/cells": "^1.0.13",
     "@datalayer/core": "^1.3.3",
-    "@datalayer/decks": "^1.0.44",
+    "@datalayer/decks": "^1.0.45",
     "@datalayer/design": "^1.0.18",
     "@datalayer/docs": "^1.0.8",
     "@datalayer/jupyter-react": "^2.0.30",
