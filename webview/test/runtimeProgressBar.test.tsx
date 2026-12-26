@@ -31,6 +31,7 @@ import {
   MessageHandlerContext,
 } from "../services/messageHandler";
 
+// cspell:ignore vscpp vscppf
 // A transform that reads the extension's tsconfig compiles JSX to its
 // `vscpp` and `vscppf` factories, which the webview's bundle never uses:
 // they are React's.
