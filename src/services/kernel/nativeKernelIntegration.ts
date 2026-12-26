@@ -30,7 +30,7 @@ export interface NativeKernelInfo {
   displayName: string;
   /** Path to the Python executable (only for python-environment type) */
   pythonPath?: string;
-  /** Base URL of the Jupyter server (only for jupyter-server type) */
+  /** URL typed for the Jupyter server: its base URL or a page of its front end (only for jupyter-server type) */
   serverUrl?: string;
   /** Authentication token for the Jupyter server */
   token?: string;

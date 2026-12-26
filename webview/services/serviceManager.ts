@@ -20,6 +20,7 @@
 
 import { ServerConnection, ServiceManager } from "@jupyterlab/services";
 
+import { isNullBodyStatus } from "../../src/constants/httpStatus";
 import { isLocalKernelUrl } from "../../src/constants/kernelConstants";
 import { type ExtensionMessage, MessageHandler } from "./messageHandler";
 
@@ -68,7 +69,12 @@ async function fetch(
       statusText?: string;
     };
     const { headers, body, status, statusText } = replyData ?? {};
-    return new Response(body, { headers, status, statusText });
+    // A status that has no body takes none, whatever the extension sent:
+    // `Response` throws for 204 with a body, an empty one included.
+    return new Response(
+      status !== undefined && isNullBodyStatus(status) ? null : body,
+      { headers, status, statusText },
+    );
   }
 }
 

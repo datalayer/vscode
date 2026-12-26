@@ -17,7 +17,7 @@ import {
   ensureJupyterServerKernel,
   isJupyterServerRuntime,
   jupyterServerAddressOf,
-  jupyterServerBasePath,
+  jupyterServerBasePaths,
   type JupyterServerFetch,
   jupyterServerRuntime,
 } from "../../services/kernel/jupyterServer";
@@ -76,64 +76,14 @@ describe("the URL typed for a Jupyter server", () => {
     });
   });
 
-  it("reads a page of the front end as the server it belongs to", () => {
+  it("keeps a page of the front end as it was typed, without its query", () => {
     expect(
       jupyterServerAddressOf(" https://hub.example/user/me/lab?token=t#x "),
     ).toEqual({
-      serverUrl: "https://hub.example/user/me/",
+      serverUrl: "https://hub.example/user/me/lab/",
       token: "t",
       hostname: "hub.example",
     });
-    for (const page of [
-      "lab",
-      "lab/",
-      "lab/tree/work/a.ipynb",
-      "lab/workspaces/auto-x/tree/a.ipynb",
-      "tree",
-      "tree/work",
-      "notebooks/work/a.ipynb",
-      "doc/tree/work/a.ipynb",
-      "edit/notes.md",
-    ]) {
-      expect(
-        jupyterServerAddressOf(`http://host:8888/user/me/${page}?token=t`)
-          .serverUrl,
-      ).toBe("http://host:8888/user/me/");
-      expect(
-        jupyterServerAddressOf(`http://localhost:8888/${page}`).serverUrl,
-      ).toBe("http://localhost:8888/");
-    }
-  });
-
-  it("leaves a base URL as it is", () => {
-    for (const base of [
-      "/",
-      "/jupyter/",
-      "/user/me/",
-      // The name after JupyterHub's `user` is a person's, never a page.
-      "/user/lab/",
-      "/user/tree/",
-      // A page that opens a file, with no file after it, is a base path.
-      "/notebooks/",
-      "/proxy/doc/",
-    ]) {
-      expect(jupyterServerBasePath(base)).toBe(base);
-      expect(jupyterServerBasePath(base.replace(/\/$/, "") || "/")).toBe(base);
-    }
-    expect(jupyterServerBasePath("/user/lab/lab/tree/a.ipynb")).toBe(
-      "/user/lab/",
-    );
-  });
-
-  it("asks the server's API beside its front end, not under it", async () => {
-    const { request, sent } = stubbed([
-      { status: 200, body: [{ id: "k1", name: "python3" }] },
-    ]);
-    await ensureJupyterServerKernel(
-      jupyterServerAddressOf("http://host/user/me/lab?token=t"),
-      request,
-    );
-    expect(sent[0]?.url).toBe("http://host/user/me/api/kernels");
   });
 
   it("has an empty token for a server that asks for none", () => {
@@ -153,6 +103,223 @@ describe("the URL typed for a Jupyter server", () => {
   });
 });
 
+describe("the base paths a Jupyter server may have", () => {
+  it("is the path alone when it names no page", () => {
+    for (const base of [
+      "/",
+      "/jupyter/",
+      "/user/me/",
+      // The name after JupyterHub's `user` is a person's, never a page.
+      "/user/lab/",
+      "/user/tree/",
+      // A page that opens a file, with no file after it, is a base path.
+      "/notebooks/",
+      "/proxy/doc/",
+    ]) {
+      expect(jupyterServerBasePaths(base)).toEqual([base]);
+      expect(jupyterServerBasePaths(base.replace(/\/$/, "") || "/")).toEqual([
+        base,
+      ]);
+    }
+  });
+
+  it("is the path as given, then each shorter path cut at a page, the longest first", () => {
+    expect(jupyterServerBasePaths("/lab")).toEqual(["/lab/", "/"]);
+    expect(jupyterServerBasePaths("/user/me/lab/tree/work/a.ipynb")).toEqual([
+      "/user/me/lab/tree/work/a.ipynb/",
+      "/user/me/lab/",
+      "/user/me/",
+    ]);
+    expect(
+      jupyterServerBasePaths("/lab/workspaces/auto-x/tree/a.ipynb"),
+    ).toEqual([
+      "/lab/workspaces/auto-x/tree/a.ipynb/",
+      "/lab/workspaces/auto-x/",
+      "/",
+    ]);
+    expect(jupyterServerBasePaths("/jupyter/notebooks/work/a.ipynb")).toEqual([
+      "/jupyter/notebooks/work/a.ipynb/",
+      "/jupyter/",
+    ]);
+    expect(jupyterServerBasePaths("/doc/tree/a.ipynb")).toEqual([
+      "/doc/tree/a.ipynb/",
+      "/doc/",
+      "/",
+    ]);
+    expect(jupyterServerBasePaths("/edit/notes.md")).toEqual([
+      "/edit/notes.md/",
+      "/",
+    ]);
+  });
+
+  it("keeps a base that holds a page's name: it is asked before the shorter one", () => {
+    expect(jupyterServerBasePaths("/lab/")).toEqual(["/lab/", "/"]);
+    expect(jupyterServerBasePaths("/user/alice/lab/")).toEqual([
+      "/user/alice/lab/",
+      "/user/alice/",
+    ]);
+    // A page of the named server `lab` of alice.
+    expect(jupyterServerBasePaths("/user/alice/lab/lab/tree/a.ipynb")).toEqual([
+      "/user/alice/lab/lab/tree/a.ipynb/",
+      "/user/alice/lab/lab/",
+      "/user/alice/lab/",
+      "/user/alice/",
+    ]);
+  });
+
+  it("reads JupyterHub's user at the start of the path only: further in, it is a folder", () => {
+    expect(jupyterServerBasePaths("/lab/tree/user/demo.ipynb")).toEqual([
+      "/lab/tree/user/demo.ipynb/",
+      "/lab/",
+      "/",
+    ]);
+    expect(jupyterServerBasePaths("/tree/user/lab")).toEqual([
+      "/tree/user/lab/",
+      "/tree/user/",
+      "/",
+    ]);
+    // A person named `lab`: never cut inside `user/lab`.
+    expect(jupyterServerBasePaths("/user/lab/lab/tree/a.ipynb")).toEqual([
+      "/user/lab/lab/tree/a.ipynb/",
+      "/user/lab/lab/",
+      "/user/lab/",
+    ]);
+  });
+});
+
+describe("the server found from the address typed", () => {
+  const KERNELS = { status: 200, body: [{ id: "k1", name: "python3" }] };
+
+  it("asks a base URL given plainly once", async () => {
+    const { request, sent } = stubbed([KERNELS]);
+    expect(
+      await ensureJupyterServerKernel(
+        jupyterServerAddressOf("http://host/user/me/?token=t"),
+        request,
+      ),
+    ).toEqual({
+      serverUrl: "http://host/user/me/",
+      kernel: { id: "k1", name: "python3" },
+    });
+    expect(sent.map((one) => one.url)).toEqual([
+      "http://host/user/me/api/kernels",
+    ]);
+  });
+
+  it("finds the server a page belongs to: its API is beside its front end, not under it", async () => {
+    const { request, sent } = stubbed([
+      { status: 404, statusText: "Not Found" },
+      KERNELS,
+    ]);
+    const found = await ensureJupyterServerKernel(
+      jupyterServerAddressOf("http://host/user/me/lab?token=t"),
+      request,
+    );
+    expect(found.serverUrl).toBe("http://host/user/me/");
+    expect(sent.map((one) => one.url)).toEqual([
+      "http://host/user/me/lab/api/kernels",
+      "http://host/user/me/api/kernels",
+    ]);
+    expect(sent[1]?.headers.Authorization).toBe("token t");
+  });
+
+  it("finds the server of a notebook in a folder named user", async () => {
+    const { request, sent } = stubbed([
+      // The front end answers its page for any path under lab/tree.
+      { status: 200 },
+      { status: 404, statusText: "Not Found" },
+      KERNELS,
+    ]);
+    const found = await ensureJupyterServerKernel(
+      jupyterServerAddressOf("http://localhost:8888/lab/tree/user/demo.ipynb"),
+      request,
+    );
+    expect(found.serverUrl).toBe("http://localhost:8888/");
+    expect(sent.map((one) => one.url)).toEqual([
+      "http://localhost:8888/lab/tree/user/demo.ipynb/api/kernels",
+      "http://localhost:8888/lab/api/kernels",
+      "http://localhost:8888/api/kernels",
+    ]);
+  });
+
+  it("keeps a server whose base is /lab/ or a named server lab, with one request", async () => {
+    for (const base of ["http://host/lab/", "http://host/user/alice/lab/"]) {
+      const { request, sent } = stubbed([KERNELS]);
+      const found = await ensureJupyterServerKernel(
+        jupyterServerAddressOf(`${base}?token=t`),
+        request,
+      );
+      expect(found.serverUrl).toBe(base);
+      expect(sent.map((one) => one.url)).toEqual([`${base}api/kernels`]);
+    }
+  });
+
+  it("starts the kernel on the server that answered", async () => {
+    const { request, sent } = stubbed([
+      { status: 200 },
+      { status: 404, statusText: "Not Found" },
+      { status: 200, body: [] },
+      { status: 201, body: { id: "new", name: "python3" } },
+    ]);
+    expect(
+      await ensureJupyterServerKernel(
+        jupyterServerAddressOf("http://host/lab/tree/a.ipynb"),
+        request,
+      ),
+    ).toEqual({
+      serverUrl: "http://host/",
+      kernel: { id: "new", name: "python3" },
+    });
+    expect(sent.map((one) => `${one.method} ${one.url}`)).toEqual([
+      "GET http://host/lab/tree/a.ipynb/api/kernels",
+      "GET http://host/lab/api/kernels",
+      "GET http://host/api/kernels",
+      "POST http://host/api/kernels",
+    ]);
+  });
+
+  it("names the address when no base of it answers", async () => {
+    const { request, sent } = stubbed([
+      { status: 200 },
+      { status: 404, statusText: "Not Found" },
+    ]);
+    await expect(
+      ensureJupyterServerKernel(
+        jupyterServerAddressOf("http://host/lab?token=secret"),
+        request,
+      ),
+    ).rejects.toThrow(
+      "No Jupyter server answers at http://host/lab/ or at a shorter address of it",
+    );
+    expect(sent).toHaveLength(2);
+  });
+
+  it("says the token is refused when a base refuses it and none answers", async () => {
+    const { request } = stubbed([{ status: 200 }, { status: 403 }]);
+    const refusal = ensureJupyterServerKernel(
+      jupyterServerAddressOf("http://host/lab?token=secret"),
+      request,
+    );
+    await expect(refusal).rejects.toThrow(
+      "The Jupyter server at http://host/ refuses this token (403)",
+    );
+    await expect(refusal).rejects.not.toThrow("secret");
+  });
+
+  it("stops at a host that is not reached", async () => {
+    const { request, sent } = stubbed([new Error("connect ECONNREFUSED")]);
+    await expect(
+      ensureJupyterServerKernel(
+        jupyterServerAddressOf("http://host/lab"),
+        request,
+      ),
+    ).rejects.toThrow(
+      "The Jupyter server at http://host/lab/ is not reached: connect ECONNREFUSED",
+    );
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe("the kernel a Jupyter server is asked for", () => {
   it("is its first running kernel, asked with the token", async () => {
     const { request, sent } = stubbed([
@@ -165,8 +332,8 @@ describe("the kernel a Jupyter server is asked for", () => {
       },
     ]);
     expect(await ensureJupyterServerKernel(ADDRESS, request)).toEqual({
-      id: "k1",
-      name: "python3",
+      serverUrl: "http://localhost:8888/",
+      kernel: { id: "k1", name: "python3" },
     });
     expect(sent).toHaveLength(1);
     expect(sent[0]?.method).toBe("GET");
@@ -180,8 +347,8 @@ describe("the kernel a Jupyter server is asked for", () => {
       { status: 201, body: { id: "new", name: "python3" } },
     ]);
     expect(await ensureJupyterServerKernel(ADDRESS, request)).toEqual({
-      id: "new",
-      name: "python3",
+      serverUrl: "http://localhost:8888/",
+      kernel: { id: "new", name: "python3" },
     });
     expect(sent.map((one) => one.method)).toEqual(["GET", "POST"]);
     expect(sent[1]?.url).toBe("http://localhost:8888/api/kernels");

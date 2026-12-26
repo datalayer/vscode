@@ -12,16 +12,21 @@
  * the running kernels and takes the first), so the server is asked for its
  * kernels before the editor is told: a server with none is asked to start
  * its default one. The same request says, before anything is shown, that the
- * URL answers and that the token is accepted.
+ * URL answers and that the token is accepted, and which base URL the server
+ * has when the URL typed is a page of its front end.
  *
  * Pure: no `vscode`. The kernel bridge posts the messages.
  *
  * @module services/kernel/jupyterServer
  */
 
-/** A Jupyter server's address: its base URL, ending with `/`, and its token. */
+/**
+ * A Jupyter server's address as it was typed: its URL, ending with `/`, and
+ * its token. The URL is the server's base URL or a page of its front end;
+ * `ensureJupyterServerKernel` finds which base answers.
+ */
 export interface JupyterServerAddress {
-  /** The base URL, without query, ending with `/`. */
+  /** The URL typed, without query or fragment, ending with `/`. */
   serverUrl: string;
   /** The token, or `""` for a server that asks for none. */
   token: string;
@@ -33,6 +38,14 @@ export interface JupyterServerAddress {
 export interface JupyterServerKernel {
   id: string;
   name: string;
+}
+
+/** The server that answered and the kernel it runs. */
+export interface JupyterServerConnection {
+  /** The base URL whose API answered, ending with `/`. */
+  serverUrl: string;
+  /** The kernel the editor will connect to. */
+  kernel: JupyterServerKernel;
 }
 
 /** What a Jupyter server answered: the part of `fetch`'s response that is read. */
@@ -68,47 +81,54 @@ const FRONT_END_FILE_PAGES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The base path of a Jupyter server, from the path of its URL or of a page
- * of its front end: `/user/me/lab/tree/a.ipynb`, `/user/me/tree` and
- * `/user/me/notebooks/a.ipynb` are pages of the server at `/user/me/`, where
- * its API is (`/user/me/api/kernels`).
+ * The base paths a Jupyter server may have, from the path of its URL or of
+ * a page of its front end, in the order they are asked: the path as given,
+ * then each shorter path cut at a page segment, the longest first. For
+ * `/user/me/lab/tree/a.ipynb` that is the path itself, `/user/me/lab/` and
+ * `/user/me/`, where the API is (`/user/me/api/kernels`).
  *
- * The path is cut at its first page segment: `lab` or `tree` anywhere,
- * `notebooks`, `doc` or `edit` when a file's path follows. The name after
- * JupyterHub's `user` segment is never read as a page, so a person named
- * `lab` keeps `/user/lab/`.
+ * A page segment is `lab` or `tree` anywhere, `notebooks`, `doc` or `edit`
+ * when a file's path follows. None is taken for a page for sure, since a
+ * server's own base may hold one (`/lab/`, or a named server at
+ * `/user/me/lab/`): the path as given comes first, and a longer base before
+ * a shorter one. A path that starts with JupyterHub's `user` is never cut
+ * inside `user/<name>`, so a person named `lab` keeps `/user/lab/`; `user`
+ * further in the path is a folder like another.
  *
  * @param pathname - The path of the URL typed.
  *
- * @returns The server's base path, ending with `/`; the path itself, ending with `/`, when it names no page.
+ * @returns The candidate base paths, each ending with `/`; the path as given alone when it names no page.
  */
-export function jupyterServerBasePath(pathname: string): string {
+export function jupyterServerBasePaths(pathname: string): string[] {
   const segments = pathname.split("/").filter((segment) => segment !== "");
-  const hub = segments.indexOf("user");
-  const first = hub >= 0 && hub + 1 < segments.length ? hub + 2 : 0;
-  for (let index = first; index < segments.length; index++) {
+  const upTo = (count: number): string =>
+    `/${segments
+      .slice(0, count)
+      .map((one) => `${one}/`)
+      .join("")}`;
+  const first = segments[0] === "user" && segments.length > 1 ? 2 : 0;
+  const paths = [upTo(segments.length)];
+  for (let index = segments.length - 1; index >= first; index--) {
     const segment = segments[index]!;
     if (
       FRONT_END_PAGES.has(segment) ||
       (FRONT_END_FILE_PAGES.has(segment) && index + 1 < segments.length)
     ) {
-      return `/${segments
-        .slice(0, index)
-        .map((one) => `${one}/`)
-        .join("")}`;
+      paths.push(upTo(index));
     }
   }
-  return pathname.endsWith("/") ? pathname : `${pathname}/`;
+  return paths;
 }
 
 /**
  * Reads what was typed for a Jupyter server: `http://localhost:8888/?token=…`,
  * the base URL alone for a server without a token, or the URL of a page of
- * its front end (`…/lab?token=…`), which is read as the server it belongs to.
+ * its front end (`…/lab?token=…`), kept as it is: the server it belongs to
+ * is found when it is asked for its kernels.
  *
  * @param input - The URL typed.
  *
- * @returns The base URL (no query, no fragment, no front-end page, ending with `/`), the token and the host name.
+ * @returns The URL (no query, no fragment, ending with `/`), the token and the host name.
  *
  * @throws Error when the input is not an http or https URL.
  */
@@ -127,26 +147,41 @@ export function jupyterServerAddressOf(input: string): JupyterServerAddress {
   const token = parsed.searchParams.get("token") ?? "";
   parsed.search = "";
   parsed.hash = "";
-  parsed.pathname = jupyterServerBasePath(parsed.pathname);
+  parsed.pathname = jupyterServerBasePaths(parsed.pathname)[0]!;
   return { serverUrl: parsed.toString(), token, hostname: parsed.hostname };
+}
+
+/** Why a base URL gave no kernels: what decides whether the next one is asked. */
+class NoKernels extends Error {
+  constructor(
+    message: string,
+    /** `unreached`: no answer at all; `refused`: 401 or 403; `other`: not a Jupyter server's answer. */
+    readonly why: "unreached" | "refused" | "other",
+  ) {
+    super(message);
+  }
 }
 
 /**
  * A kernel running on a Jupyter server: its first running kernel, or the
  * default one it is asked to start when it runs none.
  *
- * @param address - The server's base URL and token.
+ * The address may be a page of the server's front end: each base path of
+ * `jupyterServerBasePaths` is asked for its kernels in turn, and the first
+ * that answers a list is the server. A base URL given plainly answers at
+ * the first request.
+ *
+ * @param address - The URL typed and the token.
  * @param request - The request, `fetch` by default.
  *
- * @returns The kernel the editor will connect to.
+ * @returns The base URL that answered and the kernel the editor will connect to.
  *
- * @throws Error naming the server when it is not reached, refuses the token, or answers anything else than its kernels.
+ * @throws Error naming the address when it is not reached, refuses the token, or no base path of it answers its kernels.
  */
 export async function ensureJupyterServerKernel(
   address: Pick<JupyterServerAddress, "serverUrl" | "token">,
   request: JupyterServerFetch = fetch,
-): Promise<JupyterServerKernel> {
-  const url = `${address.serverUrl}api/kernels`;
+): Promise<JupyterServerConnection> {
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -154,55 +189,102 @@ export async function ensureJupyterServerKernel(
   if (address.token) {
     headers.Authorization = `token ${address.token}`;
   }
-  const ask = async (method: "GET" | "POST"): Promise<unknown> => {
+  const ask = async (
+    serverUrl: string,
+    method: "GET" | "POST",
+  ): Promise<unknown> => {
     let response: JupyterServerResponse;
     try {
-      response = await request(url, {
+      response = await request(`${serverUrl}api/kernels`, {
         method,
         headers,
         ...(method === "POST" ? { body: "{}" } : {}),
       });
     } catch (error) {
-      throw new Error(
-        `The Jupyter server at ${address.serverUrl} is not reached: ${error instanceof Error ? error.message : String(error)}`,
+      throw new NoKernels(
+        `The Jupyter server at ${serverUrl} is not reached: ${error instanceof Error ? error.message : String(error)}`,
+        "unreached",
       );
     }
     if (response.status === 401 || response.status === 403) {
-      throw new Error(
-        `The Jupyter server at ${address.serverUrl} refuses ${address.token ? "this token" : "a connection without a token: add ?token=… to the URL"} (${response.status}).`,
+      throw new NoKernels(
+        `The Jupyter server at ${serverUrl} refuses ${address.token ? "this token" : "a connection without a token: add ?token=… to the URL"} (${response.status}).`,
+        "refused",
       );
     }
     if (!response.ok) {
-      throw new Error(
-        `The Jupyter server at ${address.serverUrl} answered ${response.status} ${response.statusText} for api/kernels.`,
+      throw new NoKernels(
+        `The Jupyter server at ${serverUrl} answered ${response.status} ${response.statusText} for api/kernels.`,
+        "other",
       );
     }
     try {
       return await response.json();
     } catch {
-      throw new Error(
-        `${address.serverUrl} did not answer as a Jupyter server (api/kernels is not JSON).`,
+      throw new NoKernels(
+        `${serverUrl} did not answer as a Jupyter server (api/kernels is not JSON).`,
+        "other",
       );
     }
   };
+  const runningAt = async (serverUrl: string): Promise<unknown[]> => {
+    const running = await ask(serverUrl, "GET");
+    if (!Array.isArray(running)) {
+      throw new NoKernels(
+        `${serverUrl} did not answer as a Jupyter server (api/kernels is not a list).`,
+        "other",
+      );
+    }
+    return running;
+  };
 
-  const running = await ask("GET");
-  if (!Array.isArray(running)) {
-    throw new Error(
-      `${address.serverUrl} did not answer as a Jupyter server (api/kernels is not a list).`,
+  const typed = new URL(address.serverUrl);
+  const candidates = jupyterServerBasePaths(typed.pathname).map((path) =>
+    new URL(path, typed).toString(),
+  );
+  let serverUrl: string | undefined;
+  let running: unknown[] = [];
+  let refusal: NoKernels | undefined;
+  for (const candidate of candidates) {
+    try {
+      running = await runningAt(candidate);
+      serverUrl = candidate;
+      break;
+    } catch (error) {
+      // One candidate says why itself; a host that is not reached is not
+      // reached at a shorter path either.
+      if (
+        !(error instanceof NoKernels) ||
+        candidates.length === 1 ||
+        error.why === "unreached"
+      ) {
+        throw error;
+      }
+      if (error.why === "refused") {
+        refusal ??= error;
+      }
+    }
+  }
+  if (serverUrl === undefined) {
+    throw (
+      refusal ??
+      new Error(
+        `No Jupyter server answers at ${address.serverUrl} or at a shorter address of it: give the server's base URL, as \`jupyter server list\` prints it.`,
+      )
     );
   }
+
   const first = running.find(isKernel);
   if (first) {
-    return { id: first.id, name: first.name };
+    return { serverUrl, kernel: { id: first.id, name: first.name } };
   }
-  const started = await ask("POST");
+  const started = await ask(serverUrl, "POST");
   if (!isKernel(started)) {
     throw new Error(
-      `The Jupyter server at ${address.serverUrl} did not start a kernel.`,
+      `The Jupyter server at ${serverUrl} did not start a kernel.`,
     );
   }
-  return { id: started.id, name: started.name };
+  return { serverUrl, kernel: { id: started.id, name: started.name } };
 }
 
 /**
@@ -246,7 +328,7 @@ export interface JupyterServerRuntime {
  *
  * @param id - The identifier the picker gave the server.
  * @param displayName - The name shown.
- * @param address - The server's base URL and token.
+ * @param address - The base URL that answered and the token.
  *
  * @returns The runtime, not one of the Operator's: no kind, backend, agentspec or expiry.
  */

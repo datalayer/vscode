@@ -9,11 +9,12 @@ All notable changes to the Datalayer VS Code extension are documented here.
 ### Changed
 
 - **A deck opens with the slide taking the width**: the thumbnails start closed (the Thumbnails button opens them) and the deck's buttons show their icon alone, each keeping its name as its tooltip
-- **A JupyterLab address is taken for Existing Jupyter Server…**: an address copied from the browser (`…/lab?token=…`, `…/tree`, `…/notebooks/x.ipynb`) is brought back to the server's base address
+- **A JupyterLab address is taken for Existing Jupyter Server…**: an address copied from the browser (`…/lab?token=…`, `…/tree`, `…/notebooks/x.ipynb`) is brought back to the server's base address: the address is asked as typed first, then each shorter one, and the first whose Jupyter API answers is the server. A server whose own address ends with `lab` (a named server of JupyterHub, a `base_url`) is kept, and so is a notebook in a folder named `user`
 
 ### Fixed
 
 - **A Jupyter server on https connects without cross-origin settings**: every Jupyter server of yours is reached through the extension, as a server on plain http already was
+- **Interrupting or shutting down a kernel of a Jupyter server no longer looks failed**: an answer without content (204) is relayed to the editor as one
 - **A Jupyter server is not disconnected after an hour**: the cloud runtime's time bar and its expiry no longer apply to it
 - **A notebook with saved outputs no longer opens as unsaved**: a stream's text and an HTML or text result stored as lines compare the same as the one string the editor writes
 - **A deck or a spreadsheet of a space saved by another extension shows its new content**: VS Code is told the file changed once Datalayer has saved it
