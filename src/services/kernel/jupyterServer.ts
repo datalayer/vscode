@@ -57,13 +57,58 @@ export type JupyterServerFetch = (
   init: { method: string; headers: Record<string, string>; body?: string },
 ) => Promise<JupyterServerResponse>;
 
+/** The pages of a Jupyter front end that open with or without a file after them. */
+const FRONT_END_PAGES: ReadonlySet<string> = new Set(["lab", "tree"]);
+
+/** The pages of a Jupyter front end that open a file: its path follows them. */
+const FRONT_END_FILE_PAGES: ReadonlySet<string> = new Set([
+  "notebooks",
+  "doc",
+  "edit",
+]);
+
+/**
+ * The base path of a Jupyter server, from the path of its URL or of a page
+ * of its front end: `/user/me/lab/tree/a.ipynb`, `/user/me/tree` and
+ * `/user/me/notebooks/a.ipynb` are pages of the server at `/user/me/`, where
+ * its API is (`/user/me/api/kernels`).
+ *
+ * The path is cut at its first page segment: `lab` or `tree` anywhere,
+ * `notebooks`, `doc` or `edit` when a file's path follows. The name after
+ * JupyterHub's `user` segment is never read as a page, so a person named
+ * `lab` keeps `/user/lab/`.
+ *
+ * @param pathname - The path of the URL typed.
+ *
+ * @returns The server's base path, ending with `/`; the path itself, ending with `/`, when it names no page.
+ */
+export function jupyterServerBasePath(pathname: string): string {
+  const segments = pathname.split("/").filter((segment) => segment !== "");
+  const hub = segments.indexOf("user");
+  const first = hub >= 0 && hub + 1 < segments.length ? hub + 2 : 0;
+  for (let index = first; index < segments.length; index++) {
+    const segment = segments[index]!;
+    if (
+      FRONT_END_PAGES.has(segment) ||
+      (FRONT_END_FILE_PAGES.has(segment) && index + 1 < segments.length)
+    ) {
+      return `/${segments
+        .slice(0, index)
+        .map((one) => `${one}/`)
+        .join("")}`;
+    }
+  }
+  return pathname.endsWith("/") ? pathname : `${pathname}/`;
+}
+
 /**
  * Reads what was typed for a Jupyter server: `http://localhost:8888/?token=…`,
- * or the base URL alone for a server without a token.
+ * the base URL alone for a server without a token, or the URL of a page of
+ * its front end (`…/lab?token=…`), which is read as the server it belongs to.
  *
  * @param input - The URL typed.
  *
- * @returns The base URL (no query, no fragment, ending with `/`), the token and the host name.
+ * @returns The base URL (no query, no fragment, no front-end page, ending with `/`), the token and the host name.
  *
  * @throws Error when the input is not an http or https URL.
  */
@@ -82,9 +127,7 @@ export function jupyterServerAddressOf(input: string): JupyterServerAddress {
   const token = parsed.searchParams.get("token") ?? "";
   parsed.search = "";
   parsed.hash = "";
-  if (!parsed.pathname.endsWith("/")) {
-    parsed.pathname += "/";
-  }
+  parsed.pathname = jupyterServerBasePath(parsed.pathname);
   return { serverUrl: parsed.toString(), token, hostname: parsed.hostname };
 }
 
@@ -196,9 +239,10 @@ export interface JupyterServerRuntime {
 }
 
 /**
- * The runtime the editor is told: its ingress is the server's base URL,
- * which is neither Pyodide's marker nor a local kernel's, so the editor
- * reaches it as it reaches a cloud runtime, through the extension.
+ * The runtime the editor is told: its ingress is the server's base URL and
+ * its provider is the marker `isJupyterServerRuntime` reads, so the editor
+ * reaches it through the extension, whatever its scheme, and never counts
+ * it down as a runtime of Datalayer's.
  *
  * @param id - The identifier the picker gave the server.
  * @param displayName - The name shown.
@@ -230,7 +274,9 @@ export function jupyterServerRuntime(
 
 /**
  * Whether a runtime the editor is connected to is a Jupyter server named by
- * its URL: leaving it disconnects, and nothing on Datalayer is terminated.
+ * its URL. Every place that treats such a server apart asks here: leaving
+ * it disconnects and terminates nothing on Datalayer, the editor reaches it
+ * through the extension, and it has no expiry to count down.
  *
  * @param runtime - The runtime a document is connected to.
  *

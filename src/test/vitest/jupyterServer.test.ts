@@ -17,6 +17,7 @@ import {
   ensureJupyterServerKernel,
   isJupyterServerRuntime,
   jupyterServerAddressOf,
+  jupyterServerBasePath,
   type JupyterServerFetch,
   jupyterServerRuntime,
 } from "../../services/kernel/jupyterServer";
@@ -67,12 +68,72 @@ describe("the URL typed for a Jupyter server", () => {
       hostname: "localhost",
     });
     expect(
-      jupyterServerAddressOf(" https://hub.example/user/me/lab?token=t#x "),
+      jupyterServerAddressOf(" https://hub.example/user/me/?token=t#x "),
     ).toEqual({
-      serverUrl: "https://hub.example/user/me/lab/",
+      serverUrl: "https://hub.example/user/me/",
       token: "t",
       hostname: "hub.example",
     });
+  });
+
+  it("reads a page of the front end as the server it belongs to", () => {
+    expect(
+      jupyterServerAddressOf(" https://hub.example/user/me/lab?token=t#x "),
+    ).toEqual({
+      serverUrl: "https://hub.example/user/me/",
+      token: "t",
+      hostname: "hub.example",
+    });
+    for (const page of [
+      "lab",
+      "lab/",
+      "lab/tree/work/a.ipynb",
+      "lab/workspaces/auto-x/tree/a.ipynb",
+      "tree",
+      "tree/work",
+      "notebooks/work/a.ipynb",
+      "doc/tree/work/a.ipynb",
+      "edit/notes.md",
+    ]) {
+      expect(
+        jupyterServerAddressOf(`http://host:8888/user/me/${page}?token=t`)
+          .serverUrl,
+      ).toBe("http://host:8888/user/me/");
+      expect(
+        jupyterServerAddressOf(`http://localhost:8888/${page}`).serverUrl,
+      ).toBe("http://localhost:8888/");
+    }
+  });
+
+  it("leaves a base URL as it is", () => {
+    for (const base of [
+      "/",
+      "/jupyter/",
+      "/user/me/",
+      // The name after JupyterHub's `user` is a person's, never a page.
+      "/user/lab/",
+      "/user/tree/",
+      // A page that opens a file, with no file after it, is a base path.
+      "/notebooks/",
+      "/proxy/doc/",
+    ]) {
+      expect(jupyterServerBasePath(base)).toBe(base);
+      expect(jupyterServerBasePath(base.replace(/\/$/, "") || "/")).toBe(base);
+    }
+    expect(jupyterServerBasePath("/user/lab/lab/tree/a.ipynb")).toBe(
+      "/user/lab/",
+    );
+  });
+
+  it("asks the server's API beside its front end, not under it", async () => {
+    const { request, sent } = stubbed([
+      { status: 200, body: [{ id: "k1", name: "python3" }] },
+    ]);
+    await ensureJupyterServerKernel(
+      jupyterServerAddressOf("http://host/user/me/lab?token=t"),
+      request,
+    );
+    expect(sent[0]?.url).toBe("http://host/user/me/api/kernels");
   });
 
   it("has an empty token for a server that asks for none", () => {

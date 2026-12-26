@@ -152,8 +152,24 @@ export class MutableServiceManager {
   }
 
   /**
-   * Update to a remote service manager.
-   * Connects to standard Jupyter server via HTTP/WebSocket.
+   * Update to a Jupyter server named by its URL and token, reached through
+   * the extension whatever its scheme: its requests and its WebSockets are
+   * sent by the extension host, so the server needs no cross-origin headers
+   * and the webview's policy, which lets it connect to https and wss only,
+   * does not apply.
+   *
+   * @param url - Base URL of the Jupyter server.
+   * @param token - Authentication token.
+   */
+  updateToJupyterServer(url: string, token: string): void {
+    this._disposeCurrentManager();
+    this._serviceManager = createServiceManager(url, token);
+    this._notifyListeners();
+  }
+
+  /**
+   * Update to a remote service manager: a runtime of Datalayer's, which the
+   * webview connects to directly over https and wss.
    *
    * @param url - Base URL for the Jupyter server.
    * @param token - Authentication token.
@@ -162,10 +178,8 @@ export class MutableServiceManager {
     this._disposeCurrentManager();
     // DO NOT clear _subProxies! Keeps existing proxy references working
     // this._subProxies.clear(); // ❌ REMOVED
-    // A server on plain http (a Jupyter server of this machine or of the
-    // local network) is reached through the extension: the webview's policy
-    // lets it connect to https and wss only, and such a server sends no
-    // cross-origin headers.
+    // Plain http is reached through the extension: the webview's policy
+    // lets it connect to https and wss only.
     if (/^http:\/\//i.test(url)) {
       this._serviceManager = createServiceManager(url, token);
       this._notifyListeners();
