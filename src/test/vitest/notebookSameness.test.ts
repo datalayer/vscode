@@ -91,6 +91,63 @@ describe("sameNotebook", () => {
     expect(sameNotebook(bytes(onDisk), bytes(ran))).toBe(false);
   });
 
+  it("saved outputs written as lines or as one string are the same", () => {
+    const saved = structuredClone(onDisk) as unknown as {
+      cells: Array<Record<string, unknown>>;
+    };
+    saved.cells[1]!.execution_count = 1;
+    saved.cells[1]!.outputs = [
+      { output_type: "stream", name: "stdout", text: ["one\n", "two\n"] },
+      {
+        output_type: "execute_result",
+        execution_count: 1,
+        metadata: {},
+        data: {
+          "text/html": ["<table>\n", "</table>"],
+          "text/plain": ["a\n", "b"],
+          "application/json": ["a", "b"],
+        },
+      },
+    ];
+    const back = structuredClone(opened) as unknown as {
+      cells: Array<Record<string, unknown>>;
+    };
+    back.cells[1]!.execution_count = 1;
+    back.cells[1]!.outputs = [
+      { output_type: "stream", name: "stdout", text: "one\ntwo\n" },
+      {
+        output_type: "execute_result",
+        execution_count: 1,
+        metadata: {},
+        data: {
+          "text/html": "<table>\n</table>",
+          "text/plain": "a\nb",
+          "application/json": ["a", "b"],
+        },
+      },
+    ];
+    expect(sameNotebook(bytes(saved), bytes(back, 2))).toBe(true);
+
+    const other = structuredClone(back);
+    (other.cells[1]!.outputs as Array<Record<string, unknown>>)[0]!.text =
+      "one\ntwo\nthree\n";
+    expect(sameNotebook(bytes(saved), bytes(other))).toBe(false);
+
+    const otherHtml = structuredClone(back);
+    (
+      (otherHtml.cells[1]!.outputs as Array<Record<string, unknown>>)[1]!
+        .data as Record<string, unknown>
+    )["text/html"] = "<p>changed</p>";
+    expect(sameNotebook(bytes(saved), bytes(otherHtml))).toBe(false);
+
+    const otherJson = structuredClone(back);
+    (
+      (otherJson.cells[1]!.outputs as Array<Record<string, unknown>>)[1]!
+        .data as Record<string, unknown>
+    )["application/json"] = "ab";
+    expect(sameNotebook(bytes(saved), bytes(otherJson))).toBe(false);
+  });
+
   it("a cell added, a cell made read-only and other metadata are changes", () => {
     const added = structuredClone(opened);
     added.cells.push({ ...added.cells[1]!, id: "c" });
